@@ -13,7 +13,7 @@ Server (Go) harus sudah berjalan di jaringan lokal — lihat
 1. **Setup** — saat pertama kali dibuka (atau server tidak terjangkau), TV mencari
    server lewat broadcast UDP (`SISSI_BILLING_DISCOVER` ke port 47900). Pilih
    server yang ditemukan, atau ketik `IP:port` dengan papan angka di layar
-   (tombol angka di remote juga bisa dipakai). Alamat disimpan permanen.
+   (tombol angka di remote juga bisa dipakai). Alamat disimpan permanen. Untuk server di internet (mis. `billing.sissi.id`), tekan **Ketik** dan isi nama domainnya dengan keyboard layar — otomatis memakai HTTPS.
 2. **Pasangkan** — TV mendaftar otomatis (`POST /device/register`) lalu
    menampilkan **kode 6 digit**. Di PC kasir buka **Sissi Billing → Perangkat TV →
    Pasangkan**, masukkan kode itu dan pilih stasiunnya. Layar TV berpindah sendiri
@@ -26,6 +26,8 @@ Server (Go) harus sudah berjalan di jaringan lokal — lihat
      **Pesan Makanan**, **Tambah Waktu**, **Panggil Kasir**.
    - *Waktu Habis* — layar merah dengan total tagihan; aplikasi dibawa ke depan
      game secara otomatis.
+
+Selama game berjalan, 5 menit terakhir ditampilkan sebagai **badge hitung mundur** di pojok kanan atas layar (di atas game), memakai izin overlay di bawah.
 
 Semua tombol bisa dipilih dengan D-pad remote (OK / Enter / tombol A gamepad).
 Tombol **Kembali** tidak menutup layar billing.
