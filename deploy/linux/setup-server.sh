@@ -73,6 +73,8 @@ sudo cp "$HERE/sissi-billing-backup.service" "$HERE/sissi-billing-backup.timer" 
 sudo systemctl daemon-reload
 sudo systemctl enable sissi-billing.service >/dev/null
 sudo systemctl enable --now sissi-billing-backup.timer >/dev/null
+# Folder unduhan publik (APK TV) yang disajikan nginx di /download/.
+sudo install -d -o ubuntu -g www-data -m 0755 /var/www/sissi-billing/download
 
 if [ ! -e /etc/nginx/sites-enabled/sissi-billing ]; then
   sudo cp "$HERE/nginx-billing.conf" /etc/nginx/sites-available/sissi-billing
