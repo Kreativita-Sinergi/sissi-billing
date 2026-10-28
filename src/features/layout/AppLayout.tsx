@@ -92,8 +92,11 @@ function Sidebar({ collapsed, dense, onToggle, canToggle }: { collapsed: boolean
   const ended = list.filter((s) => s.status === 'ended').length
 
   const groups = useMemo(() => {
-    const out: Record<string, NavItem[]> = {}
+    // Grup "Sissi" (Admin Sissi) paling atas supaya admin platform langsung
+    // melihatnya tanpa menggulir sidebar.
+    const out: Record<string, NavItem[]> = isPlatformAdmin ? { Sissi: [] } : {}
     for (const n of NAV) if (navVisible(n, isOwner, isPlatformAdmin)) (out[n.group] ??= []).push(n)
+    if (out.Sissi?.length === 0) delete out.Sissi
     return out
   }, [isOwner, isPlatformAdmin])
 
