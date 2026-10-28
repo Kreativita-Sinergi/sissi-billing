@@ -22,6 +22,7 @@ type DeviceController interface {
 	Unpair(ctx *gin.Context)
 	Delete(ctx *gin.Context)
 	Identify(ctx *gin.Context)
+	TestHdmiInput(ctx *gin.Context)
 	Message(ctx *gin.Context)
 	Calls(ctx *gin.Context)
 	CloseCall(ctx *gin.Context)
@@ -30,6 +31,7 @@ type DeviceController interface {
 	// Aplikasi TV
 	Register(ctx *gin.Context)
 	State(ctx *gin.Context)
+	ReportInputs(ctx *gin.Context)
 	Call(ctx *gin.Context)
 	DeviceSocket(ctx *gin.Context)
 }
@@ -72,6 +74,18 @@ func (c *deviceController) Delete(ctx *gin.Context) {
 
 func (c *deviceController) Identify(ctx *gin.Context) {
 	handleDelete(ctx, "Layar TV sedang berkedip", func(id uuid.UUID) error { return c.devices.Identify(ctx.Request.Context(), id) })
+}
+
+func (c *deviceController) TestHdmiInput(ctx *gin.Context) {
+	handleIDBody(ctx, "TV sedang pindah ke input HDMI", func(id uuid.UUID, in request.TestHdmiInputRequest) (any, error) {
+		return nil, c.devices.TestHdmiInput(ctx.Request.Context(), id, in.InputId)
+	})
+}
+
+func (c *deviceController) ReportInputs(ctx *gin.Context) {
+	handleBody(ctx, http.StatusOK, "Input HDMI tersimpan", func(in request.DeviceInputsRequest) (any, error) {
+		return nil, c.devices.ReportInputs(ctx.Request.Context(), currentDevice(ctx), in)
+	})
 }
 
 func (c *deviceController) Message(ctx *gin.Context) {

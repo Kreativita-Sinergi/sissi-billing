@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log"
+	"slices"
 	"strings"
 
 	"sissi-billing/data/request"
@@ -24,6 +25,7 @@ type DeviceService interface {
 	State(ctx context.Context, device entity.Device) (response.DeviceStateResponse, error)
 	Call(ctx context.Context, device entity.Device, in request.DeviceCallRequest) (response.DeviceCallResponse, error)
 	Touch(ctx context.Context, device entity.Device, ip, model, appVersion string)
+	ReportInputs(ctx context.Context, device entity.Device, in request.DeviceInputsRequest) error
 
 	// Untuk monitor kasir.
 	List(ctx context.Context) ([]response.DeviceResponse, error)
@@ -32,6 +34,7 @@ type DeviceService interface {
 	Unpair(ctx context.Context, id uuid.UUID) (response.DeviceResponse, error)
 	Delete(ctx context.Context, id uuid.UUID) error
 	Identify(ctx context.Context, id uuid.UUID) error
+	TestHdmiInput(ctx context.Context, id uuid.UUID, inputID string) error
 	Message(ctx context.Context, actor helper.Actor, id uuid.UUID, text string) error
 	Calls(ctx context.Context, status string) ([]response.DeviceCallResponse, error)
 	CloseCall(ctx context.Context, actor helper.Actor, id uuid.UUID) (response.DeviceCallResponse, error)
@@ -149,7 +152,11 @@ func (s *deviceService) callPayload(ctx context.Context, in request.DeviceCallRe
 func (s *deviceService) view(ctx context.Context, d entity.Device, names map[uuid.UUID]string) response.DeviceResponse {
 	out := response.DeviceResponse{
 		Id: d.Id, Name: d.Name, PairCode: d.PairCode, StationId: d.StationId, Model: d.Model, AppVersion: d.AppVersion,
-		IpAddress: d.IpAddress, Online: s.hub.IsOnline(d.Id), LastSeenAt: d.LastSeenAt, PairedAt: d.PairedAt, CreatedAt: d.CreatedAt,
+		IpAddress: d.IpAddress, HdmiInputId: d.HdmiInputId, HdmiInputs: make([]response.HdmiInputResponse, 0, len(d.HdmiInputs)),
+		Online: s.hub.IsOnline(d.Id), LastSeenAt: d.LastSeenAt, PairedAt: d.PairedAt, CreatedAt: d.CreatedAt,
+	}
+	for _, in := range d.HdmiInputs {
+		out.HdmiInputs = append(out.HdmiInputs, response.HdmiInputResponse{Id: in.Id, Label: in.Label})
 	}
 	if d.StationId != nil {
 		if names != nil {
@@ -226,9 +233,17 @@ func (s *deviceService) Update(ctx context.Context, id uuid.UUID, in request.Upd
 	if name == "" {
 		name = before.Name
 	}
+	if in.HdmiInputId != nil && *in.HdmiInputId != "" && !hasInput(before.HdmiInputs, *in.HdmiInputId) {
+		return response.DeviceResponse{}, helper.NewBadRequest("Input HDMI itu tidak ada di TV ini")
+	}
 	d, err := s.devices.Update(ctx, id, name, in.StationId)
 	if err != nil {
 		return response.DeviceResponse{}, err
+	}
+	if in.HdmiInputId != nil && *in.HdmiInputId != d.HdmiInputId {
+		if d, err = s.devices.SetHdmiInput(ctx, id, *in.HdmiInputId); err != nil {
+			return response.DeviceResponse{}, err
+		}
 	}
 	if before.StationId != nil {
 		s.realtime.StationChanged(ctx, *before.StationId)
@@ -286,6 +301,52 @@ func (s *deviceService) Identify(ctx context.Context, id uuid.UUID) error {
 		return helper.NewConflict("TV sedang offline")
 	}
 	return nil
+}
+
+// ReportInputs menyimpan daftar input HDMI yang dilaporkan TV. Pilihan kasir
+// yang sudah tidak ada lagi di TV (mis. TV diganti) kembali ke otomatis.
+func (s *deviceService) ReportInputs(ctx context.Context, device entity.Device, in request.DeviceInputsRequest) error {
+	inputs := make([]entity.HdmiInput, 0, len(in.Inputs))
+	for _, i := range in.Inputs {
+		inputs = append(inputs, entity.HdmiInput{Id: i.Id, Label: strings.TrimSpace(i.Label)})
+	}
+	if slices.Equal(inputs, device.HdmiInputs) {
+		return nil
+	}
+	d, err := s.devices.SetHdmiInputs(ctx, device.Id, inputs)
+	if err != nil {
+		return err
+	}
+	if d.HdmiInputId != "" && !hasInput(inputs, d.HdmiInputId) {
+		if d, err = s.devices.SetHdmiInput(ctx, d.Id, ""); err != nil {
+			return err
+		}
+		s.realtime.PushDeviceState(ctx, d)
+	}
+	s.realtime.Admins(EventDeviceUpdated, s.view(ctx, d, nil))
+	return nil
+}
+
+// TestHdmiInput menyuruh TV langsung pindah ke input itu, supaya kasir bisa
+// memastikan PlayStation-nya memang di port tersebut.
+func (s *deviceService) TestHdmiInput(ctx context.Context, id uuid.UUID, inputID string) error {
+	d, err := s.devices.FindById(ctx, id)
+	if err != nil {
+		return helper.NewNotFound("Perangkat tidak ditemukan")
+	}
+	if inputID == "" {
+		inputID = d.HdmiInputId
+	} else if !hasInput(d.HdmiInputs, inputID) {
+		return helper.NewBadRequest("Input HDMI itu tidak ada di TV ini")
+	}
+	if !s.realtime.Device(d.Id, DeviceEventOpenInput, map[string]any{"input_id": inputID}) {
+		return helper.NewConflict("TV sedang offline")
+	}
+	return nil
+}
+
+func hasInput(inputs []entity.HdmiInput, id string) bool {
+	return slices.ContainsFunc(inputs, func(i entity.HdmiInput) bool { return i.Id == id })
 }
 
 func (s *deviceService) Message(ctx context.Context, actor helper.Actor, id uuid.UUID, text string) error {

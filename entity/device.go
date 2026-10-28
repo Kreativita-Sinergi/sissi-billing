@@ -15,10 +15,19 @@ type Device struct {
 	Model      string
 	AppVersion string
 	IpAddress  string
-	LastSeenAt *time.Time
-	PairedAt   *time.Time
-	CreatedAt  time.Time
-	UpdatedAt  time.Time
+	// HdmiInputs dilaporkan TV sendiri; HdmiInputId dipilih kasir ("" = otomatis).
+	HdmiInputs  []HdmiInput
+	HdmiInputId string
+	LastSeenAt  *time.Time
+	PairedAt    *time.Time
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+}
+
+// HdmiInput adalah satu input HDMI di TV (id dari TvInputManager Android).
+type HdmiInput struct {
+	Id    string `json:"id"`
+	Label string `json:"label"`
 }
 
 const (

@@ -118,6 +118,7 @@ func SetupRouter(workerCtx context.Context, version, httpPort string) *gin.Engin
 	device := api.Group("/device", middleware.AuthorizeDevice(deviceService))
 	device.GET("/state", deviceController.State)
 	device.POST("/call", deviceController.Call)
+	device.PUT("/inputs", deviceController.ReportInputs)
 	device.GET("/ws", deviceController.DeviceSocket)
 
 	// ── Monitor kasir (Windows) ──────────────────────────────────────────
@@ -157,6 +158,7 @@ func SetupRouter(workerCtx context.Context, version, httpPort string) *gin.Engin
 	auth.PUT("/devices/:id", deviceController.Update)
 	auth.POST("/devices/:id/unpair", deviceController.Unpair)
 	auth.POST("/devices/:id/identify", deviceController.Identify)
+	auth.POST("/devices/:id/test-input", deviceController.TestHdmiInput)
 	auth.POST("/devices/:id/message", deviceController.Message)
 	auth.GET("/calls", deviceController.Calls)
 	auth.POST("/calls/:id/done", deviceController.CloseCall)

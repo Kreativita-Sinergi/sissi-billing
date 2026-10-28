@@ -150,18 +150,25 @@ type StationResponse struct {
 }
 
 type DeviceResponse struct {
-	Id          uuid.UUID  `json:"id"`
-	Name        string     `json:"name"`
-	PairCode    *string    `json:"pair_code"`
-	StationId   *uuid.UUID `json:"station_id"`
-	StationName string     `json:"station_name"`
-	Model       string     `json:"model"`
-	AppVersion  string     `json:"app_version"`
-	IpAddress   string     `json:"ip_address"`
-	Online      bool       `json:"online"`
-	LastSeenAt  *time.Time `json:"last_seen_at"`
-	PairedAt    *time.Time `json:"paired_at"`
-	CreatedAt   time.Time  `json:"created_at"`
+	Id          uuid.UUID           `json:"id"`
+	Name        string              `json:"name"`
+	PairCode    *string             `json:"pair_code"`
+	StationId   *uuid.UUID          `json:"station_id"`
+	StationName string              `json:"station_name"`
+	Model       string              `json:"model"`
+	AppVersion  string              `json:"app_version"`
+	IpAddress   string              `json:"ip_address"`
+	HdmiInputs  []HdmiInputResponse `json:"hdmi_inputs"`
+	HdmiInputId string              `json:"hdmi_input_id"`
+	Online      bool                `json:"online"`
+	LastSeenAt  *time.Time          `json:"last_seen_at"`
+	PairedAt    *time.Time          `json:"paired_at"`
+	CreatedAt   time.Time           `json:"created_at"`
+}
+
+type HdmiInputResponse struct {
+	Id    string `json:"id"`
+	Label string `json:"label"`
 }
 
 type DeviceRegisterResponse struct {
@@ -179,6 +186,7 @@ type DeviceStateResponse struct {
 	BusinessName      string            `json:"business_name"`
 	IdleMessage       string            `json:"idle_message"`
 	WarnBeforeMinutes int               `json:"warn_before_minutes"`
+	HdmiInputId       string            `json:"hdmi_input_id"`
 	Station           *StationResponse  `json:"station"`
 	Packages          []PackageResponse `json:"packages"`
 	Products          []ProductResponse `json:"products"`

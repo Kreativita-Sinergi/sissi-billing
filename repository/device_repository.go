@@ -10,7 +10,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-const deviceColumns = `id, name, token_hash, pair_code, station_id, model, app_version, ip_address, last_seen_at, paired_at, created_at, updated_at`
+const deviceColumns = `id, name, token_hash, pair_code, station_id, model, app_version, ip_address, hdmi_inputs, hdmi_input_id, last_seen_at, paired_at, created_at, updated_at`
 
 type DeviceRepository interface {
 	Create(context.Context, entity.Device) (entity.Device, error)
@@ -25,6 +25,8 @@ type DeviceRepository interface {
 	Unpair(ctx context.Context, id uuid.UUID, pairCode string) (entity.Device, error)
 	Delete(context.Context, uuid.UUID) error
 	Touch(ctx context.Context, id uuid.UUID, ip, model, appVersion string) error
+	SetHdmiInputs(ctx context.Context, id uuid.UUID, inputs []entity.HdmiInput) (entity.Device, error)
+	SetHdmiInput(ctx context.Context, id uuid.UUID, inputID string) (entity.Device, error)
 
 	CreateCall(context.Context, entity.DeviceCall) (entity.DeviceCall, error)
 	FindCall(context.Context, uuid.UUID) (entity.DeviceCall, error)
@@ -39,7 +41,10 @@ func NewDeviceRepository(db *pgxpool.Pool) DeviceRepository { return &deviceConn
 
 func scanDevice(row pgx.Row) (d entity.Device, err error) {
 	err = row.Scan(&d.Id, &d.Name, &d.TokenHash, &d.PairCode, &d.StationId, &d.Model, &d.AppVersion, &d.IpAddress,
-		&d.LastSeenAt, &d.PairedAt, &d.CreatedAt, &d.UpdatedAt)
+		&d.HdmiInputs, &d.HdmiInputId, &d.LastSeenAt, &d.PairedAt, &d.CreatedAt, &d.UpdatedAt)
+	if d.HdmiInputs == nil {
+		d.HdmiInputs = []entity.HdmiInput{}
+	}
 	return
 }
 
@@ -174,4 +179,14 @@ func (c *deviceConnection) CloseCall(ctx context.Context, id uuid.UUID, by strin
 
 func (c *deviceConnection) FindCall(ctx context.Context, id uuid.UUID) (entity.DeviceCall, error) {
 	return scanCall(conn(ctx, c.db).QueryRow(ctx, `SELECT `+callColumns+callFrom+` WHERE c.id=$1`, id))
+}
+
+func (c *deviceConnection) SetHdmiInputs(ctx context.Context, id uuid.UUID, inputs []entity.HdmiInput) (entity.Device, error) {
+	return scanDevice(conn(ctx, c.db).QueryRow(ctx, `UPDATE devices SET hdmi_inputs=$1, updated_at=NOW()
+		WHERE id=$2 RETURNING `+deviceColumns, inputs, id))
+}
+
+func (c *deviceConnection) SetHdmiInput(ctx context.Context, id uuid.UUID, inputID string) (entity.Device, error) {
+	return scanDevice(conn(ctx, c.db).QueryRow(ctx, `UPDATE devices SET hdmi_input_id=$1, updated_at=NOW()
+		WHERE id=$2 RETURNING `+deviceColumns, inputID, id))
 }

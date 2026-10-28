@@ -32,6 +32,8 @@ const (
 	DeviceEventIdentify = "identify"
 	DeviceEventMessage  = "message"
 	DeviceEventUnpaired = "unpaired"
+	// DeviceEventOpenInput: pindah ke input HDMI tertentu (tombol "Coba" di kasir).
+	DeviceEventOpenInput = "open_input"
 )
 
 // RealtimeService mendorong perubahan ke monitor kasir dan ke TV.
@@ -119,7 +121,8 @@ func (s *realtimeService) DeviceState(ctx context.Context, device entity.Device)
 	state := response.DeviceStateResponse{
 		DeviceId: device.Id, DeviceName: device.Name, Paired: device.StationId != nil, PairCode: device.PairCode,
 		BusinessName: setting.BusinessName, IdleMessage: setting.IdleMessage, WarnBeforeMinutes: setting.WarnBeforeMinutes,
-		Packages: []response.PackageResponse{}, Products: []response.ProductResponse{}, ServerTime: time.Now(),
+		HdmiInputId: device.HdmiInputId,
+		Packages:    []response.PackageResponse{}, Products: []response.ProductResponse{}, ServerTime: time.Now(),
 	}
 	if device.StationId == nil {
 		return state, nil

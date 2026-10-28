@@ -140,6 +140,22 @@ type PairDeviceRequest struct {
 type UpdateDeviceRequest struct {
 	Name      string     `json:"name"`
 	StationId *uuid.UUID `json:"station_id"`
+	// HdmiInputId: nil = tidak diubah, "" = otomatis (HDMI pertama).
+	HdmiInputId *string `json:"hdmi_input_id"`
+}
+
+type DeviceInputsRequest struct {
+	Inputs []HdmiInputRequest `json:"inputs" binding:"max=16,dive"`
+}
+
+type HdmiInputRequest struct {
+	Id    string `json:"id" binding:"required,max=200"`
+	Label string `json:"label" binding:"max=60"`
+}
+
+type TestHdmiInputRequest struct {
+	// Kosong = input yang tersimpan untuk TV itu.
+	InputId string `json:"input_id" binding:"max=200"`
 }
 
 type DeviceMessageRequest struct {

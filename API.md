@@ -17,7 +17,8 @@ Uang selalu rupiah utuh (integer). Waktu ISO-8601 dengan zona.
 | POST | `/device/register` | Body `{model, app_version}` → `{device_id, token, pair_code}`. Simpan `token` permanen di TV. |
 | GET | `/device/state` | Header `X-Device-Token`. → `DeviceStateResponse`. Bila 401: token hilang/dihapus → daftar ulang. |
 | POST | `/device/call` | Header `X-Device-Token`. Body `{kind: help|order|extend|other, message, items?: [{product_id, qty}], package_id?}` → panggil kasir. `items` (pesanan) dan `package_id` (tambah waktu) membuat panggilan bisa disetujui kasir dengan satu klik. |
-| WS | `/device/ws?token=<token>` | Lihat pesan di bawah. |
+| PUT | `/device/inputs` | Header `X-Device-Token`. Body `{inputs: [{id, label}]}` — daftar input HDMI di TV (id dari `TvInputManager`). Dikirim setiap tersambung; daftar yang sama diabaikan. Pilihan kasir yang tidak ada lagi kembali ke otomatis. |
+| WS | `/device/ws?token=<token>&app_version=<versi>` | Lihat pesan di bawah. `app_version` (opsional) memperbarui versi yang tampil di kasir. |
 
 Discovery LAN: kirim broadcast UDP berisi teks `SISSI_BILLING_DISCOVER` ke port `47900`. Server menjawab
 `{"service":"sissi-billing","name":"<nama rental>","port":8080}`; alamat server = IP pengirim jawaban.
@@ -31,7 +32,10 @@ Pesan WebSocket ke TV (`{"type": ..., "data": ...}`):
 | `timeup` | `{station_id, station_name, session_id}` — waktu paket habis (state baru menyusul). |
 | `identify` | `{name}` — kasir menekan "Kenali TV": kedipkan layar / tampilkan nama besar beberapa detik. |
 | `message` | `{text, from}` — pesan dari kasir, tampilkan sebagai banner. |
+| `open_input` | `{input_id}` — kasir menekan "Coba di TV": pindah ke input HDMI itu sekarang (`""` = input tersimpan / HDMI pertama). |
 | `unpaired` | `null` atau `{deleted: true}` — TV dilepas. Bila `deleted`, hapus token lalu daftar ulang. |
+
+`DeviceStateResponse.hdmi_input_id`: input HDMI pilihan kasir untuk tombol "Mulai Main" (`""` = HDMI pertama).
 
 `DeviceStateResponse.station.status`: `idle` · `running` · `paused` · `ended` (waktu habis, menunggu bayar) · `maintenance`.
 `station.session` (bila ada): `billing_mode` `open` (argo, hitung naik dari `played_seconds`) atau `package`
@@ -68,7 +72,8 @@ Rute bertanda 👑 hanya untuk `role = owner`.
 | GET / PUT 👑 | `/settings` | Pengaturan rental |
 | GET | `/devices` | Daftar TV |
 | POST | `/devices/pair` | `{pair_code, station_id, name}` |
-| PUT | `/devices/:id` | `{name, station_id}` |
+| PUT | `/devices/:id` | `{name, station_id, hdmi_input_id?}` — `hdmi_input_id` harus salah satu `hdmi_inputs` TV itu, `""` = otomatis. |
+| POST | `/devices/:id/test-input` | `{input_id?}` — TV langsung pindah ke input itu (409 bila TV offline). |
 | POST | `/devices/:id/unpair` · `/identify` | |
 | POST | `/devices/:id/message` | `{text}` |
 | DELETE 👑 | `/devices/:id` | |

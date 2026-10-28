@@ -457,3 +457,63 @@ func TestHappyHourPricing(t *testing.T) {
 		t.Fatalf("1 jam di jam happy hour = Rp6.000, dapat %d", view.Session.RentalAmount)
 	}
 }
+
+func TestHdmiInputSelection(t *testing.T) {
+	e := newTestEnv(t)
+	ctx := context.Background()
+	station := e.id(t, `SELECT id FROM stations WHERE code='TV02'`)
+
+	reg, err := e.devices.Register(ctx, request.DeviceRegisterRequest{Model: "Tes TV"}, "127.0.0.1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	paired, err := e.devices.Pair(ctx, request.PairDeviceRequest{PairCode: reg.PairCode, StationId: station})
+	if err != nil {
+		t.Fatal(err)
+	}
+	device, err := e.devices.Authenticate(ctx, reg.Token)
+	if err != nil {
+		t.Fatal(err)
+	}
+	inputs := request.DeviceInputsRequest{Inputs: []request.HdmiInputRequest{
+		{Id: "tv/.Hdmi1/HW5", Label: "HDMI 1"}, {Id: "tv/.Hdmi2/HW6", Label: "HDMI 2"},
+	}}
+	if err := e.devices.ReportInputs(ctx, device, inputs); err != nil {
+		t.Fatal(err)
+	}
+
+	// Input yang tidak dilaporkan TV ditolak.
+	bogus := "tv/.Hdmi9/HW9"
+	if _, err := e.devices.Update(ctx, paired.Id, request.UpdateDeviceRequest{HdmiInputId: &bogus}); err == nil {
+		t.Fatal("expected unknown HDMI input to be rejected")
+	}
+	chosen := "tv/.Hdmi2/HW6"
+	out, err := e.devices.Update(ctx, paired.Id, request.UpdateDeviceRequest{HdmiInputId: &chosen})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if out.HdmiInputId != chosen || len(out.HdmiInputs) != 2 || out.HdmiInputs[1].Label != "HDMI 2" {
+		t.Fatalf("unexpected device view: %+v", out)
+	}
+	device, _ = e.devices.Authenticate(ctx, reg.Token)
+	state, err := e.devices.State(ctx, device)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if state.HdmiInputId != chosen {
+		t.Fatalf("state hdmi_input_id = %q, want %q", state.HdmiInputId, chosen)
+	}
+
+	// TV dipindah ke perangkat lain tanpa HDMI 2: pilihan kembali ke otomatis.
+	if err := e.devices.ReportInputs(ctx, device, request.DeviceInputsRequest{Inputs: inputs.Inputs[:1]}); err != nil {
+		t.Fatal(err)
+	}
+	device, _ = e.devices.Authenticate(ctx, reg.Token)
+	if device.HdmiInputId != "" {
+		t.Fatalf("stale HDMI choice kept: %q", device.HdmiInputId)
+	}
+	// TV tidak tersambung WebSocket: tombol "Coba di TV" menjawab konflik.
+	if err := e.devices.TestHdmiInput(ctx, paired.Id, ""); err == nil {
+		t.Fatal("expected offline TV to be reported")
+	}
+}
