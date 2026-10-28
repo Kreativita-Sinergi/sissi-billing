@@ -56,7 +56,7 @@ muncul sebagai Toast di atas game.
 ## Jadikan aplikasi Beranda (disarankan)
 
 Agar pelanggan tidak keluar dari aplikasi, jadikan Sissi Billing sebagai aplikasi
-**Beranda/launcher** TV: tekan tombol **Home** setelah aplikasi terpasang lalu
+**Beranda/launcher** TV. Dari komputer cukup `SET_HOME=1 ./scripts/install_tv.sh <ip-tv>`; atau di TV: tekan tombol **Home** setelah aplikasi terpasang lalu
 pilih **Sissi Billing → Selalu**, atau atur di
 *Setelan → Aplikasi → Aplikasi default → Aplikasi beranda*.
 Pada Google TV yang tidak mengizinkan launcher pihak ketiga, cukup aktifkan izin

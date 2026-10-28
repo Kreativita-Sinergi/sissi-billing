@@ -18,6 +18,11 @@
 # runtime (notifikasi) lewat adb, supaya TV langsung melewati langkah izin di
 # layar pertama. Set GRANT_OVERLAY=0 untuk tidak memberikannya.
 #
+# SET_HOME=1 sekalian menjadikan Sissi Billing aplikasi Beranda (launcher)
+# TV, supaya tombol Home dan TV yang baru menyala langsung ke layar billing:
+#   SET_HOME=1 ./scripts/install_tv.sh 192.168.1.21
+# Kembalikan ke launcher bawaan lewat Setelan → Aplikasi → Aplikasi default.
+#
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -65,6 +70,13 @@ for HOST in "$@"; do
         echo "   ✅ Izin tampil di atas aplikasi lain: aktif"
       else
         echo "   ⚠️  Izin overlay tidak bisa diberikan lewat adb — aktifkan di layar pertama aplikasi."
+      fi
+    fi
+    if [[ "${SET_HOME:-0}" == "1" ]]; then
+      if "$ADB" -s "$TARGET" shell cmd package set-home-activity "$PACKAGE/.MainActivity" 2>&1 | grep -qi "success"; then
+        echo "   ✅ Jadi aplikasi Beranda TV"
+      else
+        echo "   ⚠️  TV ini tidak mengizinkan mengganti Beranda lewat adb (umum di Google TV)."
       fi
     fi
     # Buka aplikasinya supaya TV langsung tampil layar billing.
