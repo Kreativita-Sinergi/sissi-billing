@@ -23,6 +23,7 @@ export function Segmented<T extends string>({ value, onChange, options, classNam
       {options.map((o) => (
         <button
           key={o.value}
+          type="button"
           onClick={() => onChange(o.value)}
           className={cn(
             'inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[13px] font-bold transition-all [&_svg]:size-4',
@@ -37,13 +38,13 @@ export function Segmented<T extends string>({ value, onChange, options, classNam
   )
 }
 
-/** Chip pilihan (filter / pilihan tunggal). */
-export function Chip({ selected, onClick, children, className, disabled }: { selected?: boolean; onClick?: () => void; children: React.ReactNode; className?: string; disabled?: boolean }) {
+/** Chip pilihan (filter / pilihan tunggal). Meneruskan ref & props, jadi bisa jadi trigger Radix (`asChild`). */
+export const Chip = React.forwardRef<HTMLButtonElement, React.ButtonHTMLAttributes<HTMLButtonElement> & { selected?: boolean }>(function Chip({ selected, children, className, ...props }, ref) {
   return (
     <button
+      ref={ref}
       type="button"
-      disabled={disabled}
-      onClick={onClick}
+      {...props}
       className={cn(
         'inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[13px] font-bold transition-all disabled:opacity-40 [&_svg]:size-4',
         selected ? 'border-charcoal bg-charcoal text-white' : 'border-line-strong bg-white text-ink hover:border-primary hover:text-primary-dark',
@@ -53,7 +54,7 @@ export function Chip({ selected, onClick, children, className, disabled }: { sel
       {children}
     </button>
   )
-}
+})
 
 export function Tooltip({ content, children }: { content: React.ReactNode; children: React.ReactNode }) {
   return (

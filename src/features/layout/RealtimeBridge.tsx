@@ -38,6 +38,9 @@ export function RealtimeBridge() {
             toast.call(`${e.call.station_name} memanggil`, callText(e.call))
             void qc.invalidateQueries({ queryKey: qk.calls })
             break
+          case 'call.updated':
+            void qc.invalidateQueries({ queryKey: qk.calls })
+            break
           case 'transaction.created':
             void qc.invalidateQueries({ queryKey: qk.transactions })
             void qc.invalidateQueries({ queryKey: qk.dashboard })

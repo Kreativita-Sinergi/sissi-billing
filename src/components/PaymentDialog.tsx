@@ -163,7 +163,7 @@ function PaymentBody({ onOpenChange, title, subtitle, lines, memberId: initialMe
         </div>
 
         <div className="space-y-4">
-          <Field label="Metode bayar">
+          <Field label="Metode bayar" as="div">
             <div className="grid grid-cols-5 gap-1 rounded-xl bg-surface-alt p-1">
               {METHODS.map((m) => (
                 <button key={m.value} type="button" onClick={() => (setMethod(m.value), setError(null))}
@@ -178,7 +178,7 @@ function PaymentBody({ onOpenChange, title, subtitle, lines, memberId: initialMe
             <MoneyInput value={discount} onChange={(v) => setDiscount(Math.min(v, subtotal))} placeholder="0" />
           </Field>
           {method === 'balance' ? (
-            <Field label="Member yang membayar">
+            <Field label="Member yang membayar" as="div">
               <MemberPicker value={memberId} onChange={(m) => setMemberId(m?.id ?? null)} minBalance={total} />
             </Field>
           ) : method !== 'cash' ? (

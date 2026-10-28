@@ -1,3 +1,4 @@
+import { ChevronDown } from 'lucide-react'
 import * as React from 'react'
 import { cn } from '@/lib/utils'
 
@@ -22,19 +23,29 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, React.TextareaHTML
 )
 Textarea.displayName = 'Textarea'
 
-export const Select = React.forwardRef<HTMLSelectElement, React.SelectHTMLAttributes<HTMLSelectElement>>(
-  ({ className, ...props }, ref) => <select ref={ref} className={cn(base, 'h-11 appearance-none bg-[length:16px] bg-[right_12px_center] bg-no-repeat pr-9', "bg-[url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236B6661' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E\")]", className)} {...props} />,
-)
+// Panah dibuat dengan ikon terpisah: kelas bg-[url()] dibuang tailwind-merge
+// bersama bg-white, sehingga select tampak abu-abu tanpa chevron.
+export const Select = React.forwardRef<HTMLSelectElement, React.SelectHTMLAttributes<HTMLSelectElement>>(({ className, ...props }, ref) => (
+  <div className="relative">
+    <select ref={ref} className={cn(base, 'h-11 cursor-pointer appearance-none pr-10', className)} {...props} />
+    <ChevronDown className="pointer-events-none absolute top-1/2 right-3.5 size-4 -translate-y-1/2 text-sub" />
+  </div>
+))
 Select.displayName = 'Select'
 
-/** Label + isian + petunjuk/galat, seperti FieldLabel di Flutter. */
-export function Field({ label, hint, error, children, className }: { label: React.ReactNode; hint?: React.ReactNode; error?: React.ReactNode; children: React.ReactNode; className?: string }) {
+/**
+ * Label + isian + petunjuk/galat, seperti FieldLabel di Flutter. Untuk grup
+ * tombol/chip pakai `as="div"`: di dalam <label>, klik teks label ikut menekan
+ * tombol pertama.
+ */
+export function Field({ label, hint, error, children, className, as = 'label' }: { label: React.ReactNode; hint?: React.ReactNode; error?: React.ReactNode; children: React.ReactNode; className?: string; as?: 'label' | 'div' }) {
+  const Root = as
   return (
-    <label className={cn('block', className)}>
+    <Root className={cn('block', className)}>
       <span className="mb-1.5 block text-[13px] font-bold text-ink">{label}</span>
       {children}
       {error ? <span className="mt-1 block text-[12.5px] font-semibold text-danger">{error}</span> : hint ? <span className="mt-1 block text-[12.5px] text-muted">{hint}</span> : null}
-    </label>
+    </Root>
   )
 }
 

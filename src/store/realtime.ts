@@ -9,6 +9,7 @@ export type RealtimeEvent =
   | { type: 'session.warning'; stationName: string; minutesLeft: number }
   | { type: 'session.timeup'; stationId: string; stationName: string }
   | { type: 'call.created'; call: DeviceCall }
+  | { type: 'call.updated'; call: DeviceCall }
   | { type: 'transaction.created' }
   | { type: 'shift.updated' }
   | { type: 'booking.updated' }
@@ -84,6 +85,7 @@ export const useRealtime = create<RealtimeState>()((set, get) => {
       case 'call.updated': {
         const call = msg.data as DeviceCall
         set((st) => ({ openCalls: st.openCalls.filter((c) => c.id !== call.id) }))
+        emit({ type: 'call.updated', call })
         break
       }
       case 'transaction.created':
