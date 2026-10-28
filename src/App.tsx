@@ -1,12 +1,15 @@
 import { QueryClientProvider } from '@tanstack/react-query'
 import * as RT from '@radix-ui/react-tooltip'
 import { lazy, Suspense, type ReactNode } from 'react'
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { ConfirmHost } from '@/components/ui/confirm'
 import { LoadingState } from '@/components/ui/states'
 import { ToastHost } from '@/components/ui/toast-host'
 import { LoginPage } from '@/features/auth/LoginPage'
+import { RegisterPage } from '@/features/auth/RegisterPage'
+import { LandingPage } from '@/features/landing/LandingPage'
 import { AppLayout } from '@/features/layout/AppLayout'
+import { NAV } from '@/features/layout/nav'
 import { RealtimeBridge } from '@/features/layout/RealtimeBridge'
 import { queryClient } from '@/lib/queryClient'
 import { useAuth, useIsOwner } from '@/store/auth'
@@ -50,8 +53,40 @@ function AuthedApp() {
           <Route path="pengaturan" element={<SettingsPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
+        {/* Baru masuk / baru daftar → langsung ke aplikasi. */}
+        <Route path="masuk" element={<Navigate to="/" replace />} />
+        <Route path="daftar" element={<Navigate to="/" replace />} />
       </Routes>
     </>
+  )
+}
+
+const APP_PATHS = NAV.map((n) => n.path).filter((p) => p !== '/')
+
+/** Aplikasi terpasang (PWA di PC kasir) langsung membuka layar masuk, bukan halaman promosi. */
+const isInstalledApp = () => {
+  try {
+    return window.matchMedia('(display-mode: standalone)').matches
+  } catch {
+    return false
+  }
+}
+
+/** Alamat yang tidak dikenal → beranda; halaman aplikasi (sesi habis) → layar masuk. */
+function PublicFallback() {
+  const { pathname } = useLocation()
+  const app = APP_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`))
+  return <Navigate to={app ? '/masuk' : '/'} replace />
+}
+
+function PublicApp() {
+  return (
+    <Routes>
+      <Route index element={isInstalledApp() ? <Navigate to="/masuk" replace /> : <LandingPage />} />
+      <Route path="masuk" element={<LoginPage />} />
+      <Route path="daftar" element={<RegisterPage />} />
+      <Route path="*" element={<PublicFallback />} />
+    </Routes>
   )
 }
 
@@ -61,7 +96,7 @@ export default function App() {
     <QueryClientProvider client={queryClient}>
       <RT.Provider>
         <BrowserRouter>
-          <Suspense fallback={<LoadingState className="h-full" />}>{loggedIn ? <AuthedApp /> : <LoginPage />}</Suspense>
+          <Suspense fallback={<LoadingState className="h-full" />}>{loggedIn ? <AuthedApp /> : <PublicApp />}</Suspense>
         </BrowserRouter>
         <ConfirmHost />
         <ToastHost />

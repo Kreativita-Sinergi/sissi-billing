@@ -28,11 +28,37 @@ export interface User {
   created_at: string
 }
 
+export type TenantStatus = 'trial' | 'active' | 'suspended'
+
+/** Rental pemilik akun (multi-tenant). Rental baru mulai dengan masa coba 14 hari. */
+export interface Tenant {
+  id: string
+  name: string
+  status: TenantStatus
+  trial_ends_at: string | null
+  /** Sisa hari masa coba menurut server saat respons dibuat. */
+  days_left: number | null
+}
+
 export interface LoginResponse {
   token: string
   user: User
   must_change_password: boolean
+  /** Bisa tidak ada pada server lama (sebelum multi-tenant). */
+  tenant?: Tenant | null
 }
+
+/** `POST /auth/register` → sama dengan login. */
+export interface RegisterRequest {
+  business_name: string
+  name: string
+  email: string
+  phone: string
+  password: string
+}
+
+/** `GET /auth/me`: profil + rental. Diterima juga bentuk `{user, tenant}`. */
+export type MeResponse = (User & { tenant?: Tenant | null }) | { user: User; tenant?: Tenant | null }
 
 export interface Settings {
   business_name: string

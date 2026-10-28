@@ -1,16 +1,21 @@
 import axios, { AxiosError, type AxiosRequestConfig } from 'axios'
 import type { ApiEnvelope } from '@/types/api'
 import { apiBase } from '@/lib/server'
+import { isSuspendedError } from '@/lib/tenant'
+import { toast } from '@/components/ui/toast'
 import { useAuth } from '@/store/auth'
 
 /** Galat API dengan pesan yang siap ditampilkan ke kasir. */
 export class ApiError extends Error {
   readonly status: number
   readonly isNetwork: boolean
-  constructor(message: string, status = 0, isNetwork = false) {
+  /** `error.code` dari server (mis. FORBIDDEN, VALIDATION_ERROR). */
+  readonly code: string | undefined
+  constructor(message: string, status = 0, isNetwork = false, code?: string) {
     super(message)
     this.status = status
     this.isNetwork = isNetwork
+    this.code = code
   }
 }
 
@@ -26,16 +31,24 @@ http.interceptors.request.use((config) => {
 
 http.interceptors.response.use(
   (res) => res,
-  (err: AxiosError<{ message?: string; error?: { details?: string } }>) => {
+  (err: AxiosError<{ message?: string; error?: { code?: string; details?: string } }>) => {
     if (!err.response) {
       throw new ApiError('Server tidak terjangkau. Periksa koneksi ke server billing.', 0, true)
     }
     const status = err.response.status
+    const url = err.config?.url ?? ''
+    const publicAuth = url.includes('/auth/login') || url.includes('/auth/register')
     // Token kedaluwarsa / dicabut: kembali ke login.
-    if (status === 401 && !err.config?.url?.includes('/auth/login')) useAuth.getState().signOut()
+    if (status === 401 && !publicAuth) useAuth.getState().signOut()
     const body = err.response.data
     const message = body?.message || body?.error?.details || `Permintaan gagal (${status})`
-    throw new ApiError(message, status)
+    const code = body?.error?.code
+    // Rental ditangguhkan: tampilkan sekali dengan jelas, bukan galat kecil per tombol.
+    if (!publicAuth && isSuspendedError(status, code, message)) {
+      useAuth.getState().markSuspended(message)
+      toast.error('Akun rental ditangguhkan', message, { id: 'tenant-suspended', durationMs: 12000 })
+    }
+    throw new ApiError(message, status, false, code)
   },
 )
 

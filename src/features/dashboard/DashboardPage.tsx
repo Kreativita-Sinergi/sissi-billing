@@ -36,6 +36,7 @@ import { DonutChart, HourlyAreaChart, RankingBars, RevenueBarChart } from './cha
 import { parseDay } from './chartUtils'
 import { KpiBar, KpiCard } from './KpiCard'
 import { LiveStations } from './LiveStations'
+import { OnboardingChecklist } from './OnboardingChecklist'
 
 function greeting(hour: number) {
   if (hour < 11) return 'Selamat pagi'
@@ -80,6 +81,7 @@ export default function DashboardPage() {
           </Button>
         }
       />
+      <OnboardingChecklist />
       {dash.isPending ? (
         <LoadingState label="Menyiapkan ringkasan…" className="h-[400px]" />
       ) : dash.isError && !dash.data ? (

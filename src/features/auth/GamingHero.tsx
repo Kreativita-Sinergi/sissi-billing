@@ -259,20 +259,29 @@ export function GamingHero({ className }: { className?: string }) {
       canvas.height = Math.round(h * dpr)
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
     }
+    // Berhenti menggambar saat kanvas tidak terlihat (mis. halaman depan digulir ke bawah).
+    let visible = true
     const frame = (ms: number) => {
+      raf = 0
       draw(ctx, w, h, reduce ? 0 : (ms % LOOP_MS) / LOOP_MS)
-      if (!reduce) raf = requestAnimationFrame(frame)
+      if (!reduce && visible) raf = requestAnimationFrame(frame)
     }
     const ro = new ResizeObserver(() => {
       resize()
       if (reduce) frame(0)
     })
     ro.observe(canvas)
+    const io = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting
+      if (visible && !reduce && !raf) raf = requestAnimationFrame(frame)
+    })
+    io.observe(canvas)
     resize()
     raf = requestAnimationFrame(frame)
     return () => {
       cancelAnimationFrame(raf)
       ro.disconnect()
+      io.disconnect()
     }
   }, [])
 

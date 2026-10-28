@@ -1,14 +1,20 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import type { User } from '@/types/api'
+import type { Tenant, User } from '@/types/api'
 
 interface AuthState {
   token: string | null
   user: User | null
+  /** Rental milik akun ini (null pada server lama tanpa multi-tenant). */
+  tenant: Tenant | null
+  /** Pesan dari server bila rental ditangguhkan (403). Tidak disimpan. */
+  suspendedMessage: string | null
   /** Login terakhir memakai password bawaan/lemah → wajib ganti. */
   mustChangePassword: boolean
-  signIn: (token: string, user: User, mustChangePassword: boolean) => void
+  signIn: (token: string, user: User, mustChangePassword: boolean, tenant?: Tenant | null) => void
   updateUser: (user: User) => void
+  setTenant: (tenant: Tenant | null) => void
+  markSuspended: (message: string) => void
   clearMustChange: () => void
   signOut: () => void
 }
@@ -18,13 +24,20 @@ export const useAuth = create<AuthState>()(
     (set) => ({
       token: null,
       user: null,
+      tenant: null,
+      suspendedMessage: null,
       mustChangePassword: false,
-      signIn: (token, user, mustChangePassword) => set({ token, user, mustChangePassword }),
+      signIn: (token, user, mustChangePassword, tenant = null) => set({ token, user, mustChangePassword, tenant, suspendedMessage: null }),
       updateUser: (user) => set({ user }),
+      setTenant: (tenant) => set((s) => ({ tenant, suspendedMessage: tenant?.status === 'suspended' ? s.suspendedMessage : null })),
+      markSuspended: (message) => set((s) => ({ suspendedMessage: message, tenant: s.tenant ? { ...s.tenant, status: 'suspended' } : s.tenant })),
       clearMustChange: () => set({ mustChangePassword: false }),
-      signOut: () => set({ token: null, user: null, mustChangePassword: false }),
+      signOut: () => set({ token: null, user: null, tenant: null, suspendedMessage: null, mustChangePassword: false }),
     }),
-    { name: 'sissi.auth' },
+    {
+      name: 'sissi.auth',
+      partialize: (s) => ({ token: s.token, user: s.user, tenant: s.tenant, mustChangePassword: s.mustChangePassword }),
+    },
   ),
 )
 

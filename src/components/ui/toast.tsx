@@ -12,7 +12,13 @@ const styles: Record<Kind, { icon: React.ReactNode; tile: string }> = {
   call: { icon: <BellRing />, tile: 'bg-peach text-primary' },
 }
 
-function show(kind: Kind, title: string, message?: string, durationMs?: number) {
+interface ShowOptions {
+  durationMs?: number
+  /** Toast dengan id sama tidak ditumpuk. */
+  id?: string
+}
+
+function show(kind: Kind, title: string, message?: string, { durationMs, id }: ShowOptions = {}) {
   return toastLib.custom(
     (t) => (
       <div
@@ -31,14 +37,14 @@ function show(kind: Kind, title: string, message?: string, durationMs?: number) 
         </button>
       </div>
     ),
-    { duration: durationMs ?? (kind === 'error' ? 6000 : kind === 'call' ? 8000 : 3500) },
+    { id, duration: durationMs ?? (kind === 'error' ? 6000 : kind === 'call' ? 8000 : 3500) },
   )
 }
 
 export const toast = {
   success: (title: string, message?: string) => show('success', title, message),
-  error: (title: string, message?: string) => show('error', title, message),
-  warning: (title: string, message?: string, ms?: number) => show('warning', title, message, ms),
+  error: (title: string, message?: string, opts?: ShowOptions) => show('error', title, message, opts),
+  warning: (title: string, message?: string, ms?: number) => show('warning', title, message, { durationMs: ms }),
   info: (title: string, message?: string) => show('info', title, message),
   call: (title: string, message?: string) => show('call', title, message),
 }

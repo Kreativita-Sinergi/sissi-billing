@@ -14,6 +14,7 @@ import { cn } from '@/lib/utils'
 import { useAuth, useIsOwner } from '@/store/auth'
 import { isOccupied, useRealtime } from '@/store/realtime'
 import { CallsBell } from './CallsBell'
+import { TenantBanner } from './TenantBanner'
 import { NAV, navFor, type NavItem } from './nav'
 
 const COLLAPSE_KEY = 'sissi.sidebar_collapsed'
@@ -64,6 +65,7 @@ export function AppLayout() {
     <div className="flex h-full">
       <Sidebar collapsed={collapsed} dense={dense} onToggle={toggle} canToggle={w >= 1180} />
       <div className="flex min-w-0 flex-1 flex-col">
+        <TenantBanner />
         <TopBar />
         <main className="thin-scroll min-h-0 flex-1 overflow-y-auto">
           <div className="mx-auto max-w-[1600px] p-7">
@@ -80,6 +82,7 @@ function Sidebar({ collapsed, dense, onToggle, canToggle }: { collapsed: boolean
   const isOwner = useIsOwner()
   const user = useAuth((s) => s.user)
   const signOut = useAuth((s) => s.signOut)
+  const navigate = useNavigate()
   const settings = useSettings().data
   const stations = useRealtime((s) => s.stations)
   const calls = useRealtime((s) => s.openCalls.length)
@@ -94,7 +97,10 @@ function Sidebar({ collapsed, dense, onToggle, canToggle }: { collapsed: boolean
   }, [isOwner])
 
   const logout = async () => {
-    if (await confirm({ title: 'Keluar dari Sissi Billing?', message: 'Sesi main di TV tetap berjalan. Login lagi kapan saja.', confirmLabel: 'Keluar' })) signOut()
+    if (await confirm({ title: 'Keluar dari Sissi Billing?', message: 'Sesi main di TV tetap berjalan. Login lagi kapan saja.', confirmLabel: 'Keluar' })) {
+      signOut()
+      navigate('/masuk', { replace: true })
+    }
   }
 
   return (

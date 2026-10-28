@@ -1,7 +1,7 @@
-import { Gamepad2, LayoutGrid, PauseCircle, PlayCircle, RefreshCw, Rows3, Tv, Wallet, Banknote } from 'lucide-react'
+import { ChevronRight, Gamepad2, LayoutGrid, PauseCircle, PlayCircle, RefreshCw, Rows3, Tv, Wallet, Banknote } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { packagesFor, usePackages, useSettings } from '@/api/hooks'
 import { Button } from '@/components/ui/button'
 import { PageHeader, Segmented } from '@/components/ui/misc'
@@ -10,6 +10,7 @@ import { useNow } from '@/hooks/useNow'
 import { liveTotal } from '@/lib/clock'
 import { Fmt } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { useIsOwner } from '@/store/auth'
 import { isOccupied, sortStations, useRealtime } from '@/store/realtime'
 import type { Station } from '@/types/api'
 import { CheckoutDialog } from './Checkout'
@@ -103,12 +104,10 @@ export default function MonitorPage() {
 
       {!loaded ? (
         <LoadingState label="Memuat stasiun…" className="h-80" />
+      ) : all.length === 0 ? (
+        <NoStations />
       ) : stations.length === 0 ? (
-        <EmptyState
-          icon={<Tv />}
-          title={all.length === 0 ? 'Belum ada stasiun' : 'Tidak ada stasiun di filter ini'}
-          message={all.length === 0 ? 'Tambahkan stasiun di menu Stasiun & Tarif.' : undefined}
-        />
+        <EmptyState icon={<Tv />} title="Tidak ada stasiun di filter ini" />
       ) : compact ? (
         <div className="space-y-1.5">
           {stations.map((s, i) => (
@@ -131,6 +130,29 @@ export default function MonitorPage() {
 
       <StationDetailSheet />
       <DialogHost />
+    </div>
+  )
+}
+
+function NoStations() {
+  const navigate = useNavigate()
+  const isOwner = useIsOwner()
+  return (
+    <div className="rounded-[var(--radius-card)] border border-dashed border-line-strong bg-white">
+      <EmptyState
+        icon={<Gamepad2 />}
+        title="Belum ada stasiun"
+        message={
+          isOwner
+            ? 'Tambahkan stasiun pertama (satu TV & konsol) di Stasiun & Tarif. Tarif dan paket awal sudah siap dipakai, lalu pasangkan TV-nya di Perangkat TV.'
+            : 'Minta pemilik rental menambahkan stasiun di menu Stasiun & Tarif.'
+        }
+        action={
+          <Button onClick={() => navigate('/stasiun')}>
+            {isOwner ? 'Tambah stasiun' : 'Buka Stasiun & Tarif'} <ChevronRight />
+          </Button>
+        }
+      />
     </div>
   )
 }
