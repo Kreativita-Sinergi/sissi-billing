@@ -17,6 +17,7 @@ import { playSound, setSoundEnabled, soundEnabled, type AppSound } from '@/lib/s
 import { useAuth, useIsOwner } from '@/store/auth'
 import { useRealtime } from '@/store/realtime'
 import { ChangePasswordDialog } from './ChangePasswordDialog'
+import { QrisCard } from './QrisCard'
 import { SettingsForm } from './SettingsForm'
 
 const rise = (delay: number) => ({ initial: { opacity: 0, y: 10 }, animate: { opacity: 1, y: 0 }, transition: { delay, duration: 0.35 } })
@@ -37,6 +38,9 @@ export default function SettingsPage() {
             <SettingsForm key={q.data.updated_at} setting={q.data} enabled={owner} />
           </motion.div>
           <div className="space-y-[18px] @4xl:col-span-2">
+            <motion.div {...rise(0.06)}>
+              <QrisCard />
+            </motion.div>
             <motion.div {...rise(0.1)}>
               <AccountCard />
             </motion.div>
@@ -67,7 +71,7 @@ function AccountCard() {
   const signOut = useAuth((s) => s.signOut)
   const [pw, setPw] = useState(false)
   const logout = async () => {
-    if (await confirm({ title: 'Keluar?', message: 'Untuk mengganti server, keluar lalu ubah alamatnya di layar login.', confirmLabel: 'Keluar' })) signOut()
+    if (await confirm({ title: 'Keluar?', message: 'Sesi main di TV tetap berjalan. Login lagi kapan saja.', confirmLabel: 'Keluar' })) signOut()
   }
   return (
     <SectionCard title="Akun & koneksi" icon={<UserRound />}>
@@ -80,7 +84,7 @@ function AccountCard() {
           <KeyRound /> Ganti password
         </Button>
         <Button variant="outline" onClick={logout}>
-          <LogOut /> Keluar / ganti server
+          <LogOut /> Keluar
         </Button>
       </div>
       <ChangePasswordDialog open={pw} onOpenChange={setPw} />

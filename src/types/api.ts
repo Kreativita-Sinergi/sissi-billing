@@ -43,7 +43,16 @@ export interface Settings {
   receipt_footer: string
   idle_message: string
   booking_hold_minutes: number
+  /** Gambar QRIS statis sudah di-upload (ambil lewat GET /settings/qris). */
+  has_qris: boolean
+  qris_updated_at: string | null
   updated_at: string
+}
+
+export interface Qris {
+  /** Data URL gambar ("" = belum ada). */
+  image: string
+  updated_at: string | null
 }
 
 export interface RateRule {

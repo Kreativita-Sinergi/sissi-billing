@@ -1,11 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
 import { api, list } from './client'
-import type { Device, Member, Product, RatePlan, RentalPackage, Settings, Shift } from '@/types/api'
+import type { Device, Member, Product, Qris, RatePlan, RentalPackage, Settings, Shift } from '@/types/api'
 
 // Kunci query bersama. Fitur boleh menambah kunci sendiri; kunci di sini
 // juga dibatalkan otomatis oleh event realtime (lihat RealtimeBridge).
 export const qk = {
   settings: ['settings'] as const,
+  qris: ['settings', 'qris'] as const,
   shiftCurrent: ['shift', 'current'] as const,
   shifts: ['shifts'] as const,
   packages: ['packages'] as const,
@@ -24,6 +25,10 @@ export const qk = {
 }
 
 export const useSettings = () => useQuery({ queryKey: qk.settings, queryFn: () => api.get<Settings>('/settings'), staleTime: 60_000 })
+
+/** Gambar QRIS rental. Dimuat saat dibutuhkan (dialog bayar / pengaturan), di-cache lama. */
+export const useQris = (enabled = true) =>
+  useQuery({ queryKey: qk.qris, queryFn: () => api.get<Qris>('/settings/qris'), staleTime: 10 * 60_000, enabled })
 
 /** Shift terbuka (`null` bila laci kas belum dibuka). */
 export const useCurrentShift = () => useQuery({ queryKey: qk.shiftCurrent, queryFn: () => api.get<Shift | null>('/shifts/current') })

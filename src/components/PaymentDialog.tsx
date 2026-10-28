@@ -3,7 +3,7 @@ import { Banknote, CheckCircle2, CreditCard, Landmark, Printer, QrCode, Wallet }
 import { motion } from 'motion/react'
 import { useMemo, useState } from 'react'
 import { errorMessage } from '@/api/client'
-import { qk, useMembers, useSettings } from '@/api/hooks'
+import { qk, useMembers, useQris, useSettings } from '@/api/hooks'
 import { MemberPicker } from '@/components/MemberPicker'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
@@ -57,6 +57,7 @@ export function PaymentDialog(props: {
 function PaymentBody({ onOpenChange, title, subtitle, lines, memberId: initialMember, onPay, onDone }: Parameters<typeof PaymentDialog>[0]) {
   const qc = useQueryClient()
   const settings = useSettings().data
+  const qris = useQris(!!settings?.has_qris).data?.image
   const members = useMembers().data ?? []
   const balanceOf = (id: string | null) => members.find((m) => m.id === id)?.balance ?? 0
   const [memberId, setMemberId] = useState<string | null>(initialMember ?? null)
@@ -181,9 +182,19 @@ function PaymentBody({ onOpenChange, title, subtitle, lines, memberId: initialMe
             <Field label="Member yang membayar" as="div">
               <MemberPicker value={memberId} onChange={(m) => setMemberId(m?.id ?? null)} minBalance={total} />
             </Field>
+          ) : method === 'qris' && qris ? (
+            <motion.div initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} className="flex items-center gap-4 rounded-2xl border border-line bg-white p-3">
+              <img src={qris} alt="QRIS" className="size-44 shrink-0 rounded-xl object-contain" />
+              <div className="min-w-0">
+                <p className="text-[12.5px] font-semibold text-sub">Minta pelanggan memindai QRIS ini</p>
+                <p className="tabular mt-1 text-[24px] font-extrabold text-primary">{Fmt.rupiah(total)}</p>
+                <p className="mt-2 text-[12.5px] text-sub">Tekan <b>Terima</b> setelah notifikasi pembayaran masuk di HP / mesin EDC.</p>
+              </div>
+            </motion.div>
           ) : method !== 'cash' ? (
             <p className="rounded-xl bg-info-light px-4 py-3 text-[13.5px] font-semibold text-info">
               Pastikan pembayaran {Fmt.paymentMethod(method)} sebesar {Fmt.rupiah(total)} sudah masuk sebelum menekan Terima.
+              {method === 'qris' ? ' Upload gambar QRIS di Pengaturan supaya QR tampil di sini.' : null}
             </p>
           ) : (
             <>
