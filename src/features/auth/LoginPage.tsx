@@ -34,16 +34,21 @@ export function LoginPage() {
     }
   }, [])
 
-  const submit = async (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     setError(null)
-    if (!username.trim() || !password) {
+    // Isian yang diisi otomatis oleh pengelola password browser kadang tidak
+    // memicu onChange, jadi state masih kosong; baca juga dari elemen form.
+    const form = new FormData(e.currentTarget)
+    const user = (username || String(form.get('username') ?? '')).trim()
+    const pass = password || String(form.get('password') ?? '')
+    if (!user || !pass) {
       setError('Isi email atau username, dan password.')
       return
     }
     setLoading(true)
     try {
-      const res = await api.post<LoginResponse>('/auth/login', { username: username.trim(), password })
+      const res = await api.post<LoginResponse>('/auth/login', { username: user, password: pass })
       signIn(res.token, res.user, res.must_change_password, res.tenant ?? null)
     } catch (err) {
       setError(err instanceof ApiError && err.status === 429 ? 'Terlalu banyak percobaan. Tunggu 5 menit lalu coba lagi.' : errorMessage(err))
@@ -80,9 +85,9 @@ export function LoginPage() {
           ) : null}
 
           <div className="mt-7 space-y-3.5">
-            <Input icon={<UserIcon />} placeholder="Email atau username" aria-label="Email atau username" autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)} autoFocus />
+            <Input icon={<UserIcon />} placeholder="Email atau username" aria-label="Email atau username" name="username" autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)} autoFocus />
             <div className="relative">
-              <Input icon={<Lock />} placeholder="Password" aria-label="Password" type={obscure ? 'password' : 'text'} autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className="pr-11" />
+              <Input icon={<Lock />} placeholder="Password" aria-label="Password" type={obscure ? 'password' : 'text'} name="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className="pr-11" />
               <button type="button" onClick={() => setObscure((v) => !v)} className="absolute top-1/2 right-3 -translate-y-1/2 p-1 text-sub" aria-label={obscure ? 'Tampilkan password' : 'Sembunyikan password'}>
                 {obscure ? <Eye className="size-[18px]" /> : <EyeOff className="size-[18px]" />}
               </button>
