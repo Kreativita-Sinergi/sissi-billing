@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom'
 import { useDocumentMeta } from '@/hooks/useDocumentMeta'
 import { LandingFooter, LandingHeader } from './chrome'
 import { HeroVisual } from './mocks'
-import { Faq, FeaturesSection, FinalCta, HowItWorks, PricingSection, ProblemSolution, Requirements } from './sections'
+import { Faq, FeaturesSection, FinalCta, HowItWorks, PricingSection, ProblemSolution, Requirements, TvAppDownload } from './sections'
 import { cta } from './styles'
 
 const TITLE = 'Sissi Billing — Billing rental PlayStation dengan timer otomatis di TV'
@@ -33,6 +33,7 @@ export function LandingPage() {
           <ProblemSolution />
           <FeaturesSection />
           <HowItWorks />
+          <TvAppDownload />
           <Requirements />
           <PricingSection />
           <Faq />

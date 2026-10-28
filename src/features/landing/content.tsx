@@ -7,6 +7,7 @@ import type { ReactNode } from 'react'
 export const NAV_LINKS = [
   { href: '#fitur', label: 'Fitur' },
   { href: '#cara-kerja', label: 'Cara kerja' },
+  { href: '#aplikasi-tv', label: 'Aplikasi TV' },
   { href: '#harga', label: 'Harga' },
   { href: '#faq', label: 'FAQ' },
 ]
@@ -53,7 +54,7 @@ export const FAQS: { q: string; a: string }[] = [
   },
   {
     q: 'TV apa yang bisa dipakai?',
-    a: 'Android TV, atau TV biasa yang disambung ke TV box Android. Aplikasi Sissi TV dipasang di TV tersebut, lalu dipasangkan ke stasiun dengan kode 6 digit dari menu Perangkat TV.',
+    a: 'Android TV, atau TV biasa yang disambung ke TV box Android. Aplikasi Sissi TV (unduh di billing.sissi.id/tv) dipasang di TV tersebut, lalu dipasangkan ke stasiun dengan kode 6 digit dari menu Perangkat TV.',
   },
   {
     q: 'Apakah PlayStation perlu dimodifikasi?',

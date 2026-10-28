@@ -1,8 +1,9 @@
-import { ArrowRight, BellRing, Check, CheckCircle2, ChevronDown, Gamepad2, Laptop, Lock, MonitorPlay, Timer, Tv, UserPlus, Wifi, XCircle } from 'lucide-react'
+import { ArrowRight, BellRing, Check, CheckCircle2, ChevronDown, Download, Gamepad2, Globe, Laptop, Lock, MonitorPlay, Timer, Tv, Usb, UserPlus, Wifi, XCircle } from 'lucide-react'
 import { motion } from 'motion/react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { contactHref } from '@/lib/contact'
+import { TV_APK } from '@/lib/download'
 import { cn } from '@/lib/utils'
 import { FAQS, PROBLEMS, SMALL_FEATURES, SOLUTIONS } from './content'
 import { PairCodeMock, StartSessionMock, TimeUpMock, TvCountdownMock, TvOrderMock } from './mocks'
@@ -153,7 +154,7 @@ export function HowItWorks() {
       title: 'Pasang aplikasi TV',
       text: (
         <>
-          Pasang aplikasi Sissi TV di Android TV. Kode 6 digit tampil di layar — masukkan di menu <b className="font-bold text-ink">Perangkat TV</b>.
+          <a href="#aplikasi-tv" className="font-bold text-primary hover:underline">Unduh aplikasi Sissi TV</a> dan pasang di Android TV. Kode 6 digit tampil di layar — masukkan di menu <b className="font-bold text-ink">Perangkat TV</b>.
         </>
       ),
       visual: <PairCodeMock />,
@@ -192,6 +193,55 @@ export function HowItWorks() {
           </li>
         ))}
       </ol>
+    </Section>
+  )
+}
+
+export function TvAppDownload() {
+  const ways = [
+    { icon: <Globe />, title: 'Langsung dari TV', text: <>Buka browser atau aplikasi <b className="font-bold text-ink">Downloader</b> di TV, ketik <code className="rounded bg-surface-alt px-1.5 py-0.5 font-bold text-ink">{TV_APK.shortUrl}</code>, lalu pasang.</> },
+    { icon: <Usb />, title: 'Lewat flashdisk', text: 'Unduh di PC/HP, salin APK ke flashdisk, colok ke TV, lalu buka dari File Manager.' },
+    { icon: <Lock />, title: 'Izinkan sumber tak dikenal', text: 'Saat pertama memasang, TV meminta izin memasang aplikasi dari luar Play Store — pilih Izinkan.' },
+  ]
+  return (
+    <Section id="aplikasi-tv" labelledBy="tv-title" className="bg-charcoal-deep">
+      <div className="grid items-center gap-10 lg:grid-cols-[1.1fr_1fr]">
+        <Reveal>
+          <p className="text-[13px] font-extrabold tracking-[0.12em] text-primary uppercase">Aplikasi TV</p>
+          <h2 id="tv-title" className="mt-3 text-[30px] leading-tight font-extrabold tracking-tight text-white sm:text-[36px]">Unduh Sissi Billing TV</h2>
+          <p className="mt-3 max-w-xl text-[15.5px] leading-relaxed text-white/75">
+            Pasang di setiap Android TV atau TV box. Setelah dibuka, TV langsung tersambung ke server dan menampilkan kode untuk dipasangkan ke stasiun.
+          </p>
+          <div className="mt-7 flex flex-wrap items-center gap-3">
+            <a href={TV_APK.url} download className={cta('primary', 'lg')}>
+              <Download /> Unduh APK ({TV_APK.size})
+            </a>
+            <span className="text-[13px] font-semibold text-white/60">
+              Versi {TV_APK.version} · {TV_APK.minAndroid} ke atas
+            </span>
+          </div>
+          <p className="mt-4 text-[13px] text-white/55">
+            Alamat pendek untuk diketik di TV: <span className="font-bold text-white">{TV_APK.shortUrl}</span>
+          </p>
+        </Reveal>
+        <ol className="grid gap-3">
+          {ways.map((w, i) => (
+            <li key={w.title}>
+              <Reveal delay={i * 0.07}>
+                <div className="flex gap-4 rounded-[20px] bg-white p-5">
+                  <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-peach text-primary [&_svg]:size-5" aria-hidden>
+                    {w.icon}
+                  </span>
+                  <div className="min-w-0">
+                    <h3 className="text-[15.5px] font-extrabold text-ink">{w.title}</h3>
+                    <p className="mt-1 text-[14px] leading-relaxed text-sub">{w.text}</p>
+                  </div>
+                </div>
+              </Reveal>
+            </li>
+          ))}
+        </ol>
+      </div>
     </Section>
   )
 }

@@ -14,7 +14,7 @@ import type { Device } from '@/types/api'
 import { hdmiLabel, useDeviceRun } from './deviceUtils'
 
 const STEPS = [
-  { icon: <Download />, title: 'Instal', body: 'Pasang APK Sissi Billing TV di Android TV / TV box.' },
+  { icon: <Download />, title: 'Instal', body: 'Unduh di billing.sissi.id/tv lalu pasang di Android TV / TV box.' },
   { icon: <Wifi />, title: 'Sambungkan', body: 'TV menemukan server otomatis di Wi-Fi yang sama.' },
   { icon: <Link2 />, title: 'Pasangkan', body: 'Masukkan 6 digit kode dari layar TV di sini.' },
   { icon: <Gamepad2 />, title: 'Main', body: 'Timer, peringatan, dan kunci layar berjalan otomatis.' },
