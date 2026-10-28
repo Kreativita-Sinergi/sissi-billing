@@ -29,10 +29,12 @@ transaksi, member, booking, shift, menu, tarif, pengaturan, QRIS, TV, dan penomo
 Objek `tenant`:
 
 ```json
-{ "id": "uuid", "name": "Rental Budi", "status": "trial", "trial_ends_at": "2026-11-11T21:00:41+07:00", "days_left": 14 }
+{ "id": "uuid", "name": "Rental Budi", "status": "trial", "trial_ends_at": "2026-11-11T21:00:41+07:00", "days_left": 14, "is_platform": false }
 ```
 
 `days_left` = sisa hari dibulatkan ke atas (0 bila sudah lewat); `null` bila bukan `trial`.
+`is_platform: true` hanya untuk tenant internal tim Sissi (lihat **Admin Sissi**); untuknya
+`trial_ends_at` & `days_left` selalu `null`.
 
 ### Pendaftaran rental
 
@@ -168,10 +170,30 @@ Pesan WebSocket ke monitor (hanya kejadian milik rental akun yang tersambung):
 
 ## Admin Sissi (lintas rental)
 
-Untuk tim Sissi mengelola rental yang mendaftar sendiri. Akun Admin Sissi = akun mana pun (di rental
-mana pun) yang `username`-nya (atau email pemilik) tercantum di env **`PLATFORM_ADMINS`** (pisahkan
-koma, huruf besar/kecil bebas, mis. `PLATFORM_ADMINS=admin,ops@sissi.id`). Kosong = tidak ada admin.
-Login dan `GET /auth/me` membawa `user.is_platform_admin: true` untuk akun itu (`false` untuk yang lain).
+Untuk tim Sissi mengelola rental yang mendaftar sendiri. Akun Admin Sissi **bukan pemilik rental**:
+ia berada di tenant platform internal `00000000-0000-0000-0000-0000000000ad` ("Sissi (Admin)",
+`kind = 'platform'`, migrasi `000007`) DAN `username`-nya tercantum di env **`PLATFORM_ADMINS`**
+(pisahkan koma, huruf besar/kecil bebas, mis. `PLATFORM_ADMINS=sissi-admin`). Kosong = tidak ada
+admin. Akun di rental mana pun — termasuk `admin` di rental bawaan — tidak pernah menjadi admin
+walau tercantum di `PLATFORM_ADMINS`. `PLATFORM_TENANT_ID` tidak lagi dibaca.
+Login dan `GET /auth/me` membawa `user.is_platform_admin: true` dan `tenant.is_platform: true` untuk
+akun itu. Login memakai halaman yang sama dengan rental (`POST /auth/login`).
+
+Akun dibuat dengan subperintah binary server (membaca `.env` di folder kerja, menjalankan migrasi,
+tidak menyalakan server):
+
+```sh
+./sissi-billing create-platform-admin [--username sissi-admin] [--name "Admin Sissi"] [--reset-password]
+```
+
+Password acak 20 karakter ditulis ke `platform-admin-credentials.txt` (mode 600, ditimpa) di folder
+kerja — tidak pernah dicetak. `--reset-password` membuat password baru untuk akun yang sudah ada di
+tenant platform (sekaligus mengaktifkannya lagi). Username yang dipakai rental mana pun ditolak.
+
+Tenant platform tidak tampil di daftar, ringkasan, maupun detail di bawah, tidak bisa diubah atau
+dinonaktifkan (404), dan database menolak tenant platform lain. Akun di tenant platform hanya boleh
+memanggil `GET /auth/me`, `POST /auth/change-password`, dan `/admin/*`; rute rental lain (stasiun,
+pengguna, pengaturan, `/ws`, …) → **403** `error.code = "PLATFORM_ACCOUNT"`.
 
 Semua rute di bawah memakai JWT biasa + middleware `RequirePlatformAdmin` (akun dicek ulang ke
 database setiap request). Bukan admin → **403** `error.code = "FORBIDDEN"` "Halaman ini khusus Admin Sissi".
@@ -179,7 +201,7 @@ Hanya rute-rute ini yang membaca data lintas rental (`repository.PlatformAdminRe
 
 | Method | Path | Keterangan |
 | --- | --- | --- |
-| GET | `/admin/tenants?search=&status=` | `{items: []AdminTenantResponse, summary}` terbaru dulu. `search` mencocokkan nama rental, nama/email pemilik, HP. `status`: `trial` (masih berjalan) · `trial_expired` · `active` · `suspended` (kosong = semua). `summary` selalu untuk semua rental. |
+| GET | `/admin/tenants?search=&status=` | `{items: []AdminTenantResponse, summary}` terbaru dulu (hanya rental, tanpa tenant platform). `search` mencocokkan nama rental, nama/email pemilik, HP. `status`: `trial` (masih berjalan) · `trial_expired` · `active` · `suspended` (kosong = semua). `summary` selalu untuk semua rental. |
 | GET | `/admin/tenants/:id` | `AdminTenantResponse` + `today: {transactions, revenue}` (lunas sejak 00:00 WIB) + `users: []UserResponse` |
 | PATCH | `/admin/tenants/:id` | `{status?, trial_ends_at?, extend_trial_days?, name?}` → `AdminTenantResponse` |
 
@@ -198,7 +220,8 @@ Hanya rute-rute ini yang membaca data lintas rental (`repository.PlatformAdminRe
 
 `summary`: `{total, trial, trial_expired, active, suspended}` (`trial` tidak termasuk yang sudah habis).
 `counts.devices` = TV yang sudah dipasangkan; `activity.*_30d` = 30 hari terakhir (sesi selain batal,
-transaksi lunas). `is_own` = rental akun admin yang login.
+transaksi lunas). `is_own` = rental akun admin yang login (selalu `false` sejak admin berada di tenant
+platform; dipertahankan untuk kompatibilitas).
 
 PATCH (semua opsional, minimal satu):
 
@@ -210,7 +233,7 @@ PATCH (semua opsional, minimal satu):
 - `suspended` berlaku seketika: login rental itu → 403 `TENANT_SUSPENDED`, token yang sudah ada → 403
   `TENANT_SUSPENDED` pada request berikutnya (status dibaca dari database setiap request, juga untuk TV),
   dan WebSocket monitor kasir & TV-nya diputus (sambung ulang ditolak).
-- Menonaktifkan rental admin sendiri → **400** "Tidak bisa menonaktifkan rental Anda sendiri".
+- Rental bawaan adalah rental biasa (boleh dinonaktifkan). Tenant platform → **404**.
 - Error lain: 400 (nilai tidak valid / tidak ada perubahan), 404 "Rental tidak ditemukan".
 
 ## Tarif berdasarkan jam

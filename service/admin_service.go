@@ -23,10 +23,11 @@ import (
 // repository.PlatformAdminRepository (query lintas tenant); hanya dipanggil
 // dari rute /api/v1/admin/* di belakang middleware RequirePlatformAdmin.
 //
-// ctx tetap membawa tenant akun admin (dari AuthorizeJWT); dipakai untuk
-// menandai dan melindungi rental admin sendiri.
+// ctx tetap membawa tenant akun admin (dari AuthorizeJWT) = tenant platform.
+// Tenant platform tidak pernah tampil atau bisa diubah lewat service ini.
 type AdminService interface {
-	// IsPlatformAdmin: akun yang login (masih aktif) ada di PLATFORM_ADMINS.
+	// IsPlatformAdmin: akun yang login masih aktif, berada di tenant platform
+	// (entity.PlatformTenantID), dan username-nya ada di PLATFORM_ADMINS.
 	IsPlatformAdmin(ctx context.Context, userID uuid.UUID) (bool, error)
 	ListTenants(ctx context.Context, search, status string) (response.AdminTenantListResponse, error)
 	GetTenant(ctx context.Context, id uuid.UUID) (response.AdminTenantDetailResponse, error)
@@ -139,7 +140,8 @@ func (s *adminService) UpdateTenant(ctx context.Context, actor helper.Actor, id 
 		return response.AdminTenantResponse{}, helper.NewBadRequest("Pilih salah satu: tanggal akhir trial atau tambah hari")
 	}
 	cur, err := s.tenants.FindById(ctx, id)
-	if repository.IsNoRows(err) {
+	// Tenant platform bukan rental: tidak bisa diubah (atau dinonaktifkan).
+	if repository.IsNoRows(err) || (err == nil && cur.IsPlatform()) {
 		return response.AdminTenantResponse{}, errTenantNotFound
 	}
 	if err != nil {

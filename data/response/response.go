@@ -27,6 +27,9 @@ type TenantResponse struct {
 	TrialEndsAt *time.Time `json:"trial_ends_at"`
 	// DaysLeft: sisa hari uji coba; null bila bukan masa uji coba.
 	DaysLeft *int `json:"days_left"`
+	// IsPlatform: tenant internal tim Sissi (bukan rental). Akunnya hanya
+	// memakai halaman Admin Sissi; trial_ends_at & days_left selalu null.
+	IsPlatform bool `json:"is_platform"`
 }
 
 type LoginResponse struct {

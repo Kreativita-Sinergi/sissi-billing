@@ -24,6 +24,11 @@ func main() {
 	// bukan zona komputer server (server cloud sering di UTC/+08).
 	time.Local = helper.Location
 
+	// Subperintah: buat akun Admin Sissi (tanpa menyalakan server).
+	if len(os.Args) > 1 && os.Args[1] == "create-platform-admin" {
+		os.Exit(runCreatePlatformAdmin(os.Args[2:]))
+	}
+
 	mode := os.Getenv("GIN_MODE")
 	if mode == "" {
 		mode = "release"

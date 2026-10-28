@@ -15,7 +15,9 @@ import (
 //
 // Ini satu-satunya repository yang sengaja membaca data semua rental. Semua
 // method diawali "Admin", menerima id tenant secara eksplisit (tidak memakai
-// tenant di ctx), dan hanya disuntikkan ke service.AdminService, yang hanya
+// tenant di ctx), hanya melihat tenant berjenis rental (tenant platform tim
+// Sissi tidak pernah ikut: tidak di daftar, ringkasan, detail, maupun
+// perubahan), dan hanya disuntikkan ke service.AdminService, yang hanya
 // dipanggil dari rute /api/v1/admin/* di belakang middleware
 // RequirePlatformAdmin. Jangan memakainya dari service lain.
 type PlatformAdminRepository interface {
@@ -79,11 +81,12 @@ const tenantOverviewQuery = `SELECT ` + tenantColumns + `,
 	LEFT JOIN LATERAL (
 		SELECT COALESCE(SUM(tx.total), 0)::bigint AS revenue_30d FROM transactions tx
 		WHERE tx.tenant_id = t.id AND tx.status = 'paid' AND tx.created_at >= $1
-	) rv ON TRUE`
+	) rv ON TRUE
+	WHERE t.kind = 'rental'`
 
 func scanTenantOverview(row pgx.Row) (o entity.TenantOverview, err error) {
 	t := &o.Tenant
-	err = row.Scan(&t.Id, &t.Name, &t.Status, &t.TrialEndsAt, &t.Phone, &t.CreatedAt, &t.UpdatedAt,
+	err = row.Scan(&t.Id, &t.Name, &t.Status, &t.TrialEndsAt, &t.Phone, &t.Kind, &t.CreatedAt, &t.UpdatedAt,
 		&o.OwnerName, &o.OwnerUsername, &o.ContactPhone,
 		&o.Stations, &o.Devices, &o.Users, &o.LastLoginAt,
 		&o.LastSessionAt, &o.Sessions30d, &o.Revenue30d)
@@ -94,7 +97,7 @@ func window30d(now time.Time) time.Time { return now.AddDate(0, 0, -30) }
 
 func (c *platformAdminConnection) AdminListTenants(ctx context.Context, f AdminTenantFilter) ([]entity.TenantOverview, error) {
 	rows, err := conn(ctx, c.db).Query(ctx, tenantOverviewQuery+`
-		WHERE ($3 = '' OR strpos(LOWER(t.name), $3) > 0 OR strpos(LOWER(COALESCE(o.name, '')), $3) > 0
+		AND ($3 = '' OR strpos(LOWER(t.name), $3) > 0 OR strpos(LOWER(COALESCE(o.name, '')), $3) > 0
 			OR strpos(LOWER(COALESCE(o.username, '')), $3) > 0 OR strpos(t.phone, $3) > 0)
 		AND CASE $4
 			WHEN '' THEN TRUE
@@ -119,7 +122,7 @@ func (c *platformAdminConnection) AdminListTenants(ctx context.Context, f AdminT
 }
 
 func (c *platformAdminConnection) AdminFindTenant(ctx context.Context, id uuid.UUID, now time.Time) (entity.TenantOverview, error) {
-	return scanTenantOverview(conn(ctx, c.db).QueryRow(ctx, tenantOverviewQuery+` WHERE t.id = $2`, window30d(now), id))
+	return scanTenantOverview(conn(ctx, c.db).QueryRow(ctx, tenantOverviewQuery+` AND t.id = $2`, window30d(now), id))
 }
 
 func (c *platformAdminConnection) AdminSummarizeTenants(ctx context.Context, now time.Time) (s entity.TenantSummary, err error) {
@@ -128,7 +131,7 @@ func (c *platformAdminConnection) AdminSummarizeTenants(ctx context.Context, now
 			COUNT(*) FILTER (WHERE status = 'trial' AND trial_ends_at <= $1),
 			COUNT(*) FILTER (WHERE status = 'active'),
 			COUNT(*) FILTER (WHERE status = 'suspended')
-		FROM tenants`, now).Scan(&s.Total, &s.Trial, &s.TrialExpired, &s.Active, &s.Suspended)
+		FROM tenants WHERE kind = 'rental'`, now).Scan(&s.Total, &s.Trial, &s.TrialExpired, &s.Active, &s.Suspended)
 	return
 }
 
@@ -158,5 +161,5 @@ func (c *platformAdminConnection) AdminListTenantUsers(ctx context.Context, id u
 
 func (c *platformAdminConnection) AdminUpdateTenant(ctx context.Context, t entity.Tenant) (entity.Tenant, error) {
 	return scanTenant(conn(ctx, c.db).QueryRow(ctx, `UPDATE tenants AS t SET name = $1, status = $2, trial_ends_at = $3,
-		updated_at = NOW() WHERE t.id = $4 RETURNING `+tenantColumns, t.Name, t.Status, t.TrialEndsAt, t.Id))
+		updated_at = NOW() WHERE t.id = $4 AND t.kind = 'rental' RETURNING `+tenantColumns, t.Name, t.Status, t.TrialEndsAt, t.Id))
 }

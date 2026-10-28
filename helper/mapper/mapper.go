@@ -20,7 +20,12 @@ func User(u entity.User) response.UserResponse {
 }
 
 func Tenant(t entity.Tenant, now time.Time) response.TenantResponse {
-	return response.TenantResponse{Id: t.Id, Name: t.Name, Status: t.Status, TrialEndsAt: t.TrialEndsAt, DaysLeft: t.DaysLeft(now)}
+	out := response.TenantResponse{Id: t.Id, Name: t.Name, Status: t.Status, IsPlatform: t.IsPlatform()}
+	// Tenant platform bukan rental: tidak punya masa uji coba.
+	if !out.IsPlatform {
+		out.TrialEndsAt, out.DaysLeft = t.TrialEndsAt, t.DaysLeft(now)
+	}
+	return out
 }
 
 func Setting(s entity.Setting) response.SettingResponse {

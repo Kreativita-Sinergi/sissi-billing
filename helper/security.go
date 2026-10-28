@@ -39,3 +39,19 @@ func RandomDigits(n int) string {
 	}
 	return string(out)
 }
+
+// passwordAlphabet: huruf & angka tanpa karakter yang mudah tertukar
+// (0/O, 1/l/I) supaya password acak aman diketik ulang.
+const passwordAlphabet = "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+
+// RandomPassword menghasilkan password acak kuat sepanjang n karakter
+// (crypto/rand; 20 karakter ≈ 116 bit).
+func RandomPassword(n int) string {
+	out := make([]byte, n)
+	max := big.NewInt(int64(len(passwordAlphabet)))
+	for i := range out {
+		v, _ := rand.Int(rand.Reader, max)
+		out[i] = passwordAlphabet[v.Int64()]
+	}
+	return string(out)
+}

@@ -10,7 +10,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-const tenantColumns = `t.id, t.name, t.status, t.trial_ends_at, t.phone, t.created_at, t.updated_at`
+const tenantColumns = `t.id, t.name, t.status, t.trial_ends_at, t.phone, t.kind, t.created_at, t.updated_at`
 
 // TenantRepository mengurus tabel tenants. Berbeda dengan repository lain,
 // id tenant selalu diberikan eksplisit (bukan dari ctx) karena dipakai
@@ -28,13 +28,15 @@ type tenantConnection struct{ db *pgxpool.Pool }
 func NewTenantRepository(db *pgxpool.Pool) TenantRepository { return &tenantConnection{db: db} }
 
 func scanTenant(row pgx.Row) (t entity.Tenant, err error) {
-	err = row.Scan(&t.Id, &t.Name, &t.Status, &t.TrialEndsAt, &t.Phone, &t.CreatedAt, &t.UpdatedAt)
+	err = row.Scan(&t.Id, &t.Name, &t.Status, &t.TrialEndsAt, &t.Phone, &t.Kind, &t.CreatedAt, &t.UpdatedAt)
 	return
 }
 
 func (c *tenantConnection) Create(ctx context.Context, t entity.Tenant) (entity.Tenant, error) {
-	return scanTenant(conn(ctx, c.db).QueryRow(ctx, `INSERT INTO tenants AS t (name, status, trial_ends_at, phone)
-		VALUES ($1,$2,$3,$4) RETURNING `+tenantColumns, t.Name, t.Status, t.TrialEndsAt, t.Phone))
+	// Selalu rental: tenant platform hanya dibuat migrasi/seeder dengan id
+	// tetap (entity.PlatformTenantID), tidak pernah lewat pendaftaran.
+	return scanTenant(conn(ctx, c.db).QueryRow(ctx, `INSERT INTO tenants AS t (name, status, trial_ends_at, phone, kind)
+		VALUES ($1,$2,$3,$4,'rental') RETURNING `+tenantColumns, t.Name, t.Status, t.TrialEndsAt, t.Phone))
 }
 
 func (c *tenantConnection) FindById(ctx context.Context, id uuid.UUID) (entity.Tenant, error) {

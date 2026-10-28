@@ -25,8 +25,14 @@ func Run(ctx context.Context, db *pgxpool.Pool) {
 		log.Printf("⚠️ Seeder: tenant bawaan: %v", err)
 		return
 	}
+	if err := EnsurePlatformTenant(ctx, db); err != nil {
+		log.Printf("⚠️ Seeder: tenant platform: %v", err)
+		return
+	}
+	// Akun Admin Sissi (tenant platform) tidak dihitung: database yang baru
+	// berisi akun admin platform tetap mendapat data awal rental bawaan.
 	var users int
-	if err := db.QueryRow(ctx, `SELECT COUNT(*) FROM users`).Scan(&users); err != nil || users > 0 {
+	if err := db.QueryRow(ctx, `SELECT COUNT(*) FROM users WHERE tenant_id <> $1`, entity.PlatformTenantID).Scan(&users); err != nil || users > 0 {
 		return
 	}
 	if err := seed(ctx, db); err != nil {

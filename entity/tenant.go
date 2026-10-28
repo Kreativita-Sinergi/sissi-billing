@@ -16,6 +16,18 @@ const (
 // multi-tenant (lihat migrasi 000006) dan tujuan seeder di database baru.
 var DefaultTenantID = uuid.MustParse("00000000-0000-0000-0000-000000000001")
 
+// Jenis tenant. Rental = rental PlayStation pelanggan (termasuk rental
+// bawaan). Platform = tenant internal tim Sissi (lihat migrasi 000007):
+// tempat akun Admin Sissi, bukan rental, tanpa masa uji coba, dan tidak
+// tampil di halaman Admin Sissi.
+const (
+	TenantKindRental   = "rental"
+	TenantKindPlatform = "platform"
+)
+
+// PlatformTenantID: satu-satunya tenant berjenis platform.
+var PlatformTenantID = uuid.MustParse("00000000-0000-0000-0000-0000000000ad")
+
 // Tenant adalah satu rental PlayStation yang memakai Sissi Billing.
 type Tenant struct {
 	Id          uuid.UUID
@@ -23,9 +35,14 @@ type Tenant struct {
 	Status      string
 	TrialEndsAt *time.Time
 	Phone       string
-	CreatedAt   time.Time
-	UpdatedAt   time.Time
+	// Kind: TenantKindRental atau TenantKindPlatform.
+	Kind      string
+	CreatedAt time.Time
+	UpdatedAt time.Time
 }
+
+// IsPlatform: tenant internal Admin Sissi, bukan rental.
+func (t Tenant) IsPlatform() bool { return t.Kind == TenantKindPlatform }
 
 // TrialExpired: masa uji coba sudah lewat.
 func (t Tenant) TrialExpired(now time.Time) bool {
@@ -35,7 +52,7 @@ func (t Tenant) TrialExpired(now time.Time) bool {
 // DaysLeft: sisa hari uji coba (dibulatkan ke atas, minimal 0). nil bila
 // bukan masa uji coba.
 func (t Tenant) DaysLeft(now time.Time) *int {
-	if t.Status != TenantTrial || t.TrialEndsAt == nil {
+	if t.IsPlatform() || t.Status != TenantTrial || t.TrialEndsAt == nil {
 		return nil
 	}
 	left := t.TrialEndsAt.Sub(now)

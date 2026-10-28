@@ -35,7 +35,15 @@ Instalasi lama (satu rental) otomatis menjadi rental bawaan saat migrasi `000006
 
 Variabel lingkungan: `TRIAL_DAYS` (default 14), `TRIAL_ENFORCE` (default mati — trial habis
 belum diblokir), `REGISTER_LIMIT_PER_HOUR` (default 5 per IP). Status rental (`trial` /
-`active` / `suspended`) diubah langsung di tabel `tenants`.
+`active` / `suspended`) diubah di halaman **Admin Sissi** (`/admin`).
+
+**Admin Sissi** memakai halaman login yang sama, tetapi akunnya bukan pemilik rental: ia berada
+di tenant platform internal (`tenants.kind = 'platform'`, id `…0000ad`, migrasi `000007`) yang
+tidak muncul di daftar rental, tanpa trial, dan tidak bisa dinonaktifkan. Admin = akun tenant
+platform yang username-nya ada di `PLATFORM_ADMINS`. Buat akunnya dengan
+`./sissi-billing create-platform-admin` (password acak ditulis ke
+`platform-admin-credentials.txt`, mode 600). Setelah login web langsung membuka `/admin` dengan
+menu khusus admin.
 
 ## Fitur utama
 

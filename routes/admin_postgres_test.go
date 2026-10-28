@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -12,6 +13,7 @@ import (
 
 	"sissi-billing/config"
 	"sissi-billing/entity"
+	"sissi-billing/seeder"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
@@ -67,8 +69,10 @@ func newHTTPEnv(t *testing.T) *httpEnv {
 	t.Setenv("TRIAL_ENFORCE", "")
 	t.Setenv("SEED_OWNER_PASSWORD", "")
 	t.Setenv("SEED_KASIR_PASSWORD", "")
-	// Huruf besar & spasi: pencocokan tanpa membedakan huruf.
-	t.Setenv("PLATFORM_ADMINS", " Admin , ops@sissi.example.com")
+	// Huruf besar & spasi: pencocokan tanpa membedakan huruf. "admin" (pemilik
+	// rental bawaan) sengaja tercantum: tetap bukan Admin Sissi karena bukan
+	// akun tenant platform.
+	t.Setenv("PLATFORM_ADMINS", " Sissi-Admin , admin, ops@sissi.example.com")
 	gin.SetMode(gin.TestMode)
 	workerCtx, stop := context.WithCancel(ctx)
 	t.Cleanup(stop)
@@ -137,7 +141,11 @@ type loginOut struct {
 		IsPlatformAdmin bool      `json:"is_platform_admin"`
 	} `json:"user"`
 	Tenant struct {
-		Id uuid.UUID `json:"id"`
+		Id          uuid.UUID  `json:"id"`
+		Status      string     `json:"status"`
+		IsPlatform  bool       `json:"is_platform"`
+		TrialEndsAt *time.Time `json:"trial_ends_at"`
+		DaysLeft    *int       `json:"days_left"`
 	} `json:"tenant"`
 }
 
@@ -246,22 +254,50 @@ func TestPlatformAdminTenants(t *testing.T) {
 	}
 	e.want(http.MethodGet, "/admin/tenants", "", nil, http.StatusUnauthorized, "UNAUTHORIZED")
 
-	// ── Admin: login & /auth/me menandai is_platform_admin ─────────────
-	adm := e.login("ADMIN", "admin123")
-	if !adm.User.IsPlatformAdmin || adm.Tenant.Id != entity.DefaultTenantID {
-		t.Fatalf("login admin: %+v", adm.User)
+	if reg.Tenant.IsPlatform {
+		t.Fatal("rental yang mendaftar bukan tenant platform")
+	}
+
+	// ── Pemilik rental bawaan di PLATFORM_ADMINS: tetap bukan admin ────
+	owner := e.login("admin", "admin123")
+	if owner.User.IsPlatformAdmin || owner.Tenant.Id != entity.DefaultTenantID || owner.Tenant.IsPlatform {
+		t.Fatalf("login pemilik rental bawaan: %+v %+v", owner.User, owner.Tenant)
+	}
+	e.want(http.MethodGet, "/admin/tenants", owner.Token, nil, http.StatusForbidden, "FORBIDDEN")
+	e.ok(http.MethodGet, "/stations", owner.Token, nil, nil)
+
+	// ── Akun Admin Sissi di tenant platform (perintah CLI) ─────────────
+	created, err := seeder.CreatePlatformAdmin(context.Background(), e.db, "sissi-admin", "", false)
+	if err != nil || !created.Created || len(created.Password) < 16 || created.Name != "Admin Sissi" {
+		t.Fatalf("create-platform-admin: %+v %v", created, err)
+	}
+	adm := e.login("SISSI-ADMIN", created.Password)
+	if !adm.User.IsPlatformAdmin || adm.Tenant.Id != entity.PlatformTenantID || !adm.Tenant.IsPlatform ||
+		adm.Tenant.Status != entity.TenantActive || adm.Tenant.TrialEndsAt != nil || adm.Tenant.DaysLeft != nil {
+		t.Fatalf("login admin: %+v %+v", adm.User, adm.Tenant)
 	}
 	var me struct {
 		IsPlatformAdmin bool `json:"is_platform_admin"`
+		Tenant          struct {
+			IsPlatform bool `json:"is_platform"`
+		} `json:"tenant"`
 	}
 	e.ok(http.MethodGet, "/auth/me", adm.Token, nil, &me)
-	if !me.IsPlatformAdmin {
-		t.Fatal("/auth/me admin harus is_platform_admin")
+	if !me.IsPlatformAdmin || !me.Tenant.IsPlatform {
+		t.Fatalf("/auth/me admin harus is_platform_admin & tenant.is_platform: %+v", me)
 	}
-	e.ok(http.MethodGet, "/auth/me", budi, nil, &me)
-	if me.IsPlatformAdmin {
-		t.Fatal("/auth/me pemilik biasa tidak boleh is_platform_admin")
+	for _, tok := range []string{budi, owner.Token} {
+		e.ok(http.MethodGet, "/auth/me", tok, nil, &me)
+		if me.IsPlatformAdmin || me.Tenant.IsPlatform {
+			t.Fatalf("/auth/me pemilik rental tidak boleh admin/platform: %+v", me)
+		}
 	}
+	// Akun platform bukan rental: rute rental ditolak.
+	for _, p := range []string{"/stations", "/dashboard", "/users", "/settings", "/shifts/current"} {
+		e.want(http.MethodGet, p, adm.Token, nil, http.StatusForbidden, "PLATFORM_ACCOUNT")
+	}
+	e.want(http.MethodPost, "/users", adm.Token, map[string]any{"name": "X", "username": "kasirsissi", "password": "kasir-sissi-1", "role": "kasir"},
+		http.StatusForbidden, "PLATFORM_ACCOUNT")
 
 	// ── Daftar rental + hitungan ───────────────────────────────────────
 	var list tenantList
@@ -282,8 +318,11 @@ func TestPlatformAdminTenants(t *testing.T) {
 	if b.Activity.Sessions30d != 1 || b.Activity.Revenue30d != 8000 || b.Activity.LastSessionAt == nil {
 		t.Fatalf("aktivitas rental B: %+v", b.Activity)
 	}
+	if _, ok := find(list, entity.PlatformTenantID); ok {
+		t.Fatal("tenant platform tidak boleh tampil di daftar rental")
+	}
 	a, _ := find(list, entity.DefaultTenantID)
-	if !a.IsOwn || a.Status != entity.TenantActive ||
+	if a.IsOwn || a.Status != entity.TenantActive ||
 		a.Counts.Stations != e.count(`SELECT COUNT(*) FROM stations WHERE tenant_id=$1 AND deleted_at IS NULL`, entity.DefaultTenantID) ||
 		a.Counts.Devices != e.count(`SELECT COUNT(*) FROM devices WHERE tenant_id=$1`, entity.DefaultTenantID) ||
 		a.Counts.Users != e.count(`SELECT COUNT(*) FROM users WHERE tenant_id=$1 AND deleted_at IS NULL`, entity.DefaultTenantID) {
@@ -367,7 +406,7 @@ func TestPlatformAdminTenants(t *testing.T) {
 	e.want(http.MethodGet, "/stations", budi, nil, http.StatusForbidden, "TENANT_SUSPENDED")
 	e.want(http.MethodGet, "/auth/me", budi, nil, http.StatusForbidden, "TENANT_SUSPENDED")
 	// Rental lain tidak terpengaruh.
-	e.ok(http.MethodGet, "/stations", adm.Token, nil, nil)
+	e.ok(http.MethodGet, "/stations", owner.Token, nil, nil)
 
 	// ── Aktifkan kembali (trial_ends_at dibiarkan) + ganti nama ────────
 	e.ok(http.MethodPatch, path, adm.Token, map[string]any{"status": "active", "name": "  Rental Budi Jaya "}, &upd)
@@ -377,17 +416,104 @@ func TestPlatformAdminTenants(t *testing.T) {
 	e.login("budi@example.com", "rahasia-kuat-1")
 	e.ok(http.MethodGet, "/stations", budi, nil, nil)
 
-	// ── Rental admin sendiri tidak bisa dinonaktifkan ──────────────────
-	res = e.want(http.MethodPatch, "/admin/tenants/"+entity.DefaultTenantID.String(), adm.Token,
-		map[string]any{"status": "suspended"}, http.StatusBadRequest, "BAD_REQUEST")
-	if res.Message != "Tidak bisa menonaktifkan rental Anda sendiri" {
-		t.Fatalf("pesan rental sendiri: %q", res.Message)
+	// ── Tenant platform tidak terlihat & tidak bisa diubah/dinonaktifkan ─
+	platform := "/admin/tenants/" + entity.PlatformTenantID.String()
+	e.want(http.MethodGet, platform, adm.Token, nil, http.StatusNotFound, "NOT_FOUND")
+	for _, body := range []map[string]any{{"status": "suspended"}, {"name": "Rental Palsu"}, {"extend_trial_days": 7}} {
+		e.want(http.MethodPatch, platform, adm.Token, body, http.StatusNotFound, "NOT_FOUND")
 	}
-	if n := e.count(`SELECT COUNT(*) FROM tenants WHERE id=$1 AND status='active'`, entity.DefaultTenantID); n != 1 {
-		t.Fatal("rental admin tidak boleh berubah")
+	if n := e.count(`SELECT COUNT(*) FROM tenants WHERE id=$1 AND status='active' AND kind='platform' AND name='Sissi (Admin)'`,
+		entity.PlatformTenantID); n != 1 {
+		t.Fatal("tenant platform tidak boleh berubah")
 	}
+	// Database ikut menolak tenant platform lain atau platform yang dinonaktifkan.
+	if _, err := e.db.Exec(context.Background(), `UPDATE tenants SET kind='platform' WHERE id=$1`, tenantB); err == nil {
+		t.Fatal("hanya satu tenant yang boleh berjenis platform")
+	}
+	if _, err := e.db.Exec(context.Background(), `UPDATE tenants SET status='suspended' WHERE id=$1`, entity.PlatformTenantID); err == nil {
+		t.Fatal("tenant platform tidak boleh dinonaktifkan")
+	}
+	// Rental bawaan kini rental biasa: boleh dinonaktifkan Admin Sissi.
+	e.ok(http.MethodPatch, "/admin/tenants/"+entity.DefaultTenantID.String(), adm.Token, map[string]any{"status": "suspended"}, &upd)
+	e.want(http.MethodGet, "/stations", owner.Token, nil, http.StatusForbidden, "TENANT_SUSPENDED")
+	e.ok(http.MethodPatch, "/admin/tenants/"+entity.DefaultTenantID.String(), adm.Token, map[string]any{"status": "active"}, &upd)
+	e.ok(http.MethodGet, "/admin/tenants", adm.Token, nil, nil)
 
 	// ── Tanpa PLATFORM_ADMINS tidak ada yang admin ─────────────────────
 	t.Setenv("PLATFORM_ADMINS", "")
 	e.want(http.MethodGet, "/admin/tenants", adm.Token, nil, http.StatusForbidden, "FORBIDDEN")
+}
+
+// TestCreatePlatformAdmin: inti perintah `sissi-billing create-platform-admin`.
+func TestCreatePlatformAdmin(t *testing.T) {
+	e := newHTTPEnv(t)
+	ctx := context.Background()
+
+	first, err := seeder.CreatePlatformAdmin(ctx, e.db, " sissi-admin ", "Tim Sissi", false)
+	if err != nil || !first.Created || first.Username != "sissi-admin" || first.Name != "Tim Sissi" ||
+		len(first.Password) != seeder.PlatformAdminPasswordLength {
+		t.Fatalf("buat akun: %+v %v", first, err)
+	}
+	if n := e.count(`SELECT COUNT(*) FROM users WHERE tenant_id=$1 AND username='sissi-admin' AND role='owner' AND is_active`,
+		entity.PlatformTenantID); n != 1 {
+		t.Fatal("akun harus pemilik aktif di tenant platform")
+	}
+	// Tanpa --reset-password: ditolak, password lama tetap.
+	if _, err := seeder.CreatePlatformAdmin(ctx, e.db, "SISSI-ADMIN", "", false); !errors.Is(err, seeder.ErrPlatformAdminExists) {
+		t.Fatalf("akun sudah ada: %v", err)
+	}
+	e.login("sissi-admin", first.Password)
+
+	// --reset-password: password baru, yang lama tidak berlaku lagi, akun
+	// yang dinonaktifkan aktif kembali.
+	if _, err := e.db.Exec(ctx, `UPDATE users SET is_active=FALSE WHERE username='sissi-admin'`); err != nil {
+		t.Fatal(err)
+	}
+	second, err := seeder.CreatePlatformAdmin(ctx, e.db, "Sissi-Admin", "Nama Lain", true)
+	if err != nil || second.Created || second.Password == first.Password || second.Username != "sissi-admin" || second.Name != "Tim Sissi" {
+		t.Fatalf("reset password: %+v %v", second, err)
+	}
+	e.want(http.MethodPost, "/auth/login", "", map[string]string{"username": "sissi-admin", "password": first.Password},
+		http.StatusUnauthorized, "UNAUTHORIZED")
+	got := e.login("sissi-admin", second.Password)
+	if !got.User.IsPlatformAdmin || !got.Tenant.IsPlatform {
+		t.Fatalf("login setelah reset: %+v", got)
+	}
+	// Ganti password tetap bisa untuk akun platform.
+	e.ok(http.MethodPost, "/auth/change-password", got.Token,
+		map[string]string{"old_password": second.Password, "new_password": "password-baru-sissi-1"}, nil)
+	e.login("sissi-admin", "password-baru-sissi-1")
+
+	// Username milik rental (termasuk pemilik rental bawaan) ditolak, juga
+	// dengan --reset-password, dan akunnya tidak berubah.
+	for _, reset := range []bool{false, true} {
+		if _, err := seeder.CreatePlatformAdmin(ctx, e.db, "Admin", "", reset); err == nil {
+			t.Fatalf("username rental (reset=%v) harus ditolak", reset)
+		}
+	}
+	e.login("admin", "admin123")
+	if n := e.count(`SELECT COUNT(*) FROM users WHERE tenant_id=$1`, entity.PlatformTenantID); n != 1 {
+		t.Fatalf("tenant platform berisi %d akun", n)
+	}
+	for _, bad := range []string{"", "ab", "sissi admin", "a,b"} {
+		if _, err := seeder.CreatePlatformAdmin(ctx, e.db, bad, "", false); err == nil {
+			t.Fatalf("username %q harus ditolak", bad)
+		}
+	}
+
+	// Database baru yang baru berisi akun Admin Sissi tetap mendapat data
+	// awal rental bawaan.
+	if _, err := e.db.Exec(ctx, `TRUNCATE tenants, users, settings, rate_plans, packages, stations CASCADE`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := seeder.CreatePlatformAdmin(ctx, e.db, "sissi-admin", "", false); err != nil {
+		t.Fatal(err)
+	}
+	seeder.Run(ctx, e.db)
+	if n := e.count(`SELECT COUNT(*) FROM users WHERE tenant_id=$1`, entity.DefaultTenantID); n != 2 {
+		t.Fatalf("seeder rental bawaan: %d akun", n)
+	}
+	if n := e.count(`SELECT COUNT(*) FROM settings WHERE tenant_id=$1`, entity.PlatformTenantID); n != 1 {
+		t.Fatal("tenant platform harus punya baris pengaturan")
+	}
 }

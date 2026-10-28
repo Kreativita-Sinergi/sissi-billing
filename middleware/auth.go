@@ -29,6 +29,17 @@ func bearerToken(c *gin.Context) string {
 // menampilkan status rental.
 var pathAllowedWhenTrialExpired = map[string]bool{"/api/v1/auth/me": true}
 
+// pathAllowedForPlatform: akun di tenant platform (tim Sissi, bukan rental)
+// hanya memakai profil, ganti password, dan /admin/*. Rute rental lain
+// ditolak supaya tenant platform tidak pernah berisi stasiun, TV, kasir, dll.
+func pathAllowedForPlatform(path string) bool {
+	return path == "/api/v1/auth/me" || path == "/api/v1/auth/change-password" ||
+		strings.HasPrefix(path, "/api/v1/admin/")
+}
+
+// CodePlatformAccount: rute rental dipanggil oleh akun Admin Sissi.
+const CodePlatformAccount = "PLATFORM_ACCOUNT"
+
 // withTenant memasang tenant ke context request; semua repository membaca
 // tenant dari sini.
 func withTenant(c *gin.Context, tenantID uuid.UUID) {
@@ -81,6 +92,11 @@ func AuthorizeJWT(jwtService service.JWTService, tenants service.TenantService) 
 			abortWith(c, err, "tenant")
 			return
 		}
+		if tenant.IsPlatform() && !pathAllowedForPlatform(c.FullPath()) {
+			c.AbortWithStatusJSON(http.StatusForbidden, helper.BuildErrorResponse(
+				"Akun Admin Sissi hanya untuk halaman Admin Sissi", CodePlatformAccount, "tenant", "platform account", nil))
+			return
+		}
 		c.Set("user_id", userID)
 		c.Set("user_name", name)
 		c.Set("role", role)
@@ -102,8 +118,8 @@ func OwnerOnly() gin.HandlerFunc {
 	}
 }
 
-// RequirePlatformAdmin membatasi rute /admin untuk tim Sissi (akun di env
-// PLATFORM_ADMINS), apa pun rentalnya. Dipasang setelah AuthorizeJWT; akun
+// RequirePlatformAdmin membatasi rute /admin untuk tim Sissi: akun di
+// tenant platform yang username-nya ada di env PLATFORM_ADMINS. Dipasang setelah AuthorizeJWT; akun
 // dicek ulang ke database (username bisa berubah), bukan dari token.
 func RequirePlatformAdmin(admin service.AdminService) gin.HandlerFunc {
 	return func(c *gin.Context) {
