@@ -1,6 +1,7 @@
 import { CalendarDays, Clock3, Gamepad2, MoreHorizontal, Pause, Percent, Play, Plus, Square, Tag, TimerReset, Tv, Unlink, Wallet, WifiOff, Wrench } from 'lucide-react'
 import { motion } from 'motion/react'
 import type { ReactNode } from 'react'
+import { Link } from 'react-router-dom'
 import { Pill } from '@/components/ui/badges'
 import { Tooltip } from '@/components/ui/misc'
 import { useNow } from '@/hooks/useNow'
@@ -57,6 +58,15 @@ function DeviceBadge({ station }: { station: Station }) {
     </Tooltip>
   )
 }
+
+/** Status stasiun kosong: "Siap dimainkan" hanya bila TV-nya tersambung. */
+function idleState(s: Station): 'maintenance' | 'no-tv' | 'offline' | 'ready' {
+  if (s.status === 'maintenance') return 'maintenance'
+  if (!s.device) return 'no-tv'
+  return s.device.online ? 'ready' : 'offline'
+}
+
+const IDLE_LABEL = { maintenance: 'Sedang perawatan', 'no-tv': 'Belum ada TV', offline: 'TV offline', ready: 'Siap dimainkan' } as const
 
 // ── Kartu ───────────────────────────────────────────────────────────────────
 
@@ -121,19 +131,30 @@ function NextBooking({ station: s }: { station: Station }) {
 }
 
 function IdleBody({ station: s }: { station: Station }) {
-  const maintenance = s.status === 'maintenance'
+  const state = idleState(s)
+  const maintenance = state === 'maintenance'
+  const muted = state !== 'ready'
   const special = hasSpecialRate(s)
   return (
     <div className="flex h-[196px] flex-col items-center justify-center">
       <motion.div
-        className={cn('grid size-[84px] place-items-center rounded-full border-[6px]', maintenance ? 'border-line bg-surface-alt text-muted' : 'border-primary-soft bg-primary-light text-primary')}
-        animate={maintenance ? undefined : { scale: [1, 1.05, 1] }}
+        className={cn(
+          'grid size-[84px] place-items-center rounded-full border-[6px]',
+          state === 'offline' ? 'border-danger-light bg-rose text-danger' : muted ? 'border-line bg-surface-alt text-muted' : 'border-primary-soft bg-primary-light text-primary',
+        )}
+        animate={muted ? undefined : { scale: [1, 1.05, 1] }}
         transition={{ duration: 3.2, repeat: Infinity, ease: 'easeInOut' }}
       >
-        {maintenance ? <Wrench className="size-9" /> : <Gamepad2 className="size-9" />}
+        {maintenance ? <Wrench className="size-9" /> : state === 'no-tv' ? <Unlink className="size-9" /> : state === 'offline' ? <WifiOff className="size-9" /> : <Gamepad2 className="size-9" />}
       </motion.div>
-      <p className="mt-3.5 text-[15px] font-extrabold">{maintenance ? 'Sedang perawatan' : 'Siap dimainkan'}</p>
-      {special ? (
+      <p className={cn('mt-3.5 text-[15px] font-extrabold', state === 'offline' && 'text-danger', state === 'no-tv' && 'text-sub')}>{IDLE_LABEL[state]}</p>
+      {state === 'no-tv' ? (
+        <Link to="/perangkat" onClick={(e) => e.stopPropagation()} className="mt-1 text-[12.5px] font-bold text-primary hover:underline">
+          Pasangkan TV di Perangkat TV →
+        </Link>
+      ) : state === 'offline' ? (
+        <p className="mt-1 text-[12.5px] text-sub">Nyalakan TV & cek Wi-Fi-nya{s.device?.last_seen_at ? ` · terakhir ${Fmt.ago(s.device.last_seen_at)}` : ''}</p>
+      ) : special ? (
         <motion.div className="mt-1 flex items-center gap-1.5" animate={{ scale: [1, 1.04, 1] }} transition={{ duration: 2.4, repeat: Infinity, ease: 'easeInOut' }}>
           <Pill tone="purple" icon={<Percent />}>{s.active_rate_name}</Pill>
           <span className="text-[12.5px] font-extrabold text-purple">{Fmt.rupiah(s.price_per_hour)}/jam</span>
@@ -308,7 +329,7 @@ export function StationRow({ station: s, warnSeconds, quickPackages }: { station
           </>
         ) : (
           <p className={cn('truncate text-[13.5px] font-semibold', s.next_booking ? 'text-info' : 'text-ink')}>
-            {s.next_booking ? `Booking ${Fmt.time(s.next_booking.start_at)} · ${s.next_booking.customer_name}` : s.status === 'maintenance' ? 'Sedang perawatan' : 'Siap dimainkan'}
+            {s.next_booking ? `Booking ${Fmt.time(s.next_booking.start_at)} · ${s.next_booking.customer_name}` : IDLE_LABEL[idleState(s)]}
           </p>
         )}
       </div>
