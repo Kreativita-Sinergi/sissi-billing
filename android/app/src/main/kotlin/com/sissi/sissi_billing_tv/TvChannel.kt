@@ -1,0 +1,113 @@
+package com.sissi.sissi_billing_tv
+
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.media.tv.TvContract
+import android.media.tv.TvInputInfo
+import android.media.tv.TvInputManager
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import android.util.Log
+import android.widget.Toast
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodChannel
+
+/** MethodChannel `sissi/tv`: jembatan ke fitur Android TV. */
+object TvChannel {
+    private const val CHANNEL = "sissi/tv"
+    private const val TAG = "SissiTv"
+
+    fun attach(context: Context, engine: FlutterEngine) {
+        MethodChannel(engine.dartExecutor.binaryMessenger, CHANNEL).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "openHdmi" -> result.success(openHdmi(context))
+                "bringToFront" -> result.success(bringToFront(context))
+                "showToast" -> {
+                    val text = call.argument<String>("text") ?: call.arguments as? String ?: ""
+                    Toast.makeText(context, text, Toast.LENGTH_LONG).show()
+                    result.success(true)
+                }
+                "showCountdown" -> result.success(
+                    CountdownOverlay.show(
+                        context,
+                        call.argument<String>("title") ?: "",
+                        call.argument<String>("clock") ?: "",
+                        call.argument<Boolean>("urgent") ?: false,
+                    ),
+                )
+                "hideCountdown" -> result.success(CountdownOverlay.hide(context))
+                "canDrawOverlays" -> result.success(canDrawOverlays(context))
+                "requestOverlayPermission" -> result.success(requestOverlayPermission(context))
+                "startKeepAlive" -> result.success(KeepAliveService.start(context))
+                "stopKeepAlive" -> {
+                    KeepAliveService.stop(context)
+                    result.success(true)
+                }
+                else -> result.notImplemented()
+            }
+        }
+    }
+
+    /** Buka input HDMI pertama lewat aplikasi TV bawaan. */
+    private fun openHdmi(context: Context): Boolean {
+        return try {
+            val manager = context.getSystemService(Context.TV_INPUT_SERVICE) as? TvInputManager
+                ?: return false
+            val inputs = manager.tvInputList
+            val input = inputs.firstOrNull { it.isPassthroughInput && it.type == TvInputInfo.TYPE_HDMI }
+                ?: inputs.firstOrNull { it.isPassthroughInput }
+                ?: return false
+            val uri: Uri = TvContract.buildChannelUriForPassthroughInput(input.id)
+            val intent = Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            context.startActivity(intent)
+            true
+        } catch (e: ActivityNotFoundException) {
+            Log.w(TAG, "Tidak ada aplikasi untuk membuka input HDMI", e)
+            false
+        } catch (e: Exception) {
+            Log.w(TAG, "Gagal membuka HDMI", e)
+            false
+        }
+    }
+
+    private fun bringToFront(context: Context): Boolean {
+        return try {
+            val intent = Intent(context, MainActivity::class.java).addFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT,
+            )
+            context.startActivity(intent)
+            true
+        } catch (e: Exception) {
+            Log.w(TAG, "Gagal membawa aplikasi ke depan", e)
+            false
+        }
+    }
+
+    private fun canDrawOverlays(context: Context): Boolean =
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.M || Settings.canDrawOverlays(context)
+
+    private fun requestOverlayPermission(context: Context): Boolean {
+        if (canDrawOverlays(context)) return true
+        val withPackage = Intent(
+            Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+            Uri.parse("package:${context.packageName}"),
+        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        return try {
+            context.startActivity(withPackage)
+            true
+        } catch (e: ActivityNotFoundException) {
+            // Sebagian Android TV tidak punya layar per-aplikasi; buka daftar umumnya.
+            try {
+                context.startActivity(
+                    Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                )
+                true
+            } catch (e2: Exception) {
+                Log.w(TAG, "Layar izin overlay tidak tersedia", e2)
+                false
+            }
+        }
+    }
+}

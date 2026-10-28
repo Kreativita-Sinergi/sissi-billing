@@ -1,0 +1,116 @@
+# Sissi Billing TV
+
+Aplikasi Android TV untuk rental PlayStation **Sissi Billing**. Setiap TV di rental
+menjalankan aplikasi ini; TV tersambung ke PlayStation lewat HDMI, dan aplikasi
+menampilkan status stasiun, sisa waktu, tagihan berjalan, serta tombol untuk
+memanggil kasir, memesan makanan, dan menambah waktu.
+
+Server (Go) harus sudah berjalan di jaringan lokal — lihat
+`../sissi-billing-service/API.md`.
+
+## Alur di TV
+
+1. **Setup** — saat pertama kali dibuka (atau server tidak terjangkau), TV mencari
+   server lewat broadcast UDP (`SISSI_BILLING_DISCOVER` ke port 47900). Pilih
+   server yang ditemukan, atau ketik `IP:port` dengan papan angka di layar
+   (tombol angka di remote juga bisa dipakai). Alamat disimpan permanen.
+2. **Pasangkan** — TV mendaftar otomatis (`POST /device/register`) lalu
+   menampilkan **kode 6 digit**. Di PC kasir buka **Sissi Billing → Perangkat TV →
+   Pasangkan**, masukkan kode itu dan pilih stasiunnya. Layar TV berpindah sendiri
+   begitu dipasangkan.
+3. **Layar utama** mengikuti status stasiun:
+   - *Idle* — nama stasiun besar, tarif per jam, daftar paket, tombol **Panggil Kasir**.
+   - *Perawatan* — layar "Sedang Perawatan".
+   - *Bermain / Dijeda* — hitung mundur (paket) atau hitung naik + perkiraan biaya
+     (argo), tagihan berjalan, tombol **Mulai Main** (membuka input HDMI),
+     **Pesan Makanan**, **Tambah Waktu**, **Panggil Kasir**.
+   - *Waktu Habis* — layar merah dengan total tagihan; aplikasi dibawa ke depan
+     game secara otomatis.
+
+Semua tombol bisa dipilih dengan D-pad remote (OK / Enter / tombol A gamepad).
+Tombol **Kembali** tidak menutup layar billing.
+
+## Izin "Tampilkan di atas aplikasi lain" (wajib)
+
+Saat PlayStation dimainkan, input HDMI berada di depan aplikasi. Agar layar
+**Waktu Habis** bisa muncul di atas game, Android memerlukan izin
+*Tampilkan di atas aplikasi lain* (`SYSTEM_ALERT_WINDOW`).
+
+Setelah TV pertama kali dipasangkan, aplikasi menampilkan penjelasan singkat dan
+tombol **Buka Pengaturan**. Pilih **Sissi Billing**, aktifkan izinnya, lalu tekan
+Kembali. Bila terlewat, buka manual di
+*Setelan → Aplikasi → Akses aplikasi khusus → Tampilkan di atas aplikasi lain*
+(nama menu berbeda-beda per merek TV).
+
+Izin yang sama juga memungkinkan aplikasi terbuka otomatis setelah TV dinyalakan.
+
+Aplikasi menjalankan *foreground service* ringan ("Sissi Billing aktif") supaya
+koneksi ke server tetap hidup selama HDMI di depan. Peringatan sisa waktu tetap
+muncul sebagai Toast di atas game.
+
+## Jadikan aplikasi Beranda (disarankan)
+
+Agar pelanggan tidak keluar dari aplikasi, jadikan Sissi Billing sebagai aplikasi
+**Beranda/launcher** TV: tekan tombol **Home** setelah aplikasi terpasang lalu
+pilih **Sissi Billing → Selalu**, atau atur di
+*Setelan → Aplikasi → Aplikasi default → Aplikasi beranda*.
+Pada Google TV yang tidak mengizinkan launcher pihak ketiga, cukup aktifkan izin
+overlay di atas — aplikasi tetap terbuka otomatis saat boot dan saat waktu habis.
+
+## Pengembangan
+
+Butuh Flutter 3.47+ dan Android SDK.
+
+```bash
+flutter pub get
+dart run build_runner build --delete-conflicting-outputs   # Freezed, json, Retrofit, Riverpod
+flutter analyze
+flutter test
+```
+
+Tes `test/screens_smoke_test.dart` merender setiap layar pada kanvas 1920×1080
+(DPR 1.0 & 2.0) dengan font asli untuk menangkap overflow. Untuk menyimpan
+tangkapan layar:
+
+```bash
+SCREENSHOT_DIR=/tmp/sissi-shots flutter test test/screens_smoke_test.dart
+```
+
+Struktur kode mengikuti `loka-kasir-app` (feature-first):
+
+```
+lib/
+  app/        MaterialApp + GoRouter (rute mengikuti fase DeviceController)
+  core/       config, network (Dio/Retrofit), platform (MethodChannel sissi/tv), storage, theme, utils
+  shared/     widget TV (TvFocusable, TvButton, TvCanvas, latar animasi), motion
+  features/
+    setup/    pencarian server UDP + alamat manual
+    device/   model state, API, WebSocket, DeviceController, hitungan waktu
+    pairing/  layar kode pasang
+    station/  idle, perawatan, bermain, waktu habis
+    calls/    panggil kasir, pesan makanan, tambah waktu
+    alerts/   banner, toast, "Kenali TV", pengawas waktu
+    system/   wakelock, foreground service, izin overlay
+```
+
+Kode native ada di `android/app/src/main/kotlin/com/sissi/sissi_billing_tv/`
+(`TvChannel`, `KeepAliveService`, `BootReceiver`, `EngineHolder`).
+
+## Build APK rilis
+
+1. Buat keystore sekali saja:
+   ```bash
+   keytool -genkey -v -keystore ~/sissi-tv.jks -keyalg RSA -keysize 2048 -validity 10000 -alias sissi
+   ```
+2. Tambahkan `signingConfigs` rilis di `android/app/build.gradle.kts` (saat ini
+   build rilis masih ditandatangani kunci debug).
+3. Build:
+   ```bash
+   flutter build apk --release
+   ```
+   Hasil: `build/app/outputs/flutter-apk/app-release.apk`.
+4. Pasang ke TV lewat USB atau ADB jaringan:
+   ```bash
+   adb connect <ip-tv>:5555
+   adb install -r build/app/outputs/flutter-apk/app-release.apk
+   ```

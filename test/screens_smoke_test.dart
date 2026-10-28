@@ -1,0 +1,300 @@
+// Merender setiap layar pada kanvas TV 1920×1080 (DPR 1.0 dan 2.0) dengan
+// font asli, untuk menangkap overflow tata letak tanpa emulator.
+//
+// Set `SCREENSHOT_DIR=/path` untuk menyimpan tangkapan layar PNG.
+import 'dart:convert';
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sissi_billing_tv/app/app.dart';
+import 'package:sissi_billing_tv/core/storage/local_store.dart';
+import 'package:sissi_billing_tv/features/device/controllers/device_controller.dart';
+import 'package:sissi_billing_tv/features/device/controllers/live_session_provider.dart';
+import 'package:sissi_billing_tv/features/device/models/device_state.dart';
+import 'package:sissi_billing_tv/features/device/models/device_view_state.dart';
+import 'package:sissi_billing_tv/features/device/models/ws_event.dart';
+import 'package:sissi_billing_tv/features/setup/models/discovered_server.dart';
+import 'package:sissi_billing_tv/features/setup/services/discovery_service.dart';
+
+class _FakeDevice extends DeviceController {
+  _FakeDevice(this.initial);
+  final DeviceViewState initial;
+
+  @override
+  DeviceViewState build() => initial;
+}
+
+class _FakeDiscovery extends DiscoveryService {
+  @override
+  Stream<DiscoveredServer> discover({Duration timeout = Duration.zero}) =>
+      Stream.fromIterable(const [
+        DiscoveredServer(
+          name: 'Sissi Game Center',
+          host: '192.168.1.20',
+          port: 8080,
+        ),
+        DiscoveredServer(
+          name: 'Sissi Cabang 2',
+          host: '192.168.1.31',
+          port: 8080,
+        ),
+      ]);
+}
+
+Future<void> _loadFonts() async {
+  final jakarta = FontLoader('PlusJakartaSans');
+  for (final w in ['Regular', 'Medium', 'SemiBold', 'Bold', 'ExtraBold']) {
+    jakarta.addFont(rootBundle.load('assets/fonts/PlusJakartaSans-$w.ttf'));
+  }
+  await jakarta.load();
+  final root = Platform.environment['FLUTTER_ROOT'];
+  final icons = File(
+    '$root/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
+  );
+  if (root != null && icons.existsSync()) {
+    final loader = FontLoader('MaterialIcons')
+      ..addFont(Future.value(ByteData.sublistView(icons.readAsBytesSync())));
+    await loader.load();
+  }
+}
+
+DeviceState _running() =>
+    (WsEvent.parse(
+              File('test/fixtures/ws_state_running.json').readAsStringSync(),
+            )
+            as StateEvent)
+        .state;
+
+DeviceState _withStation(Station Function(Station s) edit) {
+  final s = _running();
+  return s.copyWith(station: edit(s.station!));
+}
+
+final DateTime _receivedAt = DateTime(2026, 10, 28, 14, 30);
+
+Map<String, DeviceViewState> _scenarios() {
+  final unpaired = DeviceState.fromJson(
+    (jsonDecode(File('test/fixtures/state_unpaired.json').readAsStringSync())
+            as Map<String, dynamic>)['data']
+        as Map<String, dynamic>,
+  );
+  DeviceViewState ready(DeviceState d) => DeviceViewState(
+    phase: AppPhase.ready,
+    link: LinkStatus.online,
+    serverUrl: 'http://192.168.1.20:8080',
+    device: d,
+    receivedAt: _receivedAt,
+  );
+  final session = _running().station!.session!;
+  return {
+    'setup': const DeviceViewState(
+      phase: AppPhase.setup,
+      serverUrl: 'http://192.168.1.20:8080',
+      setupError: 'Server 192.168.1.20:8080 tidak terjangkau.',
+    ),
+    'pairing': DeviceViewState(
+      phase: AppPhase.pairing,
+      link: LinkStatus.offline,
+      serverUrl: 'http://192.168.1.20:8080',
+      device: unpaired,
+      receivedAt: _receivedAt,
+      model: 'Xiaomi Mi Box S',
+    ),
+    'idle': ready(
+      _withStation(
+        (s) => s.copyWith(status: StationStatus.idle, session: null),
+      ),
+    ),
+    'maintenance': ready(
+      _withStation(
+        (s) => s.copyWith(status: StationStatus.maintenance, session: null),
+      ),
+    ),
+    'playing': ready(_running()),
+    'warning': ready(
+      _withStation(
+        (s) => s.copyWith(session: session.copyWith(remainingSeconds: 240)),
+      ),
+    ),
+    'paused': ready(
+      _withStation(
+        (s) => s.copyWith(
+          status: StationStatus.paused,
+          session: session.copyWith(status: StationStatus.paused),
+        ),
+      ),
+    ),
+    'open': ready(
+      _withStation(
+        (s) => s.copyWith(
+          session: session.copyWith(
+            billingMode: BillingMode.open,
+            remainingSeconds: null,
+            endsAt: null,
+            packageName: '',
+            customerName: '',
+            rentalAmount: 12000,
+            totalAmount: 43000,
+          ),
+        ),
+      ),
+    ),
+    'timeup': ready(
+      _withStation(
+        (s) => s.copyWith(
+          status: StationStatus.ended,
+          session: session.copyWith(
+            status: StationStatus.ended,
+            remainingSeconds: 0,
+          ),
+        ),
+      ),
+    ),
+  };
+}
+
+Future<GlobalKey> _pumpApp(
+  WidgetTester tester,
+  DeviceViewState view, {
+  double dpr = 1,
+  bool overlayPrompted = true,
+}) async {
+  SharedPreferences.setMockInitialValues({'overlay_prompted': overlayPrompted});
+  final prefs = await SharedPreferences.getInstance();
+  tester.view
+    ..physicalSize = const Size(1920, 1080)
+    ..devicePixelRatio = dpr;
+  addTearDown(tester.view.reset);
+  // Kanal native `sissi/tv`: semua method → false (tidak ada izin overlay,
+  // tidak ada input HDMI).
+  tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+    const MethodChannel('sissi/tv'),
+    (call) async => false,
+  );
+  final boundary = GlobalKey();
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        localStoreProvider.overrideWithValue(LocalStore(prefs)),
+        deviceControllerProvider.overrideWith(() => _FakeDevice(view)),
+        tickerProvider.overrideWith((ref) => Stream.value(_receivedAt)),
+        discoveryServiceProvider.overrideWithValue(_FakeDiscovery()),
+      ],
+      child: RepaintBoundary(key: boundary, child: const SissiTvApp()),
+    ),
+  );
+  await _settle(tester);
+  return boundary;
+}
+
+Future<void> _settle(WidgetTester tester) async {
+  for (var i = 0; i < 6; i++) {
+    await tester.pump(const Duration(milliseconds: 400));
+  }
+}
+
+Future<void> _shot(WidgetTester tester, GlobalKey boundary, String name) async {
+  final dir = Platform.environment['SCREENSHOT_DIR'];
+  if (dir == null) return;
+  await tester.runAsync(() async {
+    final ro =
+        boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+    final image = await ro.toImage();
+    final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+    File('$dir/$name.png').writeAsBytesSync(bytes!.buffer.asUint8List());
+  });
+}
+
+Future<void> _press(WidgetTester tester, LogicalKeyboardKey key) async {
+  await tester.sendKeyEvent(key);
+  await tester.pump(const Duration(milliseconds: 300));
+}
+
+Future<void> _unmount(WidgetTester tester) async {
+  await tester.pumpWidget(const SizedBox());
+  await tester.pump(const Duration(seconds: 1));
+}
+
+void main() {
+  setUpAll(() async {
+    await initializeDateFormatting('id_ID');
+    await _loadFonts();
+  });
+
+  for (final dpr in [1.0, 2.0]) {
+    for (final entry in _scenarios().entries) {
+      testWidgets('${entry.key} @${dpr}x renders without overflow', (
+        tester,
+      ) async {
+        final boundary = await _pumpApp(tester, entry.value, dpr: dpr);
+        expect(tester.takeException(), isNull);
+        if (dpr == 1.0) await _shot(tester, boundary, entry.key);
+        await _unmount(tester);
+      });
+    }
+  }
+
+  testWidgets('D-pad: Mulai Main → Pesan Makanan → add item with OK', (
+    tester,
+  ) async {
+    final boundary = await _pumpApp(tester, _scenarios()['playing']!);
+    // Initial focus is "Mulai Main"; move right and activate.
+    await _press(tester, LogicalKeyboardKey.arrowRight);
+    await _press(tester, LogicalKeyboardKey.select);
+    await _settle(tester);
+    expect(find.text('Pesan Makanan & Minuman'), findsOneWidget);
+    // Focus starts on the first category; step into the product grid.
+    await _press(tester, LogicalKeyboardKey.arrowRight);
+    await _press(tester, LogicalKeyboardKey.select);
+    await _press(tester, LogicalKeyboardKey.gameButtonA);
+    await _settle(tester);
+    expect(find.text('2x'), findsWidgets);
+    expect(tester.takeException(), isNull);
+    await _shot(tester, boundary, 'order_menu');
+    // Back closes the dialog.
+    await tester.binding.handlePopRoute();
+    await _settle(tester);
+    expect(find.text('Pesan Makanan & Minuman'), findsNothing);
+    await _unmount(tester);
+  });
+
+  testWidgets('D-pad: Tambah Waktu dialog lists packages', (tester) async {
+    final boundary = await _pumpApp(tester, _scenarios()['playing']!);
+    await _press(tester, LogicalKeyboardKey.arrowRight);
+    await _press(tester, LogicalKeyboardKey.arrowRight);
+    await _press(tester, LogicalKeyboardKey.enter);
+    await _settle(tester);
+    expect(find.text('Tambah Waktu'), findsWidgets);
+    expect(find.text('3 Jam Hemat'), findsWidgets);
+    expect(tester.takeException(), isNull);
+    await _shot(tester, boundary, 'extend');
+    await _unmount(tester);
+  });
+
+  testWidgets('overlay permission prompt appears once after pairing', (
+    tester,
+  ) async {
+    final boundary = await _pumpApp(
+      tester,
+      _scenarios()['idle']!,
+      overlayPrompted: false,
+    );
+    expect(find.text('Izinkan tampil di atas game'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await _shot(tester, boundary, 'overlay_prompt');
+    await _press(tester, LogicalKeyboardKey.arrowRight);
+    await _press(tester, LogicalKeyboardKey.select); // "Nanti Saja"
+    await _settle(tester);
+    expect(find.text('Izinkan tampil di atas game'), findsNothing);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getBool('overlay_prompted'), isTrue);
+    await _unmount(tester);
+  });
+}
