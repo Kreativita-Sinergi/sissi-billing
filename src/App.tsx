@@ -60,12 +60,20 @@ function AuthedApp() {
           <Route path="admin" element={<PlatformAdminOnly><AdminPage /></PlatformAdminOnly>} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
-        {/* Baru masuk / baru daftar → langsung ke aplikasi. */}
-        <Route path="masuk" element={<Navigate to="/" replace />} />
+        {/* Baru masuk → kembali ke halaman yang tadi dibuka (?ke=/admin), atau beranda. */}
+        <Route path="masuk" element={<AfterLogin />} />
         <Route path="daftar" element={<Navigate to="/" replace />} />
       </Routes>
     </>
   )
+}
+
+/** Tujuan setelah login dari `?ke=`; hanya jalur internal (bukan //host). */
+function AfterLogin() {
+  const { search } = useLocation()
+  const ke = new URLSearchParams(search).get('ke') ?? ''
+  const safe = ke.startsWith('/') && !ke.startsWith('//') ? ke : '/'
+  return <Navigate to={safe} replace />
 }
 
 const APP_PATHS = NAV.map((n) => n.path).filter((p) => p !== '/')
@@ -83,7 +91,7 @@ const isInstalledApp = () => {
 function PublicFallback() {
   const { pathname } = useLocation()
   const app = APP_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`))
-  return <Navigate to={app ? '/masuk' : '/'} replace />
+  return <Navigate to={app ? `/masuk?ke=${encodeURIComponent(pathname)}` : '/'} replace />
 }
 
 function PublicApp() {
