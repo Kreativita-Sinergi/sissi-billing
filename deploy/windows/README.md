@@ -1,0 +1,23 @@
+# Paket server untuk Windows
+
+Isi folder yang disalin ke PC server (biasanya PC kasir):
+
+```
+sissi-billing-server.exe   ← hasil: GOOS=windows GOARCH=amd64 go build -o sissi-billing-server.exe .
+.env                       ← salin dari .env.example, isi DB_* dan JWT_SECRET
+install.bat                ← sekali jalan (Run as administrator)
+start-server.bat           ← jalankan manual dengan jendela + log
+run-hidden.vbs             ← dipakai auto-start
+backup-database.bat        ← backup manual / terjadwal
+uninstall.bat
+```
+
+1. Instal PostgreSQL 15+ (centang *Command Line Tools*), buat database `sissi_billing`.
+2. Isi `.env`, lalu klik kanan `install.bat` → **Run as administrator**. Skrip ini:
+   - membuka TCP 8080 & UDP 47900 di Windows Firewall (jaringan Private),
+   - menyalakan server otomatis setiap Windows login (tanpa jendela),
+   - membuat backup harian jam 23:30 ke `backups\` (disimpan 30 hari).
+3. Log server ada di `logs\server.log`.
+
+Pulihkan backup:
+`pg_restore --clean -h 127.0.0.1 -U postgres -d sissi_billing backups\sissi_billing_YYYYMMDD_HHMM.backup`

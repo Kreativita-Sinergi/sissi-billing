@@ -1,0 +1,269 @@
+package service
+
+import (
+	"context"
+	"strings"
+
+	"sissi-billing/data/request"
+	"sissi-billing/data/response"
+	"sissi-billing/entity"
+	"sissi-billing/helper"
+	"sissi-billing/helper/mapper"
+	"sissi-billing/repository"
+
+	"github.com/google/uuid"
+)
+
+// CatalogService mengurus data master: pengaturan, tarif, paket, dan produk
+// F&B.
+type CatalogService interface {
+	GetSetting(ctx context.Context) (response.SettingResponse, error)
+	SaveSetting(ctx context.Context, in request.SettingRequest) (response.SettingResponse, error)
+
+	ListRatePlans(ctx context.Context) ([]response.RatePlanResponse, error)
+	CreateRatePlan(ctx context.Context, in request.RatePlanRequest) (response.RatePlanResponse, error)
+	UpdateRatePlan(ctx context.Context, id uuid.UUID, in request.RatePlanRequest) (response.RatePlanResponse, error)
+	DeleteRatePlan(ctx context.Context, id uuid.UUID) error
+	CreateRateRule(ctx context.Context, planID uuid.UUID, in request.RateRuleRequest) (response.RateRuleResponse, error)
+	UpdateRateRule(ctx context.Context, id uuid.UUID, in request.RateRuleRequest) (response.RateRuleResponse, error)
+	DeleteRateRule(ctx context.Context, id uuid.UUID) error
+
+	ListPackages(ctx context.Context) ([]response.PackageResponse, error)
+	CreatePackage(ctx context.Context, in request.PackageRequest) (response.PackageResponse, error)
+	UpdatePackage(ctx context.Context, id uuid.UUID, in request.PackageRequest) (response.PackageResponse, error)
+	DeletePackage(ctx context.Context, id uuid.UUID) error
+
+	ListProducts(ctx context.Context) ([]response.ProductResponse, error)
+	CreateProduct(ctx context.Context, in request.ProductRequest) (response.ProductResponse, error)
+	UpdateProduct(ctx context.Context, id uuid.UUID, in request.ProductRequest) (response.ProductResponse, error)
+	DeleteProduct(ctx context.Context, id uuid.UUID) error
+}
+
+type catalogService struct {
+	settings repository.SettingRepository
+	pricing  repository.PricingRepository
+	products repository.ProductRepository
+	realtime RealtimeService
+}
+
+func NewCatalogService(settings repository.SettingRepository, pricing repository.PricingRepository,
+	products repository.ProductRepository, realtime RealtimeService) CatalogService {
+	return &catalogService{settings: settings, pricing: pricing, products: products, realtime: realtime}
+}
+
+func (s *catalogService) GetSetting(ctx context.Context) (response.SettingResponse, error) {
+	st, err := s.settings.Get(ctx)
+	return mapper.Setting(st), err
+}
+
+func (s *catalogService) SaveSetting(ctx context.Context, in request.SettingRequest) (response.SettingResponse, error) {
+	st, err := s.settings.Save(ctx, entity.Setting{
+		BusinessName: strings.TrimSpace(in.BusinessName), Address: in.Address, Phone: in.Phone,
+		WarnBeforeMinutes: in.WarnBeforeMinutes, TaxPercent: in.TaxPercent,
+		ReceiptFooter: in.ReceiptFooter, IdleMessage: in.IdleMessage, BookingHoldMinutes: in.BookingHoldMinutes,
+	})
+	if err != nil {
+		return response.SettingResponse{}, err
+	}
+	// Nama rental & pesan layar tunggu tampil di TV.
+	s.realtime.RefreshAllDevices(ctx)
+	return mapper.Setting(st), nil
+}
+
+func ratePlanFrom(in request.RatePlanRequest) entity.RatePlan {
+	rounding := in.RoundingMinutes
+	if rounding < 1 {
+		rounding = 1
+	}
+	return entity.RatePlan{
+		Name: strings.TrimSpace(in.Name), ConsoleType: strings.TrimSpace(in.ConsoleType), PricePerHour: in.PricePerHour,
+		MinMinutes: in.MinMinutes, RoundingMinutes: rounding, IsActive: in.IsActive == nil || *in.IsActive,
+	}
+}
+
+func (s *catalogService) ListRatePlans(ctx context.Context) ([]response.RatePlanResponse, error) {
+	items, counts, err := s.pricing.FindRatePlans(ctx)
+	if err != nil {
+		return nil, err
+	}
+	rules, err := s.pricing.FindRules(ctx, false)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]response.RatePlanResponse, 0, len(items))
+	for _, r := range items {
+		out = append(out, mapper.RatePlan(r, counts[r.Id], rules[r.Id]))
+	}
+	return out, nil
+}
+
+func (s *catalogService) CreateRatePlan(ctx context.Context, in request.RatePlanRequest) (response.RatePlanResponse, error) {
+	r, err := s.pricing.CreateRatePlan(ctx, ratePlanFrom(in))
+	return mapper.RatePlan(r, 0, nil), err
+}
+
+func (s *catalogService) UpdateRatePlan(ctx context.Context, id uuid.UUID, in request.RatePlanRequest) (response.RatePlanResponse, error) {
+	r := ratePlanFrom(in)
+	r.Id = id
+	r, err := s.pricing.UpdateRatePlan(ctx, r)
+	if repository.IsNoRows(err) {
+		return response.RatePlanResponse{}, helper.NewNotFound("Tarif tidak ditemukan")
+	}
+	if err == nil {
+		s.realtime.BroadcastAllStations(ctx)
+	}
+	return mapper.RatePlan(r, 0, nil), err
+}
+
+func (s *catalogService) DeleteRatePlan(ctx context.Context, id uuid.UUID) error {
+	_, counts, err := s.pricing.FindRatePlans(ctx)
+	if err != nil {
+		return err
+	}
+	if counts[id] > 0 {
+		return helper.NewConflict("Tarif masih dipakai stasiun. Pindahkan stasiunnya ke tarif lain dulu.")
+	}
+	return s.pricing.DeleteRatePlan(ctx, id)
+}
+
+func packageFrom(in request.PackageRequest) entity.Package {
+	return entity.Package{
+		Name: strings.TrimSpace(in.Name), ConsoleType: strings.TrimSpace(in.ConsoleType),
+		DurationMinutes: in.DurationMinutes, Price: in.Price, IsActive: in.IsActive == nil || *in.IsActive,
+	}
+}
+
+func (s *catalogService) ListPackages(ctx context.Context) ([]response.PackageResponse, error) {
+	items, err := s.pricing.FindPackages(ctx, false)
+	return mapper.Packages(items), err
+}
+
+func (s *catalogService) CreatePackage(ctx context.Context, in request.PackageRequest) (response.PackageResponse, error) {
+	p, err := s.pricing.CreatePackage(ctx, packageFrom(in))
+	if err == nil {
+		s.realtime.RefreshAllDevices(ctx)
+	}
+	return mapper.Package(p), err
+}
+
+func (s *catalogService) UpdatePackage(ctx context.Context, id uuid.UUID, in request.PackageRequest) (response.PackageResponse, error) {
+	p := packageFrom(in)
+	p.Id = id
+	p, err := s.pricing.UpdatePackage(ctx, p)
+	if repository.IsNoRows(err) {
+		return response.PackageResponse{}, helper.NewNotFound("Paket tidak ditemukan")
+	}
+	if err == nil {
+		s.realtime.RefreshAllDevices(ctx)
+	}
+	return mapper.Package(p), err
+}
+
+func (s *catalogService) DeletePackage(ctx context.Context, id uuid.UUID) error {
+	err := s.pricing.DeletePackage(ctx, id)
+	if err == nil {
+		s.realtime.RefreshAllDevices(ctx)
+	}
+	return err
+}
+
+func productFrom(in request.ProductRequest) entity.Product {
+	category := strings.TrimSpace(in.Category)
+	if category == "" {
+		category = "Makanan"
+	}
+	return entity.Product{
+		Name: strings.TrimSpace(in.Name), Category: category, Price: in.Price, Stock: in.Stock,
+		IsActive: in.IsActive == nil || *in.IsActive,
+	}
+}
+
+func (s *catalogService) ListProducts(ctx context.Context) ([]response.ProductResponse, error) {
+	items, err := s.products.FindAll(ctx, false)
+	if err != nil {
+		return nil, err
+	}
+	sold, err := s.products.SoldToday(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]response.ProductResponse, 0, len(items))
+	for _, p := range items {
+		out = append(out, mapper.Product(p, sold[p.Id]))
+	}
+	return out, nil
+}
+
+func (s *catalogService) CreateProduct(ctx context.Context, in request.ProductRequest) (response.ProductResponse, error) {
+	p, err := s.products.Create(ctx, productFrom(in))
+	return mapper.Product(p, 0), err
+}
+
+func (s *catalogService) UpdateProduct(ctx context.Context, id uuid.UUID, in request.ProductRequest) (response.ProductResponse, error) {
+	p := productFrom(in)
+	p.Id = id
+	p, err := s.products.Update(ctx, p)
+	if repository.IsNoRows(err) {
+		return response.ProductResponse{}, helper.NewNotFound("Produk tidak ditemukan")
+	}
+	return mapper.Product(p, 0), err
+}
+
+func (s *catalogService) DeleteProduct(ctx context.Context, id uuid.UUID) error {
+	return s.products.Delete(ctx, id)
+}
+
+func ruleFrom(in request.RateRuleRequest) (entity.RateRule, error) {
+	if in.StartMinute == in.EndMinute || (in.EndMinute == 1440 && in.StartMinute == 0) {
+		return entity.RateRule{}, helper.NewBadRequest("Jam mulai dan selesai tidak boleh sama")
+	}
+	end := in.EndMinute
+	if end == 1440 {
+		end = 0
+	}
+	return entity.RateRule{
+		Name: strings.TrimSpace(in.Name), Days: in.Days, StartMinute: in.StartMinute, EndMinute: end,
+		PricePerHour: in.PricePerHour, IsActive: in.IsActive == nil || *in.IsActive,
+	}, nil
+}
+
+func (s *catalogService) CreateRateRule(ctx context.Context, planID uuid.UUID, in request.RateRuleRequest) (response.RateRuleResponse, error) {
+	if _, err := s.pricing.FindRatePlan(ctx, planID); err != nil {
+		return response.RateRuleResponse{}, helper.NewNotFound("Tarif tidak ditemukan")
+	}
+	r, err := ruleFrom(in)
+	if err != nil {
+		return response.RateRuleResponse{}, err
+	}
+	r.RatePlanId = planID
+	if r, err = s.pricing.CreateRule(ctx, r); err != nil {
+		return response.RateRuleResponse{}, err
+	}
+	s.realtime.BroadcastAllStations(ctx)
+	return mapper.RateRule(r), nil
+}
+
+func (s *catalogService) UpdateRateRule(ctx context.Context, id uuid.UUID, in request.RateRuleRequest) (response.RateRuleResponse, error) {
+	r, err := ruleFrom(in)
+	if err != nil {
+		return response.RateRuleResponse{}, err
+	}
+	r.Id = id
+	r, err = s.pricing.UpdateRule(ctx, r)
+	if repository.IsNoRows(err) {
+		return response.RateRuleResponse{}, helper.NewNotFound("Aturan tarif tidak ditemukan")
+	}
+	if err != nil {
+		return response.RateRuleResponse{}, err
+	}
+	s.realtime.BroadcastAllStations(ctx)
+	return mapper.RateRule(r), nil
+}
+
+func (s *catalogService) DeleteRateRule(ctx context.Context, id uuid.UUID) error {
+	if err := s.pricing.DeleteRule(ctx, id); err != nil {
+		return err
+	}
+	s.realtime.BroadcastAllStations(ctx)
+	return nil
+}

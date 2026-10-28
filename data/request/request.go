@@ -1,0 +1,214 @@
+package request
+
+import (
+	"time"
+
+	"github.com/google/uuid"
+)
+
+type LoginRequest struct {
+	Username string `json:"username" binding:"required"`
+	Password string `json:"password" binding:"required"`
+}
+
+type UserRequest struct {
+	Name     string `json:"name" binding:"required"`
+	Username string `json:"username" binding:"required"`
+	// Kosong saat ubah = password tidak diganti.
+	Password string `json:"password"`
+	Role     string `json:"role" binding:"required,oneof=owner kasir"`
+	IsActive *bool  `json:"is_active"`
+}
+
+type ChangePasswordRequest struct {
+	OldPassword string `json:"old_password" binding:"required"`
+	NewPassword string `json:"new_password" binding:"required,min=6"`
+}
+
+type SettingRequest struct {
+	BusinessName      string  `json:"business_name" binding:"required"`
+	Address           string  `json:"address"`
+	Phone             string  `json:"phone"`
+	WarnBeforeMinutes int     `json:"warn_before_minutes" binding:"min=0,max=60"`
+	TaxPercent        float64 `json:"tax_percent" binding:"min=0,max=100"`
+	ReceiptFooter     string  `json:"receipt_footer"`
+	IdleMessage       string  `json:"idle_message"`
+	// 0 = pakai default 15 menit.
+	BookingHoldMinutes int `json:"booking_hold_minutes" binding:"min=0,max=240"`
+}
+
+type RatePlanRequest struct {
+	Name            string `json:"name" binding:"required"`
+	ConsoleType     string `json:"console_type" binding:"required"`
+	PricePerHour    int64  `json:"price_per_hour" binding:"min=0"`
+	MinMinutes      int    `json:"min_minutes" binding:"min=0"`
+	RoundingMinutes int    `json:"rounding_minutes" binding:"min=0"`
+	IsActive        *bool  `json:"is_active"`
+}
+
+type PackageRequest struct {
+	Name            string `json:"name" binding:"required"`
+	ConsoleType     string `json:"console_type"`
+	DurationMinutes int    `json:"duration_minutes" binding:"required,min=1"`
+	Price           int64  `json:"price" binding:"min=0"`
+	IsActive        *bool  `json:"is_active"`
+}
+
+type StationRequest struct {
+	Code        string    `json:"code" binding:"required"`
+	Name        string    `json:"name" binding:"required"`
+	ConsoleType string    `json:"console_type" binding:"required"`
+	RatePlanId  uuid.UUID `json:"rate_plan_id" binding:"required"`
+	SortOrder   int       `json:"sort_order"`
+	IsActive    *bool     `json:"is_active"`
+	Note        string    `json:"note"`
+}
+
+type ProductRequest struct {
+	Name     string `json:"name" binding:"required"`
+	Category string `json:"category"`
+	Price    int64  `json:"price" binding:"min=0"`
+	Stock    *int   `json:"stock"`
+	IsActive *bool  `json:"is_active"`
+}
+
+type StartSessionRequest struct {
+	BillingMode string     `json:"billing_mode" binding:"required,oneof=open package"`
+	PackageId   *uuid.UUID `json:"package_id"`
+	// Untuk paket custom: menit bebas, harga mengikuti tarif per jam.
+	Minutes      int        `json:"minutes"`
+	CustomerName string     `json:"customer_name"`
+	Note         string     `json:"note"`
+	MemberId     *uuid.UUID `json:"member_id"`
+}
+
+type ExtendSessionRequest struct {
+	PackageId *uuid.UUID `json:"package_id"`
+	Minutes   int        `json:"minutes"`
+}
+
+type MoveSessionRequest struct {
+	StationId uuid.UUID `json:"station_id" binding:"required"`
+}
+
+type SessionOrderRequest struct {
+	ProductId uuid.UUID `json:"product_id" binding:"required"`
+	Qty       int       `json:"qty" binding:"required,min=1"`
+}
+
+type CheckoutRequest struct {
+	Discount      int64  `json:"discount" binding:"min=0"`
+	PaymentMethod string `json:"payment_method" binding:"required,oneof=cash qris transfer debit balance"`
+	Paid          int64  `json:"paid" binding:"min=0"`
+	Note          string `json:"note"`
+	// Member pembayar (wajib untuk payment_method=balance bila sesi belum
+	// terhubung ke member).
+	MemberId *uuid.UUID `json:"member_id"`
+}
+
+type SaleItemRequest struct {
+	ProductId uuid.UUID `json:"product_id" binding:"required"`
+	Qty       int       `json:"qty" binding:"required,min=1"`
+}
+
+type SaleRequest struct {
+	Items         []SaleItemRequest `json:"items" binding:"required,min=1,dive"`
+	CustomerName  string            `json:"customer_name"`
+	Discount      int64             `json:"discount" binding:"min=0"`
+	PaymentMethod string            `json:"payment_method" binding:"required,oneof=cash qris transfer debit balance"`
+	Paid          int64             `json:"paid" binding:"min=0"`
+	Note          string            `json:"note"`
+	MemberId      *uuid.UUID        `json:"member_id"`
+}
+
+type TransactionFilter struct {
+	From   string
+	To     string
+	Search string
+	Method string
+	Status string
+	Page   int
+	Limit  int
+}
+
+type PairDeviceRequest struct {
+	PairCode  string    `json:"pair_code" binding:"required"`
+	StationId uuid.UUID `json:"station_id" binding:"required"`
+	Name      string    `json:"name"`
+}
+
+type UpdateDeviceRequest struct {
+	Name      string     `json:"name"`
+	StationId *uuid.UUID `json:"station_id"`
+}
+
+type DeviceMessageRequest struct {
+	Text string `json:"text" binding:"required,max=200"`
+}
+
+type DeviceRegisterRequest struct {
+	Model      string `json:"model"`
+	AppVersion string `json:"app_version"`
+}
+
+type DeviceCallRequest struct {
+	Kind    string `json:"kind" binding:"required,oneof=help order extend other"`
+	Message string `json:"message" binding:"max=500"`
+	// Isi terstruktur (opsional): item pesanan untuk kind=order, paket untuk
+	// kind=extend. Bila ada, kasir bisa menyetujuinya dengan satu klik.
+	Items     []SaleItemRequest `json:"items" binding:"omitempty,max=30,dive"`
+	PackageId *uuid.UUID        `json:"package_id"`
+}
+
+type OpenShiftRequest struct {
+	OpeningCash int64  `json:"opening_cash" binding:"min=0"`
+	Note        string `json:"note"`
+}
+
+type CloseShiftRequest struct {
+	ClosingCash int64  `json:"closing_cash" binding:"min=0"`
+	Note        string `json:"note"`
+}
+
+type RateRuleRequest struct {
+	Name         string  `json:"name" binding:"required"`
+	Days         []int32 `json:"days" binding:"required,min=1,dive,min=1,max=7"`
+	StartMinute  int     `json:"start_minute" binding:"min=0,max=1439"`
+	EndMinute    int     `json:"end_minute" binding:"min=0,max=1440"`
+	PricePerHour int64   `json:"price_per_hour" binding:"min=0"`
+	IsActive     *bool   `json:"is_active"`
+}
+
+type MemberRequest struct {
+	Code     string `json:"code"`
+	Name     string `json:"name" binding:"required"`
+	Phone    string `json:"phone"`
+	Note     string `json:"note"`
+	IsActive *bool  `json:"is_active"`
+}
+
+type TopupRequest struct {
+	// Uang yang dibayar pelanggan.
+	Amount int64 `json:"amount" binding:"required,min=1000"`
+	// Saldo bonus di luar uang yang dibayar (promo isi ulang).
+	Bonus         int64  `json:"bonus" binding:"min=0"`
+	PaymentMethod string `json:"payment_method" binding:"required,oneof=cash qris transfer debit"`
+	Note          string `json:"note"`
+}
+
+type AdjustBalanceRequest struct {
+	// Positif menambah, negatif mengurangi.
+	Amount int64  `json:"amount" binding:"required"`
+	Note   string `json:"note" binding:"required"`
+}
+
+type BookingRequest struct {
+	StationId       uuid.UUID  `json:"station_id" binding:"required"`
+	MemberId        *uuid.UUID `json:"member_id"`
+	CustomerName    string     `json:"customer_name"`
+	Phone           string     `json:"phone"`
+	StartAt         time.Time  `json:"start_at" binding:"required"`
+	DurationMinutes int        `json:"duration_minutes" binding:"required,min=15,max=1440"`
+	PackageId       *uuid.UUID `json:"package_id"`
+	Note            string     `json:"note"`
+}

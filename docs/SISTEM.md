@@ -1,0 +1,73 @@
+# Sissi Billing
+
+Sistem billing rental PlayStation: satu server, satu aplikasi kasir/monitor di PC
+Windows, dan satu aplikasi di setiap Android TV. Stack mengikuti Loka Kasir —
+Go (Gin + pgx, **tanpa GORM**) dan Flutter (Riverpod, GoRouter, Dio + Retrofit,
+Freezed).
+
+```
+┌──────────────────────────┐     REST + WebSocket     ┌───────────────────────────┐
+│ sissi-billing-app        │ ───────────────────────► │ sissi-billing-service     │
+│ Flutter · PC kasir (Win) │ ◄─── station.updated ─── │ Go · Gin · pgx · Postgres │
+└──────────────────────────┘                          │  • scheduler 2 dtk        │
+┌──────────────────────────┐  REST + WebSocket + UDP  │  • hub WebSocket          │
+│ sissi-billing-tv (× N)   │ ───────────────────────► │  • discovery UDP :47900   │
+│ Flutter · Android TV     │ ◄── state/warning/timeup │                           │
+└──────────────────────────┘                          └───────────────────────────┘
+```
+
+| Folder | Isi |
+| --- | --- |
+| [`sissi-billing-service`](sissi-billing-service) | Server API. Layer `routes → middleware → controller → service → repository`, SQL murni lewat pgx, migrasi tertanam, seeder, data demo. Kontrak lengkap di [`API.md`](sissi-billing-service/API.md). |
+| [`sissi-billing-app`](sissi-billing-app) | Aplikasi monitor & kasir untuk Windows (juga jalan di web untuk pratinjau). |
+| [`sissi-billing-tv`](sissi-billing-tv) | Aplikasi Android TV: layar tunggu, hitung mundur, pesan makanan, panggil kasir, kunci layar saat waktu habis. |
+
+## Fitur utama
+
+- **Monitor real-time** semua stasiun: cincin hitung mundur, status (main/jeda/habis/kosong/perawatan), TV online/offline, tagihan berjalan.
+- **Dua mode billing**: *paket* (prabayar, berhenti otomatis) dan *argo* (bayar akhir, tarif per jam dengan minimum & pembulatan blok).
+- Mulai, **tambah waktu**, **jeda/lanjut**, stop, **pindah stasiun**, batal — semua tercatat di linimasa sesi.
+- **Peringatan otomatis** N menit sebelum habis (di TV & PC), **auto-stop** + layar "Waktu Habis" di TV.
+- **Pesanan F&B** masuk tagihan sesi, stok berkurang otomatis; **Kasir F&B** untuk pembeli tanpa sesi.
+- Pembayaran tunai/QRIS/transfer/debit, diskon, pajak, kembalian, **cetak struk 80 mm**, batalkan transaksi (pemilik).
+- **Perangkat TV**: pairing kode 6 digit, kenali TV, kirim pesan ke layar, panggilan dari TV (bantuan, pesan makanan, tambah waktu).
+- **Dashboard & laporan**: pendapatan harian, jam ramai, per konsol, per stasiun, produk terlaris, metode bayar, per kasir.
+- **Member & saldo deposit**: isi ulang (dengan bonus promo), bayar main/F&B pakai saldo, refund otomatis saat transaksi dibatalkan, riwayat mutasi, statistik kunjungan.
+- **Booking/reservasi**: jadwal per stasiun (timeline jam), cegah bentrok, check-in satu klik memulai sesi, otomatis "tidak datang" setelah masa tunggu, peringatan di monitor & layar TV.
+- **Tarif berdasarkan jam**: happy hour siang, tarif malam, akhir pekan — argo dihitung menit demi menit sesuai jam main; harga yang berlaku tampil di monitor & TV.
+- **Shift kasir**: buka laci dengan modal awal, tutup dengan hitung uang fisik, selisih kas langsung terlihat & bisa dicetak.
+- Pesanan makanan & tambah waktu dari TV bisa **disetujui satu klik** — langsung masuk tagihan.
+- **Ekspor CSV** transaksi & laporan (terbuka rapi di Excel), shortcut **F1–F8**.
+- Keamanan: batas percobaan login, wajib ganti password bawaan.
+- Peran **Pemilik** & **Kasir**.
+
+## Memasang di rental (Windows)
+
+1. **PostgreSQL** — instal PostgreSQL 15+ di PC server (bisa PC kasir yang sama),
+   buat database `sissi_billing`.
+2. **Server** — salin `sissi-billing-server.exe`, `.env` (dari `.env.example`), dan isi
+   folder `sissi-billing-service/deploy/windows` ke satu folder. Isi `DB_*`, ganti
+   `JWT_SECRET`, lalu klik kanan `install.bat` → *Run as administrator*: firewall
+   (TCP 8080, UDP 47900) dibuka, server menyala otomatis tiap Windows login, dan
+   database di-backup harian. Migrasi & data awal dibuat otomatis.
+3. **Aplikasi kasir** — `flutter build windows` di mesin Windows, jalankan
+   `sissi_billing.exe`, isi alamat server (mis. `127.0.0.1:8080`), login
+   `admin / admin123` — aplikasi langsung meminta password baru. Buka **Shift** tiap
+   awal jaga.
+4. **Setiap TV** — pasang APK `sissi-billing-tv`, buka, pilih server yang
+   ditemukan, lalu di PC kasir buka **Perangkat TV → Pasangkan** dan masukkan
+   kode yang tampil di TV. Berikan izin *Tampilkan di atas aplikasi lain*.
+
+TV dan PC harus berada di jaringan lokal yang sama. Pastikan IP PC server tetap
+(atur DHCP reservation di router) supaya TV selalu menemukan server.
+
+## Pengembangan cepat (macOS/Linux)
+
+```bash
+cd sissi-billing-service && cp .env.example .env   # sesuaikan DB_USER
+createdb sissi_billing && go run .                  # server di :8080
+go run ./cmd/seed-demo                              # opsional: riwayat 14 hari
+
+cd ../sissi-billing-app && flutter run -d chrome     # atau -d windows di Windows
+cd ../sissi-billing-tv && flutter run                # ke Android TV / emulator TV
+```

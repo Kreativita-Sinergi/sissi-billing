@@ -1,0 +1,31 @@
+@echo off
+:: Sekali jalan, klik kanan > Run as administrator.
+::  1. Membuka port di Windows Firewall (TCP 8080 API, UDP 47900 pencarian TV)
+::  2. Server otomatis menyala setiap Windows login
+::  3. Backup database otomatis setiap hari jam 23:30
+cd /d "%~dp0"
+net session >nul 2>&1
+if %errorlevel% neq 0 (
+  echo Jalankan file ini dengan "Run as administrator".
+  pause
+  exit /b 1
+)
+
+echo [1/3] Membuka port firewall...
+netsh advfirewall firewall delete rule name="Sissi Billing API" >nul 2>&1
+netsh advfirewall firewall delete rule name="Sissi Billing Discovery" >nul 2>&1
+netsh advfirewall firewall add rule name="Sissi Billing API" dir=in action=allow protocol=TCP localport=8080 profile=private,domain >nul
+netsh advfirewall firewall add rule name="Sissi Billing Discovery" dir=in action=allow protocol=UDP localport=47900 profile=private,domain >nul
+
+echo [2/3] Mendaftarkan server agar menyala otomatis...
+schtasks /create /tn "Sissi Billing Server" /tr "wscript.exe \"%~dp0run-hidden.vbs\"" /sc onlogon /rl highest /f >nul
+
+echo [3/3] Menjadwalkan backup harian...
+schtasks /create /tn "Sissi Billing Backup" /tr "\"%~dp0backup-database.bat\" silent" /sc daily /st 23:30 /rl highest /f >nul
+
+echo.
+echo Selesai. Menyalakan server sekarang...
+wscript.exe "%~dp0run-hidden.vbs"
+echo Server berjalan di latar belakang. Log: %~dp0logs\server.log
+echo Pastikan jaringan Wi-Fi/LAN rental diset sebagai "Private network".
+pause
