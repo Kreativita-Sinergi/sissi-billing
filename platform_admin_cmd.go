@@ -26,8 +26,9 @@ func runCreatePlatformAdmin(args []string) int {
 	username := fs.String("username", "sissi-admin", "username akun Admin Sissi")
 	name := fs.String("name", "Admin Sissi", "nama tampilan akun (hanya untuk akun baru)")
 	reset := fs.Bool("reset-password", false, "buat password baru untuk akun Admin Sissi yang sudah ada")
+	password := fs.String("password", "", "password awal (kosong = acak); password lemah wajib diganti saat login pertama")
 	fs.Usage = func() {
-		fmt.Fprintln(fs.Output(), "Pemakaian: sissi-billing create-platform-admin [--username sissi-admin] [--name \"Admin Sissi\"] [--reset-password]")
+		fmt.Fprintln(fs.Output(), "Pemakaian: sissi-billing create-platform-admin [--username sissi-admin] [--name \"Admin Sissi\"] [--reset-password] [--password ...]")
 		fs.PrintDefaults()
 	}
 	if err := fs.Parse(args); err != nil {
@@ -53,7 +54,7 @@ func runCreatePlatformAdmin(args []string) int {
 	defer tmp.Close()
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
-	res, err := seeder.CreatePlatformAdmin(ctx, db, *username, *name, *reset)
+	res, err := seeder.CreatePlatformAdmin(ctx, db, *username, *name, *reset, *password)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "❌ %v\n", err)
 		return 1

@@ -53,7 +53,9 @@ var ErrPlatformAdminExists = errors.New("akun Admin Sissi sudah ada")
 // bila resetPassword — mengganti password akun yang sudah ada di tenant
 // platform (sekaligus mengaktifkannya lagi). Menolak username yang dipakai
 // rental mana pun. Tenant platform dipastikan ada lebih dulu.
-func CreatePlatformAdmin(ctx context.Context, db *pgxpool.Pool, username, name string, resetPassword bool) (PlatformAdminResult, error) {
+// password kosong = acak. Password lemah (mis. admin123) diterima sebagai
+// password sementara: login berikutnya wajib menggantinya.
+func CreatePlatformAdmin(ctx context.Context, db *pgxpool.Pool, username, name string, resetPassword bool, password string) (PlatformAdminResult, error) {
 	username = strings.TrimSpace(username)
 	name = strings.TrimSpace(name)
 	if !platformUsernameRe.MatchString(username) {
@@ -65,7 +67,9 @@ func CreatePlatformAdmin(ctx context.Context, db *pgxpool.Pool, username, name s
 	if err := EnsurePlatformTenant(ctx, db); err != nil {
 		return PlatformAdminResult{}, fmt.Errorf("tenant platform: %w", err)
 	}
-	password := helper.RandomPassword(PlatformAdminPasswordLength)
+	if password == "" {
+		password = helper.RandomPassword(PlatformAdminPasswordLength)
+	}
 	hash, err := helper.HashPassword(password)
 	if err != nil {
 		return PlatformAdminResult{}, err

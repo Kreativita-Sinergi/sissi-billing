@@ -134,8 +134,9 @@ func (e *httpEnv) want(method, path, token string, body any, status int, code st
 }
 
 type loginOut struct {
-	Token string `json:"token"`
-	User  struct {
+	Token              string `json:"token"`
+	MustChangePassword bool   `json:"must_change_password"`
+	User               struct {
 		Id              uuid.UUID `json:"id"`
 		Username        string    `json:"username"`
 		IsPlatformAdmin bool      `json:"is_platform_admin"`
@@ -267,7 +268,7 @@ func TestPlatformAdminTenants(t *testing.T) {
 	e.ok(http.MethodGet, "/stations", owner.Token, nil, nil)
 
 	// ── Akun Admin Sissi di tenant platform (perintah CLI) ─────────────
-	created, err := seeder.CreatePlatformAdmin(context.Background(), e.db, "sissi-admin", "", false)
+	created, err := seeder.CreatePlatformAdmin(context.Background(), e.db, "sissi-admin", "", false, "")
 	if err != nil || !created.Created || len(created.Password) < 16 || created.Name != "Admin Sissi" {
 		t.Fatalf("create-platform-admin: %+v %v", created, err)
 	}
@@ -449,7 +450,7 @@ func TestCreatePlatformAdmin(t *testing.T) {
 	e := newHTTPEnv(t)
 	ctx := context.Background()
 
-	first, err := seeder.CreatePlatformAdmin(ctx, e.db, " sissi-admin ", "Tim Sissi", false)
+	first, err := seeder.CreatePlatformAdmin(ctx, e.db, " sissi-admin ", "Tim Sissi", false, "")
 	if err != nil || !first.Created || first.Username != "sissi-admin" || first.Name != "Tim Sissi" ||
 		len(first.Password) != seeder.PlatformAdminPasswordLength {
 		t.Fatalf("buat akun: %+v %v", first, err)
@@ -459,7 +460,7 @@ func TestCreatePlatformAdmin(t *testing.T) {
 		t.Fatal("akun harus pemilik aktif di tenant platform")
 	}
 	// Tanpa --reset-password: ditolak, password lama tetap.
-	if _, err := seeder.CreatePlatformAdmin(ctx, e.db, "SISSI-ADMIN", "", false); !errors.Is(err, seeder.ErrPlatformAdminExists) {
+	if _, err := seeder.CreatePlatformAdmin(ctx, e.db, "SISSI-ADMIN", "", false, ""); !errors.Is(err, seeder.ErrPlatformAdminExists) {
 		t.Fatalf("akun sudah ada: %v", err)
 	}
 	e.login("sissi-admin", first.Password)
@@ -469,7 +470,7 @@ func TestCreatePlatformAdmin(t *testing.T) {
 	if _, err := e.db.Exec(ctx, `UPDATE users SET is_active=FALSE WHERE username='sissi-admin'`); err != nil {
 		t.Fatal(err)
 	}
-	second, err := seeder.CreatePlatformAdmin(ctx, e.db, "Sissi-Admin", "Nama Lain", true)
+	second, err := seeder.CreatePlatformAdmin(ctx, e.db, "Sissi-Admin", "Nama Lain", true, "")
 	if err != nil || second.Created || second.Password == first.Password || second.Username != "sissi-admin" || second.Name != "Tim Sissi" {
 		t.Fatalf("reset password: %+v %v", second, err)
 	}
@@ -487,7 +488,7 @@ func TestCreatePlatformAdmin(t *testing.T) {
 	// Username milik rental (termasuk pemilik rental bawaan) ditolak, juga
 	// dengan --reset-password, dan akunnya tidak berubah.
 	for _, reset := range []bool{false, true} {
-		if _, err := seeder.CreatePlatformAdmin(ctx, e.db, "Admin", "", reset); err == nil {
+		if _, err := seeder.CreatePlatformAdmin(ctx, e.db, "Admin", "", reset, ""); err == nil {
 			t.Fatalf("username rental (reset=%v) harus ditolak", reset)
 		}
 	}
@@ -496,7 +497,7 @@ func TestCreatePlatformAdmin(t *testing.T) {
 		t.Fatalf("tenant platform berisi %d akun", n)
 	}
 	for _, bad := range []string{"", "ab", "sissi admin", "a,b"} {
-		if _, err := seeder.CreatePlatformAdmin(ctx, e.db, bad, "", false); err == nil {
+		if _, err := seeder.CreatePlatformAdmin(ctx, e.db, bad, "", false, ""); err == nil {
 			t.Fatalf("username %q harus ditolak", bad)
 		}
 	}
@@ -506,7 +507,7 @@ func TestCreatePlatformAdmin(t *testing.T) {
 	if _, err := e.db.Exec(ctx, `TRUNCATE tenants, users, settings, rate_plans, packages, stations CASCADE`); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := seeder.CreatePlatformAdmin(ctx, e.db, "sissi-admin", "", false); err != nil {
+	if _, err := seeder.CreatePlatformAdmin(ctx, e.db, "sissi-admin", "", false, ""); err != nil {
 		t.Fatal(err)
 	}
 	seeder.Run(ctx, e.db)
@@ -515,5 +516,18 @@ func TestCreatePlatformAdmin(t *testing.T) {
 	}
 	if n := e.count(`SELECT COUNT(*) FROM settings WHERE tenant_id=$1`, entity.PlatformTenantID); n != 1 {
 		t.Fatal("tenant platform harus punya baris pengaturan")
+	}
+}
+
+func TestCreatePlatformAdminTemporaryPassword(t *testing.T) {
+	e := newHTTPEnv(t)
+	t.Setenv("PLATFORM_ADMINS", "sissi-admin")
+	if _, err := seeder.CreatePlatformAdmin(context.Background(), e.db, "sissi-admin", "", false, "admin123"); err != nil {
+		t.Fatal(err)
+	}
+	// Password sementara yang lemah: login berhasil tapi wajib ganti password.
+	out := e.login("sissi-admin", "admin123")
+	if !out.User.IsPlatformAdmin || !out.MustChangePassword {
+		t.Fatalf("admin123 harus bisa dipakai login sekali dan wajib diganti: %+v", out)
 	}
 }
