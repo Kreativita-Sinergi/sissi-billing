@@ -26,6 +26,8 @@ export interface User {
   is_active: boolean
   last_login_at: string | null
   created_at: string
+  /** Akun tim Sissi (env PLATFORM_ADMINS di server): boleh membuka /admin. */
+  is_platform_admin?: boolean
 }
 
 export type TenantStatus = 'trial' | 'active' | 'suspended'
@@ -441,4 +443,50 @@ export interface MemberLedger {
 
 export interface MemberDetail extends Member {
   ledger: MemberLedger[] | null
+}
+
+// ── Admin Sissi (lintas rental) ─────────────────────────────────────────
+
+export interface AdminTenant {
+  id: string
+  name: string
+  status: TenantStatus
+  trial_ends_at: string | null
+  days_left: number | null
+  trial_expired: boolean
+  /** Rental akun admin yang sedang login (tidak bisa dinonaktifkan). */
+  is_own: boolean
+  created_at: string
+  updated_at: string
+  owner: { name: string; username: string; phone: string }
+  counts: { stations: number; devices: number; users: number }
+  activity: { last_session_at: string | null; last_login_at: string | null; sessions_30d: number; revenue_30d: number }
+}
+
+export interface AdminTenantSummary {
+  total: number
+  trial: number
+  trial_expired: number
+  active: number
+  suspended: number
+}
+
+export interface AdminTenantList {
+  items: AdminTenant[] | null
+  summary: AdminTenantSummary
+}
+
+export interface AdminTenantDetail extends AdminTenant {
+  today: { transactions: number; revenue: number }
+  users: User[] | null
+}
+
+/** Filter status di daftar Admin Sissi. */
+export type AdminTenantFilter = '' | 'trial' | 'trial_expired' | 'active' | 'suspended'
+
+export interface AdminTenantUpdate {
+  status?: TenantStatus
+  trial_ends_at?: string
+  extend_trial_days?: number
+  name?: string
 }

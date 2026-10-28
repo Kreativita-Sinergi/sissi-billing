@@ -62,6 +62,7 @@ export const api = {
   get: <T>(url: string, params?: AxiosRequestConfig['params']) => unwrap<T>(http.get(url, { params })),
   post: <T>(url: string, body?: unknown) => unwrap<T>(http.post(url, body ?? {})),
   put: <T>(url: string, body?: unknown) => unwrap<T>(http.put(url, body ?? {})),
+  patch: <T>(url: string, body?: unknown) => unwrap<T>(http.patch(url, body ?? {})),
   del: <T = unknown>(url: string) => unwrap<T>(http.delete(url)),
   /** Seluruh amplop (untuk `pagination` / `summary`). */
   raw: async <T>(url: string, params?: AxiosRequestConfig['params']) => (await http.get<ApiEnvelope<T>>(url, { params })).data,

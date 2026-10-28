@@ -1,4 +1,4 @@
-import { BarChart3, CalendarDays, Coffee, Gamepad2, LayoutDashboard, MonitorPlay, Receipt, Settings, ShoppingBag, Smartphone, UserRoundCog, UsersRound, Wallet } from 'lucide-react'
+import { BarChart3, CalendarDays, Coffee, Gamepad2, LayoutDashboard, MonitorPlay, Receipt, Settings, ShieldCheck, ShoppingBag, Smartphone, UserRoundCog, UsersRound, Wallet } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 export interface NavItem {
@@ -7,9 +7,11 @@ export interface NavItem {
   subtitle: string
   icon: ReactNode
   ownerOnly?: boolean
+  /** Hanya untuk akun tim Sissi (`user.is_platform_admin`). */
+  platformAdminOnly?: boolean
   /** Tombol fungsi pintas (F1…F8). */
   shortcut?: string
-  group: 'Utama' | 'Transaksi' | 'Kelola' | 'Bisnis'
+  group: 'Utama' | 'Transaksi' | 'Kelola' | 'Bisnis' | 'Sissi'
 }
 
 // Urutan & pintasan sama dengan kasir Flutter.
@@ -27,6 +29,10 @@ export const NAV: NavItem[] = [
   { path: '/laporan', label: 'Laporan', subtitle: 'Pendapatan, jam ramai, dan performa stasiun', icon: <BarChart3 />, ownerOnly: true, group: 'Bisnis' },
   { path: '/pengguna', label: 'Pengguna', subtitle: 'Akun pemilik dan kasir', icon: <UserRoundCog />, ownerOnly: true, group: 'Bisnis' },
   { path: '/pengaturan', label: 'Pengaturan', subtitle: 'Profil rental, peringatan, dan akun', icon: <Settings />, group: 'Bisnis' },
+  { path: '/admin', label: 'Admin Sissi', subtitle: 'Rental yang terdaftar di Sissi Billing', icon: <ShieldCheck />, platformAdminOnly: true, group: 'Sissi' },
 ]
+
+/** Menu yang boleh tampil untuk akun ini. */
+export const navVisible = (n: NavItem, isOwner: boolean, isPlatformAdmin: boolean) => (!n.ownerOnly || isOwner) && (!n.platformAdminOnly || isPlatformAdmin)
 
 export const navFor = (pathname: string) => NAV.find((n) => (n.path === '/' ? pathname === '/' : pathname.startsWith(n.path)))

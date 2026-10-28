@@ -42,7 +42,7 @@ export function TenantBanner() {
 
   if (tenant?.status === 'suspended' || suspendedMessage) {
     return (
-      <div role="alert" className="flex shrink-0 items-center gap-2.5 bg-danger px-7 py-2 text-[13px] font-semibold text-white">
+      <div role="alert" className="flex shrink-0 items-center gap-2.5 bg-danger px-4 py-2 sm:px-7 text-[13px] font-semibold text-white">
         <AlertOctagon className="size-4 shrink-0" />
         <span className="min-w-0 flex-1">
           {suspendedMessage && /ditangguhkan/i.test(suspendedMessage) ? (
@@ -70,7 +70,7 @@ export function TenantBanner() {
     <div
       role="status"
       className={cn(
-        'flex shrink-0 items-center gap-2.5 px-7 py-2 text-[13px] font-semibold',
+        'flex shrink-0 items-center gap-2.5 px-4 py-2 sm:px-7 text-[13px] font-semibold',
         urgent ? 'bg-danger text-white' : 'border-b border-primary-soft bg-peach text-primary-dark',
       )}
     >

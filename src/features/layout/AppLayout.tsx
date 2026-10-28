@@ -11,11 +11,11 @@ import { ShiftPill } from '@/features/shift/ShiftDialogs'
 import { ChangePasswordDialog } from '@/features/settings/ChangePasswordDialog'
 import { Fmt } from '@/lib/format'
 import { cn } from '@/lib/utils'
-import { useAuth, useIsOwner } from '@/store/auth'
+import { useAuth, useIsOwner, useIsPlatformAdmin } from '@/store/auth'
 import { isOccupied, useRealtime } from '@/store/realtime'
 import { CallsBell } from './CallsBell'
 import { TenantBanner } from './TenantBanner'
-import { NAV, navFor, type NavItem } from './nav'
+import { NAV, navFor, navVisible, type NavItem } from './nav'
 
 const COLLAPSE_KEY = 'sissi.sidebar_collapsed'
 
@@ -68,7 +68,7 @@ export function AppLayout() {
         <TenantBanner />
         <TopBar />
         <main className="thin-scroll min-h-0 flex-1 overflow-y-auto">
-          <div className="mx-auto max-w-[1600px] p-7">
+          <div className="mx-auto max-w-[1600px] p-4 sm:p-7">
             <Outlet />
           </div>
         </main>
@@ -80,6 +80,7 @@ export function AppLayout() {
 
 function Sidebar({ collapsed, dense, onToggle, canToggle }: { collapsed: boolean; dense: boolean; onToggle: () => void; canToggle: boolean }) {
   const isOwner = useIsOwner()
+  const isPlatformAdmin = useIsPlatformAdmin()
   const user = useAuth((s) => s.user)
   const signOut = useAuth((s) => s.signOut)
   const navigate = useNavigate()
@@ -92,9 +93,9 @@ function Sidebar({ collapsed, dense, onToggle, canToggle }: { collapsed: boolean
 
   const groups = useMemo(() => {
     const out: Record<string, NavItem[]> = {}
-    for (const n of NAV) if (!n.ownerOnly || isOwner) (out[n.group] ??= []).push(n)
+    for (const n of NAV) if (navVisible(n, isOwner, isPlatformAdmin)) (out[n.group] ??= []).push(n)
     return out
-  }, [isOwner])
+  }, [isOwner, isPlatformAdmin])
 
   const logout = async () => {
     if (await confirm({ title: 'Keluar dari Sissi Billing?', message: 'Sesi main di TV tetap berjalan. Login lagi kapan saja.', confirmLabel: 'Keluar' })) {
@@ -208,21 +209,21 @@ function TopBar() {
   }, [])
   const pad = (n: number) => String(n).padStart(2, '0')
   return (
-    <header className="flex h-[72px] shrink-0 items-center gap-3 border-b border-line bg-white px-7">
+    <header className="flex h-[72px] shrink-0 items-center gap-2 border-b border-line bg-white px-4 sm:gap-3 sm:px-7">
       <div className="min-w-0 flex-1">
-        <p className="text-[12.5px] font-semibold text-sub">{Fmt.dayLong(now)}</p>
+        <p className="truncate text-[12.5px] font-semibold text-sub">{Fmt.dayLong(now)}</p>
         <p className="truncate text-[17px] font-extrabold">{item?.label ?? ''}</p>
       </div>
       <ShiftPill />
       <Tooltip content={connected ? 'Tersambung real-time ke server. Perubahan dari TV & kasir lain langsung tampil.' : 'Koneksi real-time terputus. Menyambung ulang otomatis…'}>
-        <span>
+        <span className="hidden sm:inline-flex">
           <Pill tone={connected ? 'success' : 'danger'} dot>
             {connected ? 'Live' : 'Menyambung…'}
           </Pill>
         </span>
       </Tooltip>
       <CallsBell />
-      <div className="flex items-center gap-2 rounded-xl bg-charcoal px-3.5 py-2.5 text-white">
+      <div className="hidden items-center gap-2 rounded-xl bg-charcoal px-3.5 py-2.5 text-white sm:flex">
         <Clock3 className="size-4 text-primary" />
         <span className="tabular text-[14px] font-extrabold">{`${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`}</span>
       </div>

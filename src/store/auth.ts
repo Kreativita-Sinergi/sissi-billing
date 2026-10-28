@@ -42,3 +42,6 @@ export const useAuth = create<AuthState>()(
 )
 
 export const useIsOwner = () => useAuth((s) => s.user?.role === 'owner')
+
+/** Akun tim Sissi: boleh membuka halaman Admin Sissi (/admin). */
+export const useIsPlatformAdmin = () => useAuth((s) => !!s.user?.is_platform_admin)

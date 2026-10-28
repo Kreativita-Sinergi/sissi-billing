@@ -12,7 +12,7 @@ import { AppLayout } from '@/features/layout/AppLayout'
 import { NAV } from '@/features/layout/nav'
 import { RealtimeBridge } from '@/features/layout/RealtimeBridge'
 import { queryClient } from '@/lib/queryClient'
-import { useAuth, useIsOwner } from '@/store/auth'
+import { useAuth, useIsOwner, useIsPlatformAdmin } from '@/store/auth'
 
 const DashboardPage = lazy(() => import('@/features/dashboard/DashboardPage'))
 const MonitorPage = lazy(() => import('@/features/monitor/MonitorPage'))
@@ -27,9 +27,15 @@ const DevicesPage = lazy(() => import('@/features/devices/DevicesPage'))
 const ReportsPage = lazy(() => import('@/features/reports/ReportsPage'))
 const UsersPage = lazy(() => import('@/features/settings/UsersPage'))
 const SettingsPage = lazy(() => import('@/features/settings/SettingsPage'))
+const AdminPage = lazy(() => import('@/features/admin/AdminPage'))
 
 function OwnerOnly({ children }: { children: ReactNode }) {
   return useIsOwner() ? children : <Navigate to="/" replace />
+}
+
+/** Halaman Admin Sissi: hanya akun tim Sissi; akun lain dikembalikan ke beranda. */
+function PlatformAdminOnly({ children }: { children: ReactNode }) {
+  return useIsPlatformAdmin() ? children : <Navigate to="/" replace />
 }
 
 function AuthedApp() {
@@ -51,6 +57,7 @@ function AuthedApp() {
           <Route path="laporan" element={<OwnerOnly><ReportsPage /></OwnerOnly>} />
           <Route path="pengguna" element={<OwnerOnly><UsersPage /></OwnerOnly>} />
           <Route path="pengaturan" element={<SettingsPage />} />
+          <Route path="admin" element={<PlatformAdminOnly><AdminPage /></PlatformAdminOnly>} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
         {/* Baru masuk / baru daftar → langsung ke aplikasi. */}
