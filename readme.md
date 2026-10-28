@@ -33,6 +33,21 @@ go test ./...                 # tes integrasi memakai database sissi_billing_tes
 
 Akun awal: `admin / admin123` (pemilik), `kasir / kasir123` (kasir).
 
+### Server internet (produksi)
+
+Terpasang di `129.226.155.180` (server bersama Sissi) sebagai layanan systemd
+`sissi-billing` di `/home/ubuntu/sissi-billing-service`, port lokal `8095`, di
+belakang nginx dengan nama `billing.sissi.id`. Database `sissi_billing` di
+PostgreSQL host. Akun awal ada di `initial-credentials.txt` di folder tersebut.
+
+```bash
+./deploy/linux/deploy.sh          # tes → build linux/amd64 → kirim → restart → cek /health
+```
+
+`deploy/linux/setup-server.sh` (dipanggil otomatis, idempoten) membuat database,
+`.env` dengan rahasia acak, unit systemd, dan situs nginx. HTTPS:
+`sudo certbot --nginx -d billing.sissi.id` setelah DNS A record mengarah ke server.
+
 ### Build untuk Windows
 
 ```bash
