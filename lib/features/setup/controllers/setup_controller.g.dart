@@ -41,7 +41,7 @@ final class SetupControllerProvider
   }
 }
 
-String _$setupControllerHash() => r'b23bcdd20292b940ec4a44e5de4f63d03a236e6c';
+String _$setupControllerHash() => r'21ea6b63b92203b26a82dc09f307205c8473e1bd';
 
 abstract class _$SetupController extends $Notifier<SetupState> {
   SetupState build();

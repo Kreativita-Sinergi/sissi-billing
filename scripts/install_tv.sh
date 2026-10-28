@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+#
+# Pasang / update APK Sissi Billing TV ke satu atau banyak TV lewat jaringan (ADB).
+#
+# Di TV, aktifkan dulu: Setelan → Preferensi perangkat → Tentang → tekan "Build"
+# 7× (Opsi developer), lalu Opsi developer → "USB debugging" / "Network
+# debugging". Saat pertama tersambung, TV menampilkan dialog izin — pilih
+# "Selalu izinkan dari komputer ini".
+#
+# Pakai:
+#   ./scripts/install_tv.sh 192.168.1.21 192.168.1.22 192.168.1.23
+#   APK=dist/berkas-lain.apk ./scripts/install_tv.sh 192.168.1.21
+#
+# Update (`install -r`) menjaga data aplikasi, jadi pairing TV tidak hilang.
+#
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+PACKAGE="com.sissi.sissi_billing_tv"
+
+if [[ $# -eq 0 ]]; then
+  echo "Pakai: $0 <ip-tv> [ip-tv lain…]" >&2
+  exit 1
+fi
+
+APK="${APK:-$(ls -t dist/sissi-billing-tv-*.apk 2>/dev/null | grep -v -- '-arm\|-x86' | head -1 || true)}"
+if [[ -z "$APK" || ! -f "$APK" ]]; then
+  echo "❌ APK tidak ditemukan. Jalankan ./scripts/build_apk.sh dulu, atau set APK=<jalur>." >&2
+  exit 1
+fi
+
+SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Library/Android/sdk}}"
+ADB="$(command -v adb || echo "$SDK/platform-tools/adb")"
+if [[ ! -x "$ADB" ]]; then
+  echo "❌ adb tidak ditemukan (Android SDK platform-tools)." >&2
+  exit 1
+fi
+
+echo "📦 APK: $APK"
+OK=()
+FAILED=()
+for HOST in "$@"; do
+  TARGET="$HOST"
+  [[ "$TARGET" == *:* ]] || TARGET="${TARGET}:5555"
+  echo ""
+  echo "📺 $TARGET"
+  if ! "$ADB" connect "$TARGET" | grep -q "connected"; then
+    echo "   ❌ Tidak bisa tersambung (cek IP & network debugging di TV)."
+    FAILED+=("$TARGET")
+    continue
+  fi
+  if "$ADB" -s "$TARGET" install -r "$APK"; then
+    # Buka aplikasinya supaya TV langsung tampil layar billing.
+    "$ADB" -s "$TARGET" shell monkey -p "$PACKAGE" -c android.intent.category.LEANBACK_LAUNCHER 1 >/dev/null 2>&1 \
+      || "$ADB" -s "$TARGET" shell monkey -p "$PACKAGE" 1 >/dev/null 2>&1 || true
+    OK+=("$TARGET")
+  else
+    echo "   ❌ Gagal memasang. Bila muncul INSTALL_FAILED_UPDATE_INCOMPATIBLE, APK lama"
+    echo "      ditandatangani kunci lain — uninstall dulu di TV (pairing perlu diulang)."
+    FAILED+=("$TARGET")
+  fi
+done
+
+echo ""
+echo "✅ Berhasil: ${#OK[@]}  ${OK[*]:-}"
+if [[ ${#FAILED[@]} -gt 0 ]]; then
+  echo "❌ Gagal  : ${#FAILED[@]}  ${FAILED[*]}"
+  exit 1
+fi

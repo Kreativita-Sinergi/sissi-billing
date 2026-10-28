@@ -100,19 +100,29 @@ Kode native ada di `android/app/src/main/kotlin/com/sissi/sissi_billing_tv/`
 
 ## Build APK rilis
 
-1. Buat keystore sekali saja:
-   ```bash
-   keytool -genkey -v -keystore ~/sissi-tv.jks -keyalg RSA -keysize 2048 -validity 10000 -alias sissi
-   ```
-2. Tambahkan `signingConfigs` rilis di `android/app/build.gradle.kts` (saat ini
-   build rilis masih ditandatangani kunci debug).
-3. Build:
-   ```bash
-   flutter build apk --release
-   ```
-   Hasil: `build/app/outputs/flutter-apk/app-release.apk`.
-4. Pasang ke TV lewat USB atau ADB jaringan:
-   ```bash
-   adb connect <ip-tv>:5555
-   adb install -r build/app/outputs/flutter-apk/app-release.apk
-   ```
+```bash
+./scripts/build_apk.sh            # clean → codegen → analyze → test → APK rilis
+./scripts/build_apk.sh --split    # + APK per ABI (lebih kecil; TV umumnya armeabi-v7a)
+```
+
+Hasil di `dist/sissi-billing-tv-<versi>-<tanggal>.apk`, ditandatangani kunci rilis.
+
+- Saat pertama dijalankan, skrip membuat kunci rilis lewat `scripts/create_keystore.sh`
+  di `~/.sissi-billing/` (di luar repo), dan `android/key.properties` menunjuk ke sana.
+  **Backup folder itu.** Semua TV harus memakai APK dengan kunci yang sama; kalau
+  kuncinya hilang, update ditolak dan setiap TV harus uninstall lalu dipasangkan ulang.
+- Naikkan `version:` di `pubspec.yaml` setiap rilis.
+- Skrip menolak APK yang ternyata ditandatangani kunci debug.
+
+## Pasang ke TV
+
+Aktifkan *Opsi developer → Network debugging* di TV, lalu dari komputer yang
+satu jaringan:
+
+```bash
+./scripts/install_tv.sh 192.168.1.21 192.168.1.22 192.168.1.23
+```
+
+Skrip memasang/meng-update APK terbaru di `dist/` ke semua TV itu (`adb install -r`,
+data dan pairing tetap), lalu membuka aplikasinya. Bisa juga salin APK ke flashdisk
+dan pasang lewat file manager TV.

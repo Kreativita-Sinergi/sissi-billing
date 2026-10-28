@@ -57,4 +57,4 @@ final class SessionWatcherProvider extends $FunctionalProvider<void, void, void>
   }
 }
 
-String _$sessionWatcherHash() => r'd97d37b26720e22e89c8d7c2a06526ca4ac909d3';
+String _$sessionWatcherHash() => r'e7fcc5eaa2509bd9331e185fecb067799d82cf32';
