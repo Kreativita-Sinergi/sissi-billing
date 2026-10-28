@@ -1,4 +1,5 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:sissi_billing_tv/core/utils/formatters.dart';
 
 part 'device_state.freezed.dart';
 part 'device_state.g.dart';
@@ -144,6 +145,20 @@ abstract class Session with _$Session {
       _$SessionFromJson(json);
 
   bool get isPackage => billingMode == BillingMode.package;
+
+  /// Nama sewa paket untuk layar. Setelah "Tambah waktu", nama paket awal
+  /// ("1 Jam") tidak lagi cocok dengan durasinya, jadi yang tampil total
+  /// durasinya ("2 jam").
+  String rentalLabel(List<RentalPackage> packages) {
+    if (packageName.isEmpty) return formatMinutes(bookedMinutes);
+    final pkg = packages.where((p) => p.name == packageName).firstOrNull;
+    if (pkg == null ||
+        pkg.durationMinutes == 0 ||
+        pkg.durationMinutes == bookedMinutes) {
+      return packageName;
+    }
+    return formatMinutes(bookedMinutes);
+  }
 }
 
 @freezed

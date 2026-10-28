@@ -57,9 +57,17 @@ class PlayingView extends ConsumerWidget {
                       mainAxisAlignment: MainAxisAlignment.center,
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        _SessionInfo(live: live, station: station),
+                        _SessionInfo(
+                          live: live,
+                          station: station,
+                          packages: device.packages,
+                        ),
                         const SizedBox(height: 20),
-                        BillPanel(live: live, maxOrders: rows),
+                        BillPanel(
+                          live: live,
+                          packages: device.packages,
+                          maxOrders: rows,
+                        ),
                       ],
                     );
                   },
@@ -295,9 +303,14 @@ class _PausedBanner extends StatelessWidget {
 }
 
 class _SessionInfo extends StatelessWidget {
-  const _SessionInfo({required this.live, required this.station});
+  const _SessionInfo({
+    required this.live,
+    required this.station,
+    required this.packages,
+  });
   final LiveSession live;
   final Station station;
+  final List<RentalPackage> packages;
 
   @override
   Widget build(BuildContext context) {
@@ -340,9 +353,7 @@ class _SessionInfo extends StatelessWidget {
                 StatusChip(label: station.consoleType, color: AppColors.orange),
               StatusChip(
                 label: live.isPackage
-                    ? (session.packageName.isEmpty
-                          ? 'Paket'
-                          : session.packageName)
+                    ? session.rentalLabel(packages)
                     : 'Argo · ${formatRupiah(session.currentPricePerHour > 0 ? session.currentPricePerHour : session.pricePerHour)}/jam${session.activeRateName.isEmpty ? '' : ' (${session.activeRateName})'}',
                 color: AppColors.textMuted,
               ),

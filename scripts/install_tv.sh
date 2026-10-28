@@ -9,6 +9,7 @@
 #
 # Pakai:
 #   ./scripts/install_tv.sh 192.168.1.21 192.168.1.22 192.168.1.23
+#   ./scripts/install_tv.sh 4afb36aaf818        # serial perangkat USB (lihat `adb devices`)
 #   APK=dist/berkas-lain.apk ./scripts/install_tv.sh 192.168.1.21
 #
 # Update (`install -r`) menjaga data aplikasi, jadi pairing TV tidak hilang.
@@ -42,10 +43,14 @@ OK=()
 FAILED=()
 for HOST in "$@"; do
   TARGET="$HOST"
-  [[ "$TARGET" == *:* ]] || TARGET="${TARGET}:5555"
+  # Perangkat yang sudah tersambung (USB atau adb connect sebelumnya) dipakai
+  # apa adanya; selain itu dianggap IP TV dan disambungkan lewat port 5555.
+  if ! "$ADB" devices | awk 'NR>1 && $2=="device" {print $1}' | grep -qx "$TARGET"; then
+    [[ "$TARGET" == *:* ]] || TARGET="${TARGET}:5555"
+  fi
   echo ""
   echo "📺 $TARGET"
-  if ! "$ADB" connect "$TARGET" | grep -q "connected"; then
+  if [[ "$TARGET" == *:* ]] && ! "$ADB" connect "$TARGET" | grep -q "connected"; then
     echo "   ❌ Tidak bisa tersambung (cek IP & network debugging di TV)."
     FAILED+=("$TARGET")
     continue
@@ -56,8 +61,10 @@ for HOST in "$@"; do
       || "$ADB" -s "$TARGET" shell monkey -p "$PACKAGE" 1 >/dev/null 2>&1 || true
     OK+=("$TARGET")
   else
-    echo "   ❌ Gagal memasang. Bila muncul INSTALL_FAILED_UPDATE_INCOMPATIBLE, APK lama"
-    echo "      ditandatangani kunci lain — uninstall dulu di TV (pairing perlu diulang)."
+    echo "   ❌ Gagal memasang."
+    echo "      INSTALL_FAILED_UPDATE_INCOMPATIBLE: APK lama ditandatangani kunci lain."
+    echo "      INSTALL_FAILED_VERSION_DOWNGRADE  : versi di TV lebih baru — naikkan 'version:'."
+    echo "      Jalan terakhir: uninstall dulu di TV (pairing perlu diulang)."
     FAILED+=("$TARGET")
   fi
 done

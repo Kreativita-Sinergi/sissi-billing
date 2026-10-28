@@ -2,15 +2,22 @@ import 'package:flutter/material.dart';
 import 'package:sissi_billing_tv/core/theme/app_colors.dart';
 import 'package:sissi_billing_tv/core/theme/app_text.dart';
 import 'package:sissi_billing_tv/core/utils/formatters.dart';
+import 'package:sissi_billing_tv/features/device/models/device_state.dart';
 import 'package:sissi_billing_tv/features/device/models/live_session.dart';
 import 'package:sissi_billing_tv/shared/widgets/glass_card.dart';
 import 'package:sissi_billing_tv/shared/widgets/rolling_text.dart';
 
 /// Tagihan berjalan: sewa + pesanan F&B + total.
 class BillPanel extends StatelessWidget {
-  const BillPanel({required this.live, this.maxOrders = 5, super.key});
+  const BillPanel({
+    required this.live,
+    this.packages = const [],
+    this.maxOrders = 5,
+    super.key,
+  });
 
   final LiveSession live;
+  final List<RentalPackage> packages;
   final int maxOrders;
 
   @override
@@ -22,7 +29,7 @@ class BillPanel extends StatelessWidget {
         : orders;
     final hidden = orders.length - shown.length;
     final rentalLabel = live.isPackage
-        ? 'Sewa · ${session.packageName.isEmpty ? formatMinutes(session.bookedMinutes) : session.packageName}'
+        ? 'Sewa · ${session.rentalLabel(packages)}'
         : 'Sewa · argo ${live.isRunning ? '(perkiraan)' : ''}'.trim();
 
     return GlassCard(

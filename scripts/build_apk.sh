@@ -73,8 +73,12 @@ flutter build apk --release \
   --split-debug-info="$SYMBOLS_DIR"
 
 if [[ "$SPLIT" == true ]]; then
+  # Tanpa flag ini Flutter menambah 1000×ABI ke versionCode APK per-ABI
+  # (mis. 1 → 2001). TV yang dipasang APK per-ABI lalu menolak APK universal
+  # versi sama sebagai "downgrade". Semua APK dibuat ber-versionCode sama.
   flutter build apk --release \
     --split-per-abi \
+    -P force-version-code-ignoring-abi=true \
     --obfuscate \
     --split-debug-info="$SYMBOLS_DIR"
 fi
