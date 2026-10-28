@@ -59,8 +59,8 @@ Freezed).
    kode yang tampil di TV. Berikan izin *Tampilkan di atas aplikasi lain*.
 
 TV dan PC harus berada di jaringan lokal yang sama — **atau** semuanya memakai
-server internet `billing.sissi.id` (lihat `sissi-billing-service/readme.md`): di PC kasir
-isi alamat server `billing.sissi.id`, di TV pilih **Ketik** lalu ketik domain yang sama. Pastikan IP PC server tetap
+server internet: kasir dibuka di `https://billing.sissi.id` (web di Vercel, otomatis
+memakai API `apibilling.sissi.id`); di TV pilih **Ketik** lalu ketik `apibilling.sissi.id`. Pastikan IP PC server tetap
 (atur DHCP reservation di router) supaya TV selalu menemukan server.
 
 ## Pengembangan cepat (macOS/Linux)

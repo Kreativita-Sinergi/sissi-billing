@@ -75,7 +75,7 @@ if [ ! -e /etc/nginx/sites-enabled/sissi-billing ]; then
   sudo ln -s /etc/nginx/sites-available/sissi-billing /etc/nginx/sites-enabled/sissi-billing
   sudo nginx -t
   sudo systemctl reload nginx
-  echo "✓ Situs nginx billing.sissi.id dipasang (HTTP). Jalankan certbot setelah DNS siap."
+  echo "✓ Situs nginx apibilling.sissi.id dipasang (HTTP). Jalankan certbot setelah DNS siap."
 else
   echo "• Situs nginx sudah ada — dilewati"
 fi
