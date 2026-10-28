@@ -213,7 +213,7 @@ class _StepChip extends StatelessWidget {
       border: Border.all(color: AppColors.orange.withValues(alpha: 0.5)),
     ),
     child: Text(
-      'Langkah 1 dari 3 · Izin → Server → Pasangkan',
+      'Langkah 1 dari 2 · Izin → Pasangkan',
       style: AppText.label.copyWith(color: AppColors.orangeSoft),
     ),
   );

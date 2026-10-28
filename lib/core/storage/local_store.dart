@@ -15,6 +15,16 @@ class LocalStore {
   static const _kOverlayPrompted = 'overlay_prompted';
 
   String? get serverUrl => _prefs.getString(_kServer);
+
+  /// Pakai [url] sebagai server. Bila berbeda dari yang tersimpan (mis. TV
+  /// dulu dipasangkan ke server lokal), token lama dibuang supaya TV
+  /// mendaftar ulang dan menampilkan kode pairing baru.
+  Future<void> pinServer(String url) async {
+    if (serverUrl == url) return;
+    await _prefs.remove(_kToken);
+    await _prefs.setString(_kServer, url);
+  }
+
   Future<void> setServerUrl(String? value) => value == null
       ? _prefs.remove(_kServer)
       : _prefs.setString(_kServer, value);

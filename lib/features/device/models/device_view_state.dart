@@ -5,7 +5,8 @@ import 'package:sissi_billing_tv/features/device/models/session_clock.dart';
 part 'device_view_state.freezed.dart';
 
 /// Layar mana yang harus tampil.
-enum AppPhase { booting, setup, pairing, ready }
+/// `connecting` = server belum terjangkau (TV terus mencoba ulang).
+enum AppPhase { booting, connecting, pairing, ready }
 
 /// Status koneksi realtime ke server.
 enum LinkStatus { connecting, online, offline }

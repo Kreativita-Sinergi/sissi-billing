@@ -1,12 +1,15 @@
 /// Konstanta aplikasi TV.
 abstract final class AppConfig {
+  /// Server Sissi Billing. TV tidak memilih server sendiri — semuanya online
+  /// di server ini. Untuk build khusus (mis. uji di server lokal):
+  /// `flutter build apk --dart-define=SERVER_URL=http://192.168.1.5:8080`.
+  static const serverUrl = String.fromEnvironment(
+    'SERVER_URL',
+    defaultValue: 'https://apibilling.sissi.id',
+  );
+
   static const apiPrefix = '/api/v1';
   static const defaultPort = 8080;
-
-  static const discoveryPort = 47900;
-  static const discoveryProbe = 'SISSI_BILLING_DISCOVER';
-  static const discoveryService = 'sissi-billing';
-  static const discoveryTimeout = Duration(seconds: 3);
 
   /// Jeda sambung ulang WebSocket: 1s → 2s → 5s → 10s (batas).
   static const reconnectBackoff = [

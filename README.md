@@ -10,10 +10,12 @@ Server (Go) harus sudah berjalan di jaringan lokal — lihat
 
 ## Alur di TV
 
-1. **Setup** — saat pertama kali dibuka (atau server tidak terjangkau), TV mencari
-   server lewat broadcast UDP (`SISSI_BILLING_DISCOVER` ke port 47900). Pilih
-   server yang ditemukan, atau ketik `IP:port` dengan papan angka di layar
-   (tombol angka di remote juga bisa dipakai). Alamat disimpan permanen. Untuk server di internet (mis. `apibilling.sissi.id`), tekan **Ketik** dan isi nama domainnya dengan keyboard layar — otomatis memakai HTTPS.
+1. **Izin** — layar pertama setelah dipasang: izinkan *tampil di atas aplikasi lain*
+   (dilewati bila dipasang dengan `scripts/install_tv.sh`). Server sudah pasti
+   `https://apibilling.sissi.id` (tertanam di aplikasi; tidak ada pilihan server).
+   Bila server belum terjangkau, TV menampilkan "Menghubungkan ke server…" dan
+   mencoba ulang sendiri. Build untuk server lain:
+   `flutter build apk --dart-define=SERVER_URL=http://192.168.1.5:8080`.
 2. **Pasangkan** — TV mendaftar otomatis (`POST /device/register`) lalu
    menampilkan **kode 6 digit**. Di PC kasir buka **Sissi Billing → Perangkat TV →
    Pasangkan**, masukkan kode itu dan pilih stasiunnya. Layar TV berpindah sendiri
@@ -89,7 +91,7 @@ lib/
   core/       config, network (Dio/Retrofit), platform (MethodChannel sissi/tv), storage, theme, utils
   shared/     widget TV (TvFocusable, TvButton, TvCanvas, latar animasi), motion
   features/
-    setup/    pencarian server UDP + alamat manual
+    setup/    layar "menghubungkan ke server" (server tetap, tanpa pilihan)
     device/   model state, API, WebSocket, DeviceController, hitungan waktu
     pairing/  layar kode pasang
     station/  idle, perawatan, bermain, waktu habis

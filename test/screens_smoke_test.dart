@@ -20,8 +20,6 @@ import 'package:sissi_billing_tv/features/device/controllers/live_session_provid
 import 'package:sissi_billing_tv/features/device/models/device_state.dart';
 import 'package:sissi_billing_tv/features/device/models/device_view_state.dart';
 import 'package:sissi_billing_tv/features/device/models/ws_event.dart';
-import 'package:sissi_billing_tv/features/setup/models/discovered_server.dart';
-import 'package:sissi_billing_tv/features/setup/services/discovery_service.dart';
 
 class _FakeDevice extends DeviceController {
   _FakeDevice(this.initial);
@@ -29,23 +27,6 @@ class _FakeDevice extends DeviceController {
 
   @override
   DeviceViewState build() => initial;
-}
-
-class _FakeDiscovery extends DiscoveryService {
-  @override
-  Stream<DiscoveredServer> discover({Duration timeout = Duration.zero}) =>
-      Stream.fromIterable(const [
-        DiscoveredServer(
-          name: 'Sissi Game Center',
-          host: '192.168.1.20',
-          port: 8080,
-        ),
-        DiscoveredServer(
-          name: 'Sissi Cabang 2',
-          host: '192.168.1.31',
-          port: 8080,
-        ),
-      ]);
 }
 
 Future<void> _loadFonts() async {
@@ -94,10 +75,10 @@ Map<String, DeviceViewState> _scenarios() {
   );
   final session = _running().station!.session!;
   return {
-    'setup': const DeviceViewState(
-      phase: AppPhase.setup,
-      serverUrl: 'http://192.168.1.20:8080',
-      setupError: 'Server 192.168.1.20:8080 tidak terjangkau.',
+    'connecting': const DeviceViewState(
+      phase: AppPhase.connecting,
+      serverUrl: 'https://apibilling.sissi.id:443',
+      setupError: 'Server apibilling.sissi.id tidak terjangkau.',
     ),
     'pairing': DeviceViewState(
       phase: AppPhase.pairing,
@@ -186,7 +167,6 @@ Future<GlobalKey> _pumpApp(
         localStoreProvider.overrideWithValue(LocalStore(prefs)),
         deviceControllerProvider.overrideWith(() => _FakeDevice(view)),
         tickerProvider.overrideWith((ref) => Stream.value(_receivedAt)),
-        discoveryServiceProvider.overrideWithValue(_FakeDiscovery()),
       ],
       child: RepaintBoundary(key: boundary, child: const SissiTvApp()),
     ),
@@ -279,23 +259,23 @@ void main() {
     await _unmount(tester);
   });
 
-  testWidgets('first launch asks for overlay permission before setup', (
+  testWidgets('first launch asks for overlay permission before connecting', (
     tester,
   ) async {
     final boundary = await _pumpApp(
       tester,
-      _scenarios()['setup']!,
+      _scenarios()['connecting']!,
       overlayPrompted: false,
     );
     expect(find.text('Izinkan tampil di atas game'), findsOneWidget);
-    expect(find.text('Hubungkan ke Server'), findsNothing);
+    expect(find.text('Menghubungkan ke server…'), findsNothing);
     expect(tester.takeException(), isNull);
     await _shot(tester, boundary, 'permission');
     await _press(tester, LogicalKeyboardKey.arrowDown);
     await _press(tester, LogicalKeyboardKey.select); // "Lewati untuk sekarang"
     await _settle(tester);
     expect(find.text('Izinkan tampil di atas game'), findsNothing);
-    expect(find.text('Hubungkan ke Server'), findsOneWidget);
+    expect(find.text('Menghubungkan ke server…'), findsOneWidget);
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getBool('overlay_prompted'), isTrue);
     await _unmount(tester);
@@ -306,12 +286,12 @@ void main() {
   ) async {
     await _pumpApp(
       tester,
-      _scenarios()['setup']!,
+      _scenarios()['connecting']!,
       overlayPrompted: false,
       overlayGranted: true,
     );
     expect(find.text('Izinkan tampil di atas game'), findsNothing);
-    expect(find.text('Hubungkan ke Server'), findsOneWidget);
+    expect(find.text('Menghubungkan ke server…'), findsOneWidget);
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getBool('overlay_prompted'), isTrue);
     await _unmount(tester);

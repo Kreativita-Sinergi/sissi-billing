@@ -9,7 +9,6 @@ import 'package:sissi_billing_tv/features/pairing/views/widgets/pair_code_displa
 import 'package:sissi_billing_tv/shared/motion/motion.dart';
 import 'package:sissi_billing_tv/shared/widgets/animated_backdrop.dart';
 import 'package:sissi_billing_tv/shared/widgets/brand_logo.dart';
-import 'package:sissi_billing_tv/shared/widgets/tv_button.dart';
 
 /// Kode pasang besar sampai kasir memasangkan TV ini ke sebuah stasiun.
 /// Pindah otomatis saat `state.paired == true` tiba.
@@ -100,16 +99,6 @@ class PairingScreen extends ConsumerWidget {
                       value: view.serverUrl == null
                           ? '-'
                           : displayServer(view.serverUrl!),
-                    ),
-                    const Spacer(),
-                    TvButton(
-                      label: 'Ganti Server',
-                      icon: Icons.settings_ethernet_rounded,
-                      compact: true,
-                      autofocus: true,
-                      onPressed: () => ref
-                          .read(deviceControllerProvider.notifier)
-                          .openSetup(),
                     ),
                   ],
                 ),

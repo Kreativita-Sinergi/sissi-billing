@@ -49,7 +49,7 @@ class DeviceController extends _$DeviceController {
     _stopLink();
     final server = _store.serverUrl;
     if (server == null) {
-      state = state.copyWith(phase: AppPhase.setup, serverUrl: null);
+      state = state.copyWith(phase: AppPhase.connecting, serverUrl: null);
       return;
     }
     state = state.copyWith(
@@ -68,10 +68,10 @@ class DeviceController extends _$DeviceController {
       if (gen != _generation) return;
       state = state.copyWith(link: LinkStatus.offline);
       if (state.device == null) {
-        // Belum pernah dapat state: tampilkan Setup, sambil terus mencoba
-        // (server mungkin menyala lebih lambat dari TV setelah listrik padam).
+        // Belum pernah dapat state: tampilkan layar "menghubungkan", sambil
+        // terus mencoba (internet / server mungkin menyala lebih lambat dari TV).
         state = state.copyWith(
-          phase: AppPhase.setup,
+          phase: AppPhase.connecting,
           setupError: e.isNetwork
               ? 'Server ${displayServer(server)} tidak terjangkau.'
               : e.message,
@@ -83,29 +83,6 @@ class DeviceController extends _$DeviceController {
     if (gen != _generation) return;
     unawaited(_connect(gen));
     _pollTimer = Timer.periodic(AppConfig.pollInterval, (_) => _poll(gen));
-  }
-
-  /// Simpan server baru lalu mulai ulang. Token server lama tidak berlaku.
-  Future<void> connectTo(String serverUrl) async {
-    if (_store.serverUrl != serverUrl) {
-      await _store.setToken(null);
-      state = state.copyWith(device: null, receivedAt: null, pairCode: null);
-    }
-    await _store.setServerUrl(serverUrl);
-    state = state.copyWith(setupError: null);
-    await boot();
-  }
-
-  /// Buka layar Setup secara manual (mis. "Ganti server").
-  void openSetup() {
-    _generation++;
-    _stopLink();
-    state = state.copyWith(phase: AppPhase.setup, setupError: null);
-  }
-
-  /// Kembali dari Setup tanpa mengganti server.
-  Future<void> cancelSetup() async {
-    if (_store.serverUrl != null) await boot();
   }
 
   /// Tarik state sekarang (mis. saat aplikasi kembali ke depan).
