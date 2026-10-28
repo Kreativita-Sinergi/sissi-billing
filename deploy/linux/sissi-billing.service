@@ -1,0 +1,20 @@
+[Unit]
+Description=Sissi Billing API
+Wants=network-online.target
+After=network-online.target postgresql.service
+
+[Service]
+Type=simple
+User=ubuntu
+Group=ubuntu
+WorkingDirectory=/home/ubuntu/sissi-billing-service
+EnvironmentFile=/home/ubuntu/sissi-billing-service/.env
+ExecStart=/home/ubuntu/sissi-billing-service/sissi-billing
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=full
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

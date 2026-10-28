@@ -9,6 +9,7 @@ import (
 	"syscall"
 	"time"
 
+	"sissi-billing/helper"
 	"sissi-billing/routes"
 
 	"github.com/gin-gonic/gin"
@@ -19,6 +20,9 @@ var AppVersion = "1.0.0"
 
 func main() {
 	_ = godotenv.Load(".env")
+	// Semua batas "hari ini" (laporan, dashboard, jadwal) memakai zona bisnis,
+	// bukan zona komputer server (server cloud sering di UTC/+08).
+	time.Local = helper.Location
 
 	mode := os.Getenv("GIN_MODE")
 	if mode == "" {
