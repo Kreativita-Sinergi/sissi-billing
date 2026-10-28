@@ -16,7 +16,8 @@ GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -X main
 WEB_SRC="${WEB_SRC:-$ROOT/../sissi-billing-web}"
 if [ -f "$WEB_SRC/package.json" ]; then
   (cd "$WEB_SRC" && npm ci --no-audit --no-fund --silent && npm run build --silent >/dev/null)
-  tar -C "$WEB_SRC/dist" -czf bin/web.tgz .
+  # Tanpa atribut macOS (xattr) yang membuat tar di server berisik.
+  COPYFILE_DISABLE=1 tar --no-xattrs -C "$WEB_SRC/dist" -czf bin/web.tgz .
 else
   echo "• $WEB_SRC tidak ada — kasir web tidak ikut dikirim"
 fi
