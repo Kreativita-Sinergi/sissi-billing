@@ -11,6 +11,7 @@ import (
 )
 
 type AuthController interface {
+	Register(ctx *gin.Context)
 	Login(ctx *gin.Context)
 	Me(ctx *gin.Context)
 	ChangePassword(ctx *gin.Context)
@@ -23,6 +24,20 @@ type AuthController interface {
 type authController struct{ service service.AuthService }
 
 func NewAuthController(s service.AuthService) AuthController { return &authController{service: s} }
+
+func (c *authController) Register(ctx *gin.Context) {
+	var input request.RegisterRequest
+	if err := ctx.ShouldBindJSON(&input); err != nil {
+		helper.RespondBindError(ctx, err)
+		return
+	}
+	res, err := c.service.Register(ctx.Request.Context(), input, ctx.ClientIP())
+	if err != nil {
+		helper.RespondError(ctx, err, "body")
+		return
+	}
+	ctx.JSON(http.StatusCreated, helper.BuildResponse(true, "Selamat datang di Sissi Billing, "+res.User.Name, res))
+}
 
 func (c *authController) Login(ctx *gin.Context) {
 	var input request.LoginRequest

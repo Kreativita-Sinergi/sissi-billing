@@ -16,12 +16,29 @@ type UserResponse struct {
 	CreatedAt   time.Time  `json:"created_at"`
 }
 
+// TenantResponse: rental pemilik akun yang sedang login.
+type TenantResponse struct {
+	Id          uuid.UUID  `json:"id"`
+	Name        string     `json:"name"`
+	Status      string     `json:"status"`
+	TrialEndsAt *time.Time `json:"trial_ends_at"`
+	// DaysLeft: sisa hari uji coba; null bila bukan masa uji coba.
+	DaysLeft *int `json:"days_left"`
+}
+
 type LoginResponse struct {
 	Token string       `json:"token"`
 	User  UserResponse `json:"user"`
 	// True bila password yang dipakai adalah password bawaan/lemah; aplikasi
 	// meminta pengguna menggantinya.
-	MustChangePassword bool `json:"must_change_password"`
+	MustChangePassword bool           `json:"must_change_password"`
+	Tenant             TenantResponse `json:"tenant"`
+}
+
+// MeResponse: data pengguna (sama seperti UserResponse) ditambah rentalnya.
+type MeResponse struct {
+	UserResponse
+	Tenant TenantResponse `json:"tenant"`
 }
 
 type SettingResponse struct {

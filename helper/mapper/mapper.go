@@ -2,6 +2,8 @@
 package mapper
 
 import (
+	"time"
+
 	"sissi-billing/data/response"
 	"sissi-billing/entity"
 )
@@ -11,6 +13,10 @@ func User(u entity.User) response.UserResponse {
 		Id: u.Id, Name: u.Name, Username: u.Username, Role: u.Role,
 		IsActive: u.IsActive, LastLoginAt: u.LastLoginAt, CreatedAt: u.CreatedAt,
 	}
+}
+
+func Tenant(t entity.Tenant, now time.Time) response.TenantResponse {
+	return response.TenantResponse{Id: t.Id, Name: t.Name, Status: t.Status, TrialEndsAt: t.TrialEndsAt, DaysLeft: t.DaysLeft(now)}
 }
 
 func Setting(s entity.Setting) response.SettingResponse {

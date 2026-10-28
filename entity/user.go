@@ -13,6 +13,7 @@ const (
 
 type User struct {
 	Id           uuid.UUID
+	TenantId     uuid.UUID
 	Name         string
 	Username     string
 	PasswordHash string

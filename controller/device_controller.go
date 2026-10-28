@@ -114,7 +114,8 @@ func (c *deviceController) AdminSocket(ctx *gin.Context) {
 		helper.RespondError(ctx, err, "")
 		return
 	}
-	c.hub.ServeAdmin(ctx.Writer, ctx.Request, map[string]any{"stations": views})
+	tenantID, _ := helper.TenantID(ctx.Request.Context())
+	c.hub.ServeAdmin(ctx.Writer, ctx.Request, tenantID, map[string]any{"stations": views})
 }
 
 func (c *deviceController) Register(ctx *gin.Context) {

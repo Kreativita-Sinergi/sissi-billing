@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"sissi-billing/config"
+	"sissi-billing/entity"
 	"sissi-billing/helper"
 	"sissi-billing/seeder"
 
@@ -38,9 +39,12 @@ func main() {
 	db := config.SetupDatabase()
 	defer db.Close()
 	seeder.Run(ctx, db)
+	// Data demo masuk ke tenant bawaan.
+	tenant := entity.DefaultTenantID
 
 	var stations []station
-	rows, err := db.Query(ctx, `SELECT s.id, s.name, r.price_per_hour FROM stations s JOIN rate_plans r ON r.id = s.rate_plan_id WHERE s.deleted_at IS NULL`)
+	rows, err := db.Query(ctx, `SELECT s.id, s.name, r.price_per_hour FROM stations s JOIN rate_plans r ON r.id = s.rate_plan_id
+		WHERE s.tenant_id=$1 AND s.deleted_at IS NULL`, tenant)
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -52,7 +56,7 @@ func main() {
 	rows.Close()
 
 	var products []product
-	rows, err = db.Query(ctx, `SELECT id, name, price FROM products WHERE deleted_at IS NULL`)
+	rows, err = db.Query(ctx, `SELECT id, name, price FROM products WHERE tenant_id=$1 AND deleted_at IS NULL`, tenant)
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -65,7 +69,7 @@ func main() {
 
 	var cashierID uuid.UUID
 	var cashierName string
-	_ = db.QueryRow(ctx, `SELECT id, name FROM users WHERE role='kasir' LIMIT 1`).Scan(&cashierID, &cashierName)
+	_ = db.QueryRow(ctx, `SELECT id, name FROM users WHERE tenant_id=$1 AND role='kasir' LIMIT 1`, tenant).Scan(&cashierID, &cashierName)
 
 	methods := []string{"cash", "cash", "cash", "qris", "qris", "transfer"}
 	names := []string{"", "", "Budi", "Andi", "Rizky", "Dimas", "Fajar", "Bayu", "Reza", "Tono"}
@@ -106,10 +110,10 @@ func main() {
 			suffix := uuid.NewString()[:4]
 			number := fmt.Sprintf("SS-%s-D%03d%s", startedAt.Format("20060102"), i+1, suffix)
 			var sid uuid.UUID
-			if err := tx.QueryRow(ctx, `INSERT INTO sessions (number, station_id, billing_mode, status, customer_name, price_per_hour,
+			if err := tx.QueryRow(ctx, `INSERT INTO sessions (tenant_id, number, station_id, billing_mode, status, customer_name, price_per_hour,
 				booked_minutes, booked_amount, rental_amount, started_at, ended_at, package_name, created_by, created_at)
-				VALUES ($1,$2,$3,'paid',$4,$5,$6,$7,$7,$8,$9,$10,$11,$8) RETURNING id`,
-				number, st.id, mode, names[rand.IntN(len(names))], st.price, minutes, rental, startedAt, endedAt, pkgName, cashierID).Scan(&sid); err != nil {
+				VALUES ($12,$1,$2,$3,'paid',$4,$5,$6,$7,$7,$8,$9,$10,$11,$8) RETURNING id`,
+				number, st.id, mode, names[rand.IntN(len(names))], st.price, minutes, rental, startedAt, endedAt, pkgName, cashierID, tenant).Scan(&sid); err != nil {
 				log.Fatal(err)
 			}
 			var fnb int64
@@ -132,20 +136,20 @@ func main() {
 			}
 			trxNumber := fmt.Sprintf("TRX-%s-D%03d%s", startedAt.Format("20060102"), i+1, suffix)
 			var tid uuid.UUID
-			if err := tx.QueryRow(ctx, `INSERT INTO transactions (number, session_id, station_name, rental_amount, fnb_amount, total, paid,
+			if err := tx.QueryRow(ctx, `INSERT INTO transactions (tenant_id, number, session_id, station_name, rental_amount, fnb_amount, total, paid,
 				change_amount, payment_method, play_seconds, cashier_id, cashier_name, created_at)
-				VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING id`,
-				trxNumber, sid, st.name, rental, fnb, total, paid, paid-total, method, played, cashierID, cashierName, endedAt).Scan(&tid); err != nil {
+				VALUES ($14,$1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING id`,
+				trxNumber, sid, st.name, rental, fnb, total, paid, paid-total, method, played, cashierID, cashierName, endedAt, tenant).Scan(&tid); err != nil {
 				log.Fatal(err)
 			}
-			_, _ = tx.Exec(ctx, `INSERT INTO transaction_items (transaction_id, kind, name, qty, price, subtotal) VALUES ($1,'rental',$2,1,$3,$3)`,
-				tid, "Sewa "+st.name, rental)
+			_, _ = tx.Exec(ctx, `INSERT INTO transaction_items (tenant_id, transaction_id, kind, name, qty, price, subtotal)
+				VALUES ($4,$1,'rental',$2,1,$3,$3)`, tid, "Sewa "+st.name, rental, tenant)
 			for _, l := range lines {
-				_, _ = tx.Exec(ctx, `INSERT INTO transaction_items (transaction_id, kind, product_id, name, qty, price, subtotal)
-					VALUES ($1,'product',$2,$3,$4,$5,$6)`, tid, l.p.id, l.p.name, l.qty, l.p.price, l.p.price*int64(l.qty))
+				_, _ = tx.Exec(ctx, `INSERT INTO transaction_items (tenant_id, transaction_id, kind, product_id, name, qty, price, subtotal)
+					VALUES ($7,$1,'product',$2,$3,$4,$5,$6)`, tid, l.p.id, l.p.name, l.qty, l.p.price, l.p.price*int64(l.qty), tenant)
 			}
-			_, _ = tx.Exec(ctx, `INSERT INTO session_events (session_id, station_id, type, message, user_name, created_at)
-				VALUES ($1,$2,'start','Sesi dimulai',$3,$4), ($1,$2,'paid','Lunas',$3,$5)`, sid, st.id, cashierName, startedAt, endedAt)
+			_, _ = tx.Exec(ctx, `INSERT INTO session_events (tenant_id, session_id, station_id, type, message, user_name, created_at)
+				VALUES ($6,$1,$2,'start','Sesi dimulai',$3,$4), ($6,$1,$2,'paid','Lunas',$3,$5)`, sid, st.id, cashierName, startedAt, endedAt, tenant)
 			if err := tx.Commit(ctx); err != nil {
 				log.Fatal(err)
 			}

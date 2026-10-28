@@ -74,6 +74,15 @@ func (s *catalogService) SaveSetting(ctx context.Context, in request.SettingRequ
 	return mapper.Setting(st), nil
 }
 
+// notFoundAs mengubah "tidak ada baris" (termasuk data milik rental lain)
+// menjadi 404 dengan pesan yang diberikan.
+func notFoundAs(err error, message string) error {
+	if repository.IsNoRows(err) {
+		return helper.NewNotFound(message)
+	}
+	return err
+}
+
 // MaxQrisBytes membatasi ukuran gambar QRIS setelah di-decode. Kasir web
 // sudah memperkecilnya sebelum upload; ini hanya pagar pengaman.
 const MaxQrisBytes = 1 << 20
@@ -160,7 +169,7 @@ func (s *catalogService) DeleteRatePlan(ctx context.Context, id uuid.UUID) error
 	if counts[id] > 0 {
 		return helper.NewConflict("Tarif masih dipakai stasiun. Pindahkan stasiunnya ke tarif lain dulu.")
 	}
-	return s.pricing.DeleteRatePlan(ctx, id)
+	return notFoundAs(s.pricing.DeleteRatePlan(ctx, id), "Tarif tidak ditemukan")
 }
 
 func packageFrom(in request.PackageRequest) entity.Package {
@@ -197,7 +206,7 @@ func (s *catalogService) UpdatePackage(ctx context.Context, id uuid.UUID, in req
 }
 
 func (s *catalogService) DeletePackage(ctx context.Context, id uuid.UUID) error {
-	err := s.pricing.DeletePackage(ctx, id)
+	err := notFoundAs(s.pricing.DeletePackage(ctx, id), "Paket tidak ditemukan")
 	if err == nil {
 		s.realtime.RefreshAllDevices(ctx)
 	}
@@ -247,7 +256,7 @@ func (s *catalogService) UpdateProduct(ctx context.Context, id uuid.UUID, in req
 }
 
 func (s *catalogService) DeleteProduct(ctx context.Context, id uuid.UUID) error {
-	return s.products.Delete(ctx, id)
+	return notFoundAs(s.products.Delete(ctx, id), "Produk tidak ditemukan")
 }
 
 func ruleFrom(in request.RateRuleRequest) (entity.RateRule, error) {
@@ -298,7 +307,7 @@ func (s *catalogService) UpdateRateRule(ctx context.Context, id uuid.UUID, in re
 }
 
 func (s *catalogService) DeleteRateRule(ctx context.Context, id uuid.UUID) error {
-	if err := s.pricing.DeleteRule(ctx, id); err != nil {
+	if err := notFoundAs(s.pricing.DeleteRule(ctx, id), "Aturan tarif tidak ditemukan"); err != nil {
 		return err
 	}
 	s.realtime.BroadcastAllStations(ctx)

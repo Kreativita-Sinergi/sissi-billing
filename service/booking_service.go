@@ -124,7 +124,7 @@ func (s *bookingService) validate(ctx context.Context, in request.BookingRequest
 }
 
 func (s *bookingService) notify(ctx context.Context, b response.BookingResponse) {
-	s.realtime.Admins(EventBookingUpdated, b)
+	s.realtime.Admins(ctx, EventBookingUpdated, b)
 	s.realtime.StationChanged(ctx, b.StationId)
 }
 
@@ -230,13 +230,26 @@ func (s *bookingService) CheckIn(ctx context.Context, actor helper.Actor, id uui
 		_ = s.bookings.SetStatus(ctx, id, entity.BookingCheckedIn, &view.Session.Id)
 	}
 	if out, err := s.bookings.FindById(ctx, id); err == nil {
-		s.realtime.Admins(EventBookingUpdated, mapper.Booking(out))
+		s.realtime.Admins(ctx, EventBookingUpdated, mapper.Booking(out))
 	}
 	s.realtime.StationChanged(ctx, b.StationId)
 	return view, nil
 }
 
+// ExpireNoShows dijalankan scheduler untuk SEMUA tenant, masing-masing
+// dengan masa tunggu booking-nya sendiri. Tenant di ctx diabaikan.
 func (s *bookingService) ExpireNoShows(ctx context.Context) {
+	tenants, err := s.bookings.TenantsWithOverdueBookings(ctx, time.Now())
+	if err != nil {
+		log.Printf("⚠️ booking: %v", err)
+		return
+	}
+	for _, tid := range tenants {
+		s.expireTenantNoShows(helper.WithTenant(ctx, tid))
+	}
+}
+
+func (s *bookingService) expireTenantNoShows(ctx context.Context) {
 	setting, err := s.settings.Get(ctx)
 	if err != nil {
 		return

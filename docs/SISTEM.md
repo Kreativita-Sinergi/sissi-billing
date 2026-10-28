@@ -22,6 +22,21 @@ Freezed).
 | [`sissi-billing-app`](sissi-billing-app) | Aplikasi monitor & kasir untuk Windows (juga jalan di web untuk pratinjau). |
 | [`sissi-billing-tv`](sissi-billing-tv) | Aplikasi Android TV: layar tunggu, hitung mundur, pesan makanan, panggil kasir, kunci layar saat waktu habis. |
 
+## Multi-tenant (SaaS)
+
+Satu server bisa melayani banyak rental. Rental baru mendaftar sendiri (`POST /auth/register`,
+uji coba 14 hari) dan langsung mendapat tarif & paket awal. Setiap tabel milik rental punya
+`tenant_id`; middleware mengisi tenant ke context dari akun login (atau dari TV), dan setiap
+query repository menyaring/mengisi `tenant_id` dari context — tanpa tenant, query ditolak.
+Foreign key komposit `(tenant_id, id)` membuat database sendiri menolak relasi lintas rental.
+WebSocket monitor dikelompokkan per rental; scheduler memproses semua rental dengan
+pengaturannya masing-masing. TV belum milik rental mana pun sampai kodenya diklaim kasir.
+Instalasi lama (satu rental) otomatis menjadi rental bawaan saat migrasi `000006_tenants.sql`.
+
+Variabel lingkungan: `TRIAL_DAYS` (default 14), `TRIAL_ENFORCE` (default mati — trial habis
+belum diblokir), `REGISTER_LIMIT_PER_HOUR` (default 5 per IP). Status rental (`trial` /
+`active` / `suspended`) diubah langsung di tabel `tenants`.
+
 ## Fitur utama
 
 - **Monitor real-time** semua stasiun: cincin hitung mundur, status (main/jeda/habis/kosong/perawatan), TV online/offline, tagihan berjalan.

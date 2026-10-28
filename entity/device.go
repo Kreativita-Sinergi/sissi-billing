@@ -7,7 +7,9 @@ import (
 )
 
 type Device struct {
-	Id         uuid.UUID
+	Id uuid.UUID
+	// TenantId nil = TV belum dipasangkan ke rental mana pun.
+	TenantId   *uuid.UUID
 	Name       string
 	TokenHash  string
 	PairCode   *string

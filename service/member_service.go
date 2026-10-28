@@ -162,10 +162,10 @@ func (s *memberService) Topup(ctx context.Context, actor helper.Actor, id uuid.U
 		return response.MemberDetailResponse{}, err
 	}
 	// Isi ulang tunai mengubah kas seharusnya di shift.
-	s.realtime.Admins(EventShiftUpdated, nil)
+	s.realtime.Admins(ctx, EventShiftUpdated, nil)
 	out, err := s.Detail(ctx, id)
 	if err == nil {
-		s.realtime.Admins(EventMemberUpdated, out.MemberResponse)
+		s.realtime.Admins(ctx, EventMemberUpdated, out.MemberResponse)
 	}
 	return out, err
 }

@@ -7,6 +7,7 @@ import (
 
 	"sissi-billing/data/response"
 	"sissi-billing/entity"
+	"sissi-billing/helper"
 	"sissi-billing/helper/mapper"
 	"sissi-billing/realtime"
 	"sissi-billing/repository"
@@ -36,15 +37,28 @@ const (
 	DeviceEventOpenInput = "open_input"
 )
 
-// RealtimeService mendorong perubahan ke monitor kasir dan ke TV.
+// Pengaturan netral untuk TV yang belum dipasangkan ke rental mana pun.
+const (
+	neutralBusinessName = "Sissi Billing"
+	neutralIdleMessage  = "Masukkan kode pairing di aplikasi kasir"
+	neutralWarnMinutes  = 5
+)
+
+// RealtimeService mendorong perubahan ke monitor kasir dan ke TV. Semua
+// siaran ke monitor kasir hanya sampai ke tenant di ctx.
 type RealtimeService interface {
 	StationChanged(ctx context.Context, stationID uuid.UUID)
 	BroadcastAllStations(ctx context.Context)
 	RefreshAllDevices(ctx context.Context)
 	PushDeviceState(ctx context.Context, device entity.Device)
 	DeviceState(ctx context.Context, device entity.Device) (response.DeviceStateResponse, error)
-	Admins(typ string, data any)
+	// Admins menyiarkan ke monitor kasir milik tenant di ctx.
+	Admins(ctx context.Context, typ string, data any)
+	// Device mengirim langsung ke satu TV; pemanggil harus sudah memastikan
+	// TV itu milik tenant yang benar.
 	Device(deviceID uuid.UUID, typ string, data any) bool
+	// TenantDevice mengirim ke TV hanya bila TV itu milik tenant di ctx.
+	TenantDevice(ctx context.Context, deviceID uuid.UUID, typ string, data any) bool
 }
 
 type realtimeService struct {
@@ -61,9 +75,20 @@ func NewRealtimeService(hub *realtime.Hub, stations StationService, devices repo
 	return &realtimeService{hub: hub, stations: stations, devices: devices, settings: settings, pricing: pricing, products: products}
 }
 
-func (s *realtimeService) Admins(typ string, data any) { s.hub.BroadcastAdmins(typ, data) }
+func (s *realtimeService) Admins(ctx context.Context, typ string, data any) {
+	if tid, ok := helper.TenantID(ctx); ok {
+		s.hub.BroadcastAdmins(tid, typ, data)
+	}
+}
 
 func (s *realtimeService) Device(deviceID uuid.UUID, typ string, data any) bool {
+	return s.hub.SendDevice(deviceID, typ, data)
+}
+
+func (s *realtimeService) TenantDevice(ctx context.Context, deviceID uuid.UUID, typ string, data any) bool {
+	if _, err := s.devices.FindById(ctx, deviceID); err != nil {
+		return false
+	}
 	return s.hub.SendDevice(deviceID, typ, data)
 }
 
@@ -76,7 +101,7 @@ func (s *realtimeService) StationChanged(ctx context.Context, stationID uuid.UUI
 		log.Printf("⚠️ realtime: gagal memuat stasiun %s: %v", stationID, err)
 		return
 	}
-	s.hub.BroadcastAdmins(EventStationUpdated, view)
+	s.Admins(ctx, EventStationUpdated, view)
 	if device, err := s.devices.FindByStation(ctx, stationID); err == nil {
 		s.PushDeviceState(ctx, device)
 	}
@@ -88,7 +113,7 @@ func (s *realtimeService) BroadcastAllStations(ctx context.Context) {
 	if err != nil {
 		return
 	}
-	s.hub.BroadcastAdmins(EventStationsSnapshot, views)
+	s.Admins(ctx, EventStationsSnapshot, views)
 	s.RefreshAllDevices(ctx)
 }
 
@@ -113,17 +138,24 @@ func (s *realtimeService) PushDeviceState(ctx context.Context, device entity.Dev
 	s.hub.SendDevice(device.Id, DeviceEventState, state)
 }
 
+// DeviceState selalu memakai tenant milik TV itu sendiri (bukan tenant
+// pemanggil). TV yang belum dipasangkan mendapat pengaturan netral.
 func (s *realtimeService) DeviceState(ctx context.Context, device entity.Device) (response.DeviceStateResponse, error) {
+	state := response.DeviceStateResponse{
+		DeviceId: device.Id, DeviceName: device.Name, Paired: device.TenantId != nil && device.StationId != nil, PairCode: device.PairCode,
+		BusinessName: neutralBusinessName, IdleMessage: neutralIdleMessage, WarnBeforeMinutes: neutralWarnMinutes,
+		HdmiInputId: device.HdmiInputId,
+		Packages:    []response.PackageResponse{}, Products: []response.ProductResponse{}, ServerTime: time.Now(),
+	}
+	if device.TenantId == nil {
+		return state, nil
+	}
+	ctx = helper.WithTenant(ctx, *device.TenantId)
 	setting, err := s.settings.Get(ctx)
 	if err != nil {
 		return response.DeviceStateResponse{}, err
 	}
-	state := response.DeviceStateResponse{
-		DeviceId: device.Id, DeviceName: device.Name, Paired: device.StationId != nil, PairCode: device.PairCode,
-		BusinessName: setting.BusinessName, IdleMessage: setting.IdleMessage, WarnBeforeMinutes: setting.WarnBeforeMinutes,
-		HdmiInputId: device.HdmiInputId,
-		Packages:    []response.PackageResponse{}, Products: []response.ProductResponse{}, ServerTime: time.Now(),
-	}
+	state.BusinessName, state.IdleMessage, state.WarnBeforeMinutes = setting.BusinessName, setting.IdleMessage, setting.WarnBeforeMinutes
 	if device.StationId == nil {
 		return state, nil
 	}

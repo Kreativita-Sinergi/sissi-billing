@@ -174,7 +174,7 @@ func (s *transactionService) Sale(ctx context.Context, actor helper.Actor, in re
 	}
 	out := mapper.Transaction(trx, items)
 	out.MemberName, out.MemberBalance = payer.memberName(), payer.balanceAfter()
-	s.realtime.Admins(EventTransactionCreated, out)
+	s.realtime.Admins(ctx, EventTransactionCreated, out)
 	return out, nil
 }
 

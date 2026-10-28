@@ -53,7 +53,8 @@ type SessionService interface {
 	ApproveCall(ctx context.Context, actor helper.Actor, callID uuid.UUID) (response.DeviceCallResponse, error)
 
 	// ProcessTimers dijalankan scheduler: mengirim peringatan dan
-	// menghentikan sesi paket yang waktunya habis.
+	// menghentikan sesi paket yang waktunya habis, untuk SEMUA tenant
+	// (masing-masing dengan pengaturannya sendiri). Tenant di ctx diabaikan.
 	ProcessTimers(ctx context.Context)
 }
 
@@ -678,11 +679,22 @@ func (s *sessionService) Checkout(ctx context.Context, actor helper.Actor, id uu
 	out := mapper.Transaction(trx, items)
 	out.MemberName, out.MemberBalance = payer.memberName(), payer.balanceAfter()
 	s.realtime.StationChanged(ctx, stationID)
-	s.realtime.Admins(EventTransactionCreated, out)
+	s.realtime.Admins(ctx, EventTransactionCreated, out)
 	return out, nil
 }
 
 func (s *sessionService) ProcessTimers(ctx context.Context) {
+	tenants, err := s.sessions.TenantsWithRunningPackages(ctx)
+	if err != nil {
+		log.Printf("⚠️ scheduler: %v", err)
+		return
+	}
+	for _, tid := range tenants {
+		s.processTenantTimers(helper.WithTenant(ctx, tid))
+	}
+}
+
+func (s *sessionService) processTenantTimers(ctx context.Context) {
 	active, err := s.sessions.FindActive(ctx)
 	if err != nil {
 		log.Printf("⚠️ scheduler: %v", err)
@@ -739,7 +751,7 @@ func (s *sessionService) timeUp(ctx context.Context, id uuid.UUID) {
 	}
 	station, _ := s.stations.FindById(ctx, sess.StationId)
 	payload := map[string]any{"station_id": sess.StationId, "station_name": station.Name, "session_id": sess.Id}
-	s.realtime.Admins(EventSessionTimeUp, payload)
+	s.realtime.Admins(ctx, EventSessionTimeUp, payload)
 	if device, err := s.devices.FindByStation(ctx, sess.StationId); err == nil {
 		s.realtime.Device(device.Id, DeviceEventTimeUp, payload)
 	}
@@ -759,7 +771,7 @@ func (s *sessionService) warn(ctx context.Context, sess entity.Session, remainin
 		"station_id": sess.StationId, "station_name": station.Name, "session_id": sess.Id,
 		"minutes_left": minutes, "remaining_seconds": remaining,
 	}
-	s.realtime.Admins(EventSessionWarning, payload)
+	s.realtime.Admins(ctx, EventSessionWarning, payload)
 	if device, err := s.devices.FindByStation(ctx, sess.StationId); err == nil {
 		s.realtime.Device(device.Id, DeviceEventWarning, payload)
 	}
@@ -805,7 +817,7 @@ func (s *sessionService) ApproveCall(ctx context.Context, actor helper.Actor, ca
 		return response.DeviceCallResponse{}, err
 	}
 	out := mapper.DeviceCall(closed)
-	s.realtime.Admins(EventCallUpdated, out)
-	s.realtime.Device(call.DeviceId, DeviceEventMessage, map[string]any{"text": reply, "from": actor.Name})
+	s.realtime.Admins(ctx, EventCallUpdated, out)
+	s.realtime.TenantDevice(ctx, call.DeviceId, DeviceEventMessage, map[string]any{"text": reply, "from": actor.Name})
 	return out, nil
 }

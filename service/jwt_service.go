@@ -36,11 +36,12 @@ func NewJWTService() JWTService {
 
 func (s *jwtService) GenerateToken(user entity.User) (string, error) {
 	claims := jwt.MapClaims{
-		"user_id": user.Id.String(),
-		"name":    user.Name,
-		"role":    user.Role,
-		"exp":     time.Now().Add(s.ttl).Unix(),
-		"iat":     time.Now().Unix(),
+		"user_id":   user.Id.String(),
+		"tenant_id": user.TenantId.String(),
+		"name":      user.Name,
+		"role":      user.Role,
+		"exp":       time.Now().Add(s.ttl).Unix(),
+		"iat":       time.Now().Unix(),
 	}
 	return jwt.NewWithClaims(jwt.SigningMethodHS256, claims).SignedString(s.secret)
 }

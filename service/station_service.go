@@ -89,8 +89,18 @@ func (s *stationService) Update(ctx context.Context, id uuid.UUID, in request.St
 }
 
 func (s *stationService) Delete(ctx context.Context, id uuid.UUID) error {
+	if _, err := s.stations.FindById(ctx, id); err != nil {
+		return helper.NewNotFound("Stasiun tidak ditemukan")
+	}
 	if _, err := s.sessions.FindActiveByStation(ctx, id); err == nil {
 		return helper.NewConflict("Stasiun sedang dipakai. Selesaikan sesinya dulu.")
+	}
+	// TV di stasiun ini kembali ke status belum dipasangkan (kode baru).
+	if d, err := s.devices.FindByStation(ctx, id); err == nil {
+		if _, err := s.devices.Unpair(ctx, d.Id, newPairCode(ctx, s.devices)); err != nil {
+			return err
+		}
+		s.hub.SendDevice(d.Id, DeviceEventUnpaired, nil)
 	}
 	return s.stations.Delete(ctx, id)
 }

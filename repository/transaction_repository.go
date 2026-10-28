@@ -23,6 +23,7 @@ type TransactionQuery struct {
 	Limit    int
 }
 
+// TransactionRepository: semua method disaring tenant di ctx.
 type TransactionRepository interface {
 	Create(context.Context, entity.Transaction, []entity.TransactionItem) (entity.Transaction, error)
 	FindById(context.Context, uuid.UUID) (entity.Transaction, error)
@@ -46,19 +47,23 @@ func scanTransaction(row pgx.Row) (t entity.Transaction, err error) {
 }
 
 func (c *transactionConnection) Create(ctx context.Context, t entity.Transaction, items []entity.TransactionItem) (entity.Transaction, error) {
+	tid, err := tenantID(ctx)
+	if err != nil {
+		return entity.Transaction{}, err
+	}
 	db := conn(ctx, c.db)
-	out, err := scanTransaction(db.QueryRow(ctx, `INSERT INTO transactions (number, session_id, station_name, customer_name,
+	out, err := scanTransaction(db.QueryRow(ctx, `INSERT INTO transactions (tenant_id, number, session_id, station_name, customer_name,
 		rental_amount, fnb_amount, discount, tax, total, paid, change_amount, payment_method, play_seconds, note, cashier_id, cashier_name, member_id, shift_id)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,
-			(SELECT id FROM shifts WHERE status='open' LIMIT 1)) RETURNING `+transactionColumns,
+		VALUES ($18,$1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,
+			(SELECT id FROM shifts WHERE tenant_id=$18 AND status='open' LIMIT 1)) RETURNING `+transactionColumns,
 		t.Number, t.SessionId, t.StationName, t.CustomerName, t.RentalAmount, t.FnbAmount, t.Discount, t.Tax, t.Total, t.Paid,
-		t.ChangeAmount, t.PaymentMethod, t.PlaySeconds, t.Note, t.CashierId, t.CashierName, t.MemberId))
+		t.ChangeAmount, t.PaymentMethod, t.PlaySeconds, t.Note, t.CashierId, t.CashierName, t.MemberId, tid))
 	if err != nil {
 		return out, err
 	}
 	for _, it := range items {
-		if _, err := db.Exec(ctx, `INSERT INTO transaction_items (transaction_id, kind, product_id, name, qty, price, subtotal)
-			VALUES ($1,$2,$3,$4,$5,$6,$7)`, out.Id, it.Kind, it.ProductId, it.Name, it.Qty, it.Price, it.Subtotal); err != nil {
+		if _, err := db.Exec(ctx, `INSERT INTO transaction_items (tenant_id, transaction_id, kind, product_id, name, qty, price, subtotal)
+			VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`, tid, out.Id, it.Kind, it.ProductId, it.Name, it.Qty, it.Price, it.Subtotal); err != nil {
 			return out, err
 		}
 	}
@@ -66,12 +71,21 @@ func (c *transactionConnection) Create(ctx context.Context, t entity.Transaction
 }
 
 func (c *transactionConnection) FindById(ctx context.Context, id uuid.UUID) (entity.Transaction, error) {
-	return scanTransaction(conn(ctx, c.db).QueryRow(ctx, `SELECT `+transactionColumns+` FROM transactions WHERE id=$1`, id))
+	tid, err := tenantID(ctx)
+	if err != nil {
+		return entity.Transaction{}, err
+	}
+	return scanTransaction(conn(ctx, c.db).QueryRow(ctx, `SELECT `+transactionColumns+` FROM transactions
+		WHERE id=$1 AND tenant_id=$2`, id, tid))
 }
 
 func (c *transactionConnection) FindItems(ctx context.Context, id uuid.UUID) ([]entity.TransactionItem, error) {
+	tid, err := tenantID(ctx)
+	if err != nil {
+		return nil, err
+	}
 	rows, err := conn(ctx, c.db).Query(ctx, `SELECT id, transaction_id, kind, product_id, name, qty, price, subtotal
-		FROM transaction_items WHERE transaction_id=$1 ORDER BY kind DESC, name`, id)
+		FROM transaction_items WHERE transaction_id=$1 AND tenant_id=$2 ORDER BY kind DESC, name`, id, tid)
 	if err != nil {
 		return nil, err
 	}
@@ -87,9 +101,9 @@ func (c *transactionConnection) FindItems(ctx context.Context, id uuid.UUID) ([]
 	return out, rows.Err()
 }
 
-func transactionWhere(q TransactionQuery) (string, []any) {
-	where := ` WHERE created_at >= $1 AND created_at < $2`
-	args := []any{q.From, q.To}
+func transactionWhere(tid uuid.UUID, q TransactionQuery) (string, []any) {
+	where := ` WHERE tenant_id = $1 AND created_at >= $2 AND created_at < $3`
+	args := []any{tid, q.From, q.To}
 	if q.Search != "" {
 		args = append(args, "%"+q.Search+"%")
 		n := itoa(len(args))
@@ -107,8 +121,12 @@ func transactionWhere(q TransactionQuery) (string, []any) {
 }
 
 func (c *transactionConnection) Find(ctx context.Context, q TransactionQuery) ([]entity.Transaction, int64, error) {
+	tid, err := tenantID(ctx)
+	if err != nil {
+		return nil, 0, err
+	}
 	db := conn(ctx, c.db)
-	where, args := transactionWhere(q)
+	where, args := transactionWhere(tid, q)
 	var total int64
 	if err := db.QueryRow(ctx, `SELECT COUNT(*) FROM transactions`+where, args...).Scan(&total); err != nil {
 		return nil, 0, err
@@ -132,14 +150,22 @@ func (c *transactionConnection) Find(ctx context.Context, q TransactionQuery) ([
 }
 
 func (c *transactionConnection) Summary(ctx context.Context, q TransactionQuery) (count, total, rental, fnb int64, err error) {
+	tid, err := tenantID(ctx)
+	if err != nil {
+		return
+	}
 	q.Status = "paid"
-	where, args := transactionWhere(q)
+	where, args := transactionWhere(tid, q)
 	err = conn(ctx, c.db).QueryRow(ctx, `SELECT COUNT(*), COALESCE(SUM(total),0), COALESCE(SUM(rental_amount),0), COALESCE(SUM(fnb_amount),0)
 		FROM transactions`+where, args...).Scan(&count, &total, &rental, &fnb)
 	return
 }
 
 func (c *transactionConnection) Void(ctx context.Context, id uuid.UUID) (entity.Transaction, error) {
+	tid, err := tenantID(ctx)
+	if err != nil {
+		return entity.Transaction{}, err
+	}
 	return scanTransaction(conn(ctx, c.db).QueryRow(ctx, `UPDATE transactions SET status='void', voided_at=NOW()
-		WHERE id=$1 AND status='paid' RETURNING `+transactionColumns, id))
+		WHERE id=$1 AND tenant_id=$2 AND status='paid' RETURNING `+transactionColumns, id, tid))
 }

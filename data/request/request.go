@@ -11,6 +11,16 @@ type LoginRequest struct {
 	Password string `json:"password" binding:"required"`
 }
 
+// RegisterRequest: pendaftaran rental baru. Validasi (dengan pesan yang
+// jelas) dilakukan di AuthService.Register.
+type RegisterRequest struct {
+	BusinessName string `json:"business_name"`
+	Name         string `json:"name"`
+	Email        string `json:"email"`
+	Phone        string `json:"phone"`
+	Password     string `json:"password"`
+}
+
 type UserRequest struct {
 	Name     string `json:"name" binding:"required"`
 	Username string `json:"username" binding:"required"`

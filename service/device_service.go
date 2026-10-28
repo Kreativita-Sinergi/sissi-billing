@@ -57,15 +57,19 @@ func NewDeviceService(devices repository.DeviceRepository, stations repository.S
 	return &deviceService{devices: devices, stations: stations, products: products, pricing: pricing, hub: hub, realtime: realtime}
 }
 
-func (s *deviceService) newPairCode(ctx context.Context) string {
+// newPairCode membuat kode pairing 6 angka yang belum dipakai TV mana pun
+// (kode berlaku global karena diketik kasir rental mana saja).
+func newPairCode(ctx context.Context, devices repository.DeviceRepository) string {
 	for i := 0; i < 20; i++ {
 		code := helper.RandomDigits(6)
-		if _, err := s.devices.FindByPairCode(ctx, code); repository.IsNoRows(err) {
+		if exists, err := devices.PairCodeExists(ctx, code); err == nil && !exists {
 			return code
 		}
 	}
 	return helper.RandomDigits(6)
 }
+
+func (s *deviceService) newPairCode(ctx context.Context) string { return newPairCode(ctx, s.devices) }
 
 func (s *deviceService) Register(ctx context.Context, in request.DeviceRegisterRequest, ip string) (response.DeviceRegisterResponse, error) {
 	token := helper.RandomToken(32)
@@ -77,7 +81,8 @@ func (s *deviceService) Register(ctx context.Context, in request.DeviceRegisterR
 	if err != nil {
 		return response.DeviceRegisterResponse{}, err
 	}
-	s.realtime.Admins(EventDeviceUpdated, s.view(ctx, d, nil))
+	// TV baru belum milik rental mana pun, jadi tidak disiarkan ke kasir:
+	// kasir mengklaimnya dengan mengetik kode pairing.
 	return response.DeviceRegisterResponse{DeviceId: d.Id, Token: token, PairCode: code}, nil
 }
 
@@ -100,8 +105,18 @@ func (s *deviceService) Touch(ctx context.Context, device entity.Device, ip, mod
 	_ = s.devices.Touch(ctx, device.Id, ip, model, appVersion)
 }
 
+// deviceContext: untuk permintaan dari TV, tenant selalu diambil dari TV
+// itu sendiri, bukan dari pemanggil. ok=false bila TV belum dipasangkan.
+func deviceContext(ctx context.Context, device entity.Device) (context.Context, bool) {
+	if device.TenantId == nil {
+		return ctx, false
+	}
+	return helper.WithTenant(ctx, *device.TenantId), true
+}
+
 func (s *deviceService) Call(ctx context.Context, device entity.Device, in request.DeviceCallRequest) (response.DeviceCallResponse, error) {
-	if device.StationId == nil {
+	ctx, paired := deviceContext(ctx, device)
+	if !paired || device.StationId == nil {
 		return response.DeviceCallResponse{}, helper.NewConflict("TV belum dipasangkan ke stasiun")
 	}
 	payload, summary, err := s.callPayload(ctx, in)
@@ -119,7 +134,7 @@ func (s *deviceService) Call(ctx context.Context, device entity.Device, in reque
 		return response.DeviceCallResponse{}, err
 	}
 	out := mapper.DeviceCall(call)
-	s.realtime.Admins(EventCallCreated, out)
+	s.realtime.Admins(ctx, EventCallCreated, out)
 	return out, nil
 }
 
@@ -188,8 +203,11 @@ func (s *deviceService) List(ctx context.Context) ([]response.DeviceResponse, er
 	return out, nil
 }
 
+// Pair mengklaim TV yang sedang menunggu pairing (dari kode di layarnya)
+// untuk rental pemanggil dan memasangnya ke salah satu stasiun rental itu.
 func (s *deviceService) Pair(ctx context.Context, in request.PairDeviceRequest) (response.DeviceResponse, error) {
-	d, err := s.devices.FindByPairCode(ctx, strings.TrimSpace(in.PairCode))
+	code := strings.TrimSpace(in.PairCode)
+	d, err := s.devices.FindPendingByPairCode(ctx, code)
 	if err != nil {
 		return response.DeviceResponse{}, helper.NewNotFound("Kode pairing tidak ditemukan. Cek kode di layar TV.")
 	}
@@ -197,25 +215,22 @@ func (s *deviceService) Pair(ctx context.Context, in request.PairDeviceRequest) 
 	if err != nil {
 		return response.DeviceResponse{}, helper.NewNotFound("Stasiun tidak ditemukan")
 	}
-	var previous *entity.Device
-	if old, err := s.devices.FindByStation(ctx, station.Id); err == nil && old.Id != d.Id {
-		previous = &old
-	}
 	name := strings.TrimSpace(in.Name)
 	if name == "" {
 		name = station.Name
 	}
-	if d, err = s.devices.Pair(ctx, d.Id, station.Id, name); err != nil {
-		return response.DeviceResponse{}, err
-	}
-	if previous != nil {
-		if old, err := s.devices.Unpair(ctx, previous.Id, s.newPairCode(ctx)); err == nil {
-			s.realtime.PushDeviceState(ctx, old)
+	// Stasiun hanya boleh dipegang satu TV: TV lama dikembalikan ke status
+	// belum dipasangkan (dengan kode baru) sebelum TV baru diklaim.
+	s.releaseStation(ctx, station.Id, d.Id)
+	if d, err = s.devices.Claim(ctx, d.Id, code, station.Id, name); err != nil {
+		if repository.IsNoRows(err) {
+			return response.DeviceResponse{}, helper.NewConflict("Kode pairing ini baru saja dipakai. Cek kode di layar TV.")
 		}
+		return response.DeviceResponse{}, err
 	}
 	s.realtime.StationChanged(ctx, station.Id)
 	out := s.view(ctx, d, nil)
-	s.realtime.Admins(EventDeviceUpdated, out)
+	s.realtime.Admins(ctx, EventDeviceUpdated, out)
 	return out, nil
 }
 
@@ -236,6 +251,9 @@ func (s *deviceService) Update(ctx context.Context, id uuid.UUID, in request.Upd
 	if in.HdmiInputId != nil && *in.HdmiInputId != "" && !hasInput(before.HdmiInputs, *in.HdmiInputId) {
 		return response.DeviceResponse{}, helper.NewBadRequest("Input HDMI itu tidak ada di TV ini")
 	}
+	if in.StationId != nil {
+		s.releaseStation(ctx, *in.StationId, id)
+	}
 	d, err := s.devices.Update(ctx, id, name, in.StationId)
 	if err != nil {
 		return response.DeviceResponse{}, err
@@ -253,8 +271,22 @@ func (s *deviceService) Update(ctx context.Context, id uuid.UUID, in request.Upd
 	}
 	s.realtime.PushDeviceState(ctx, d)
 	out := s.view(ctx, d, nil)
-	s.realtime.Admins(EventDeviceUpdated, out)
+	s.realtime.Admins(ctx, EventDeviceUpdated, out)
 	return out, nil
+}
+
+// releaseStation melepas TV lain (milik tenant yang sama) dari stasiun itu
+// dan mengembalikannya ke status belum dipasangkan.
+func (s *deviceService) releaseStation(ctx context.Context, stationID, keep uuid.UUID) {
+	old, err := s.devices.FindByStation(ctx, stationID)
+	if err != nil || old.Id == keep {
+		return
+	}
+	if old, err = s.devices.Unpair(ctx, old.Id, s.newPairCode(ctx)); err == nil {
+		s.realtime.Device(old.Id, DeviceEventUnpaired, nil)
+		s.realtime.PushDeviceState(ctx, old)
+		s.realtime.Admins(ctx, EventDeviceUpdated, s.view(ctx, old, nil))
+	}
 }
 
 func (s *deviceService) Unpair(ctx context.Context, id uuid.UUID) (response.DeviceResponse, error) {
@@ -272,7 +304,7 @@ func (s *deviceService) Unpair(ctx context.Context, id uuid.UUID) (response.Devi
 	s.realtime.Device(d.Id, DeviceEventUnpaired, nil)
 	s.realtime.PushDeviceState(ctx, d)
 	out := s.view(ctx, d, nil)
-	s.realtime.Admins(EventDeviceUpdated, out)
+	s.realtime.Admins(ctx, EventDeviceUpdated, out)
 	return out, nil
 }
 
@@ -306,6 +338,7 @@ func (s *deviceService) Identify(ctx context.Context, id uuid.UUID) error {
 // ReportInputs menyimpan daftar input HDMI yang dilaporkan TV. Pilihan kasir
 // yang sudah tidak ada lagi di TV (mis. TV diganti) kembali ke otomatis.
 func (s *deviceService) ReportInputs(ctx context.Context, device entity.Device, in request.DeviceInputsRequest) error {
+	ctx, _ = deviceContext(ctx, device)
 	inputs := make([]entity.HdmiInput, 0, len(in.Inputs))
 	for _, i := range in.Inputs {
 		inputs = append(inputs, entity.HdmiInput{Id: i.Id, Label: strings.TrimSpace(i.Label)})
@@ -313,17 +346,19 @@ func (s *deviceService) ReportInputs(ctx context.Context, device entity.Device, 
 	if slices.Equal(inputs, device.HdmiInputs) {
 		return nil
 	}
-	d, err := s.devices.SetHdmiInputs(ctx, device.Id, inputs)
+	clearChoice := device.HdmiInputId != "" && !hasInput(inputs, device.HdmiInputId)
+	d, err := s.devices.SetOwnHdmiInputs(ctx, device.Id, inputs, clearChoice)
 	if err != nil {
 		return err
 	}
-	if d.HdmiInputId != "" && !hasInput(inputs, d.HdmiInputId) {
-		if d, err = s.devices.SetHdmiInput(ctx, d.Id, ""); err != nil {
-			return err
-		}
+	if clearChoice {
 		s.realtime.PushDeviceState(ctx, d)
 	}
-	s.realtime.Admins(EventDeviceUpdated, s.view(ctx, d, nil))
+	// ctx membawa tenant TV (kosong bila belum dipasangkan → tidak disiarkan).
+	if _, ok := helper.TenantID(ctx); !ok {
+		return nil
+	}
+	s.realtime.Admins(ctx, EventDeviceUpdated, s.view(ctx, d, nil))
 	return nil
 }
 
@@ -350,6 +385,9 @@ func hasInput(inputs []entity.HdmiInput, id string) bool {
 }
 
 func (s *deviceService) Message(ctx context.Context, actor helper.Actor, id uuid.UUID, text string) error {
+	if _, err := s.devices.FindById(ctx, id); err != nil {
+		return helper.NewNotFound("Perangkat tidak ditemukan")
+	}
 	if !s.realtime.Device(id, DeviceEventMessage, map[string]any{"text": strings.TrimSpace(text), "from": actor.Name}) {
 		return helper.NewConflict("TV sedang offline")
 	}
@@ -377,22 +415,28 @@ func (s *deviceService) CloseCall(ctx context.Context, actor helper.Actor, id uu
 		return response.DeviceCallResponse{}, err
 	}
 	out := mapper.DeviceCall(call)
-	s.realtime.Admins(EventCallUpdated, out)
-	// Beri tahu TV bahwa panggilannya sudah ditangani.
-	s.realtime.Device(call.DeviceId, DeviceEventMessage, map[string]any{"text": "Kasir sedang menuju ke tempatmu 👋", "from": actor.Name})
+	s.realtime.Admins(ctx, EventCallUpdated, out)
+	// Beri tahu TV bahwa panggilannya sudah ditangani (bila TV itu masih
+	// milik rental ini).
+	s.realtime.TenantDevice(ctx, call.DeviceId, DeviceEventMessage, map[string]any{"text": "Kasir sedang menuju ke tempatmu 👋", "from": actor.Name})
 	return out, nil
 }
 
+// OnStatus dipanggil hub tanpa ctx tenant: tenant diambil dari TV-nya.
 func (s *deviceService) OnStatus(deviceID uuid.UUID, online bool) {
 	ctx := context.Background()
-	d, err := s.devices.FindById(ctx, deviceID)
+	d, err := s.devices.FindAnyById(ctx, deviceID)
 	if err != nil {
 		return
 	}
 	_ = s.devices.Touch(ctx, deviceID, "", "", "")
 	log.Printf("📺 %s %s", d.Name, map[bool]string{true: "online", false: "offline"}[online])
+	if d.TenantId == nil {
+		return
+	}
+	ctx = helper.WithTenant(ctx, *d.TenantId)
 	if d.StationId != nil {
 		s.realtime.StationChanged(ctx, *d.StationId)
 	}
-	s.realtime.Admins(EventDeviceUpdated, s.view(ctx, d, nil))
+	s.realtime.Admins(ctx, EventDeviceUpdated, s.view(ctx, d, nil))
 }

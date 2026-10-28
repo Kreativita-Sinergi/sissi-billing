@@ -12,6 +12,7 @@ import (
 
 const productColumns = `id, name, category, price, stock, is_active, created_at, updated_at`
 
+// ProductRepository: menu F&B. Semua method disaring tenant di ctx.
 type ProductRepository interface {
 	Create(context.Context, entity.Product) (entity.Product, error)
 	Update(context.Context, entity.Product) (entity.Product, error)
@@ -36,34 +37,61 @@ func scanProduct(row pgx.Row) (p entity.Product, err error) {
 }
 
 func (c *productConnection) Create(ctx context.Context, p entity.Product) (entity.Product, error) {
-	return scanProduct(conn(ctx, c.db).QueryRow(ctx, `INSERT INTO products (name, category, price, stock, is_active)
-		VALUES ($1,$2,$3,$4,$5) RETURNING `+productColumns, p.Name, p.Category, p.Price, p.Stock, p.IsActive))
+	tid, err := tenantID(ctx)
+	if err != nil {
+		return entity.Product{}, err
+	}
+	return scanProduct(conn(ctx, c.db).QueryRow(ctx, `INSERT INTO products (tenant_id, name, category, price, stock, is_active)
+		VALUES ($1,$2,$3,$4,$5,$6) RETURNING `+productColumns, tid, p.Name, p.Category, p.Price, p.Stock, p.IsActive))
 }
 
 func (c *productConnection) Update(ctx context.Context, p entity.Product) (entity.Product, error) {
+	tid, err := tenantID(ctx)
+	if err != nil {
+		return entity.Product{}, err
+	}
 	return scanProduct(conn(ctx, c.db).QueryRow(ctx, `UPDATE products SET name=$1, category=$2, price=$3, stock=$4, is_active=$5,
-		updated_at=NOW() WHERE id=$6 AND deleted_at IS NULL RETURNING `+productColumns, p.Name, p.Category, p.Price, p.Stock, p.IsActive, p.Id))
+		updated_at=NOW() WHERE id=$6 AND tenant_id=$7 AND deleted_at IS NULL RETURNING `+productColumns,
+		p.Name, p.Category, p.Price, p.Stock, p.IsActive, p.Id, tid))
 }
 
 func (c *productConnection) Delete(ctx context.Context, id uuid.UUID) error {
-	_, err := conn(ctx, c.db).Exec(ctx, `UPDATE products SET deleted_at=NOW(), is_active=FALSE WHERE id=$1`, id)
-	return err
+	tid, err := tenantID(ctx)
+	if err != nil {
+		return err
+	}
+	return affectedOne(conn(ctx, c.db).Exec(ctx, `UPDATE products SET deleted_at=NOW(), is_active=FALSE
+		WHERE id=$1 AND tenant_id=$2 AND deleted_at IS NULL`, id, tid))
 }
 
 func (c *productConnection) FindById(ctx context.Context, id uuid.UUID) (entity.Product, error) {
-	return scanProduct(conn(ctx, c.db).QueryRow(ctx, `SELECT `+productColumns+` FROM products WHERE id=$1 AND deleted_at IS NULL`, id))
+	tid, err := tenantID(ctx)
+	if err != nil {
+		return entity.Product{}, err
+	}
+	return scanProduct(conn(ctx, c.db).QueryRow(ctx, `SELECT `+productColumns+` FROM products
+		WHERE id=$1 AND tenant_id=$2 AND deleted_at IS NULL`, id, tid))
 }
 
 func (c *productConnection) FindForUpdate(ctx context.Context, id uuid.UUID) (entity.Product, error) {
-	return scanProduct(conn(ctx, c.db).QueryRow(ctx, `SELECT `+productColumns+` FROM products WHERE id=$1 AND deleted_at IS NULL FOR UPDATE`, id))
+	tid, err := tenantID(ctx)
+	if err != nil {
+		return entity.Product{}, err
+	}
+	return scanProduct(conn(ctx, c.db).QueryRow(ctx, `SELECT `+productColumns+` FROM products
+		WHERE id=$1 AND tenant_id=$2 AND deleted_at IS NULL FOR UPDATE`, id, tid))
 }
 
 func (c *productConnection) FindAll(ctx context.Context, activeOnly bool) ([]entity.Product, error) {
-	q := `SELECT ` + productColumns + ` FROM products WHERE deleted_at IS NULL`
+	tid, err := tenantID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	q := `SELECT ` + productColumns + ` FROM products WHERE tenant_id=$1 AND deleted_at IS NULL`
 	if activeOnly {
 		q += ` AND is_active`
 	}
-	rows, err := conn(ctx, c.db).Query(ctx, q+` ORDER BY category, name`)
+	rows, err := conn(ctx, c.db).Query(ctx, q+` ORDER BY category, name`, tid)
 	if err != nil {
 		return nil, err
 	}
@@ -80,15 +108,24 @@ func (c *productConnection) FindAll(ctx context.Context, activeOnly bool) ([]ent
 }
 
 func (c *productConnection) AdjustStock(ctx context.Context, id uuid.UUID, delta int) error {
-	_, err := conn(ctx, c.db).Exec(ctx, `UPDATE products SET stock = stock + $1, updated_at=NOW() WHERE id=$2 AND stock IS NOT NULL`, delta, id)
+	tid, err := tenantID(ctx)
+	if err != nil {
+		return err
+	}
+	_, err = conn(ctx, c.db).Exec(ctx, `UPDATE products SET stock = stock + $1, updated_at=NOW()
+		WHERE id=$2 AND tenant_id=$3 AND stock IS NOT NULL`, delta, id, tid)
 	return err
 }
 
 func (c *productConnection) SoldToday(ctx context.Context) (map[uuid.UUID]int, error) {
+	tid, err := tenantID(ctx)
+	if err != nil {
+		return nil, err
+	}
 	rows, err := conn(ctx, c.db).Query(ctx, `SELECT i.product_id, SUM(i.qty) FROM transaction_items i
-		JOIN transactions t ON t.id = i.transaction_id
-		WHERE i.kind='product' AND t.status='paid' AND t.created_at >= date_trunc('day', NOW())
-		GROUP BY i.product_id`)
+		JOIN transactions t ON t.id = i.transaction_id AND t.tenant_id = i.tenant_id
+		WHERE i.tenant_id=$1 AND i.kind='product' AND t.status='paid' AND t.created_at >= date_trunc('day', NOW())
+		GROUP BY i.product_id`, tid)
 	if err != nil {
 		return nil, err
 	}

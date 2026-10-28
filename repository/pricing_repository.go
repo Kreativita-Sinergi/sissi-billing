@@ -13,7 +13,8 @@ import (
 const ratePlanColumns = `id, name, console_type, price_per_hour, min_minutes, rounding_minutes, is_active, created_at, updated_at`
 const packageColumns = `id, name, console_type, duration_minutes, price, is_active, created_at, updated_at`
 
-// PricingRepository mengurus tarif per jam dan paket waktu.
+// PricingRepository mengurus tarif per jam, aturan tarif, dan paket waktu.
+// Semua method disaring tenant di ctx.
 type PricingRepository interface {
 	CreateRatePlan(context.Context, entity.RatePlan) (entity.RatePlan, error)
 	UpdateRatePlan(context.Context, entity.RatePlan) (entity.RatePlan, error)
@@ -49,29 +50,51 @@ func scanPackage(row pgx.Row) (p entity.Package, err error) {
 }
 
 func (c *pricingConnection) CreateRatePlan(ctx context.Context, r entity.RatePlan) (entity.RatePlan, error) {
-	return scanRatePlan(conn(ctx, c.db).QueryRow(ctx, `INSERT INTO rate_plans (name, console_type, price_per_hour, min_minutes, rounding_minutes, is_active)
-		VALUES ($1,$2,$3,$4,$5,$6) RETURNING `+ratePlanColumns, r.Name, r.ConsoleType, r.PricePerHour, r.MinMinutes, r.RoundingMinutes, r.IsActive))
+	tid, err := tenantID(ctx)
+	if err != nil {
+		return entity.RatePlan{}, err
+	}
+	return scanRatePlan(conn(ctx, c.db).QueryRow(ctx, `INSERT INTO rate_plans (tenant_id, name, console_type, price_per_hour, min_minutes, rounding_minutes, is_active)
+		VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING `+ratePlanColumns, tid, r.Name, r.ConsoleType, r.PricePerHour, r.MinMinutes, r.RoundingMinutes, r.IsActive))
 }
 
 func (c *pricingConnection) UpdateRatePlan(ctx context.Context, r entity.RatePlan) (entity.RatePlan, error) {
+	tid, err := tenantID(ctx)
+	if err != nil {
+		return entity.RatePlan{}, err
+	}
 	return scanRatePlan(conn(ctx, c.db).QueryRow(ctx, `UPDATE rate_plans SET name=$1, console_type=$2, price_per_hour=$3,
-		min_minutes=$4, rounding_minutes=$5, is_active=$6, updated_at=NOW() WHERE id=$7 AND deleted_at IS NULL RETURNING `+ratePlanColumns,
-		r.Name, r.ConsoleType, r.PricePerHour, r.MinMinutes, r.RoundingMinutes, r.IsActive, r.Id))
+		min_minutes=$4, rounding_minutes=$5, is_active=$6, updated_at=NOW() WHERE id=$7 AND tenant_id=$8 AND deleted_at IS NULL RETURNING `+ratePlanColumns,
+		r.Name, r.ConsoleType, r.PricePerHour, r.MinMinutes, r.RoundingMinutes, r.IsActive, r.Id, tid))
 }
 
 func (c *pricingConnection) DeleteRatePlan(ctx context.Context, id uuid.UUID) error {
-	_, err := conn(ctx, c.db).Exec(ctx, `UPDATE rate_plans SET deleted_at=NOW(), is_active=FALSE WHERE id=$1`, id)
-	return err
+	tid, err := tenantID(ctx)
+	if err != nil {
+		return err
+	}
+	return affectedOne(conn(ctx, c.db).Exec(ctx, `UPDATE rate_plans SET deleted_at=NOW(), is_active=FALSE
+		WHERE id=$1 AND tenant_id=$2 AND deleted_at IS NULL`, id, tid))
 }
 
 func (c *pricingConnection) FindRatePlan(ctx context.Context, id uuid.UUID) (entity.RatePlan, error) {
-	return scanRatePlan(conn(ctx, c.db).QueryRow(ctx, `SELECT `+ratePlanColumns+` FROM rate_plans WHERE id=$1 AND deleted_at IS NULL`, id))
+	tid, err := tenantID(ctx)
+	if err != nil {
+		return entity.RatePlan{}, err
+	}
+	return scanRatePlan(conn(ctx, c.db).QueryRow(ctx, `SELECT `+ratePlanColumns+` FROM rate_plans
+		WHERE id=$1 AND tenant_id=$2 AND deleted_at IS NULL`, id, tid))
 }
 
 // FindRatePlans juga mengembalikan jumlah stasiun yang memakai tiap tarif.
 func (c *pricingConnection) FindRatePlans(ctx context.Context) ([]entity.RatePlan, map[uuid.UUID]int, error) {
+	tid, err := tenantID(ctx)
+	if err != nil {
+		return nil, nil, err
+	}
 	db := conn(ctx, c.db)
-	rows, err := db.Query(ctx, `SELECT `+ratePlanColumns+` FROM rate_plans WHERE deleted_at IS NULL ORDER BY price_per_hour, name`)
+	rows, err := db.Query(ctx, `SELECT `+ratePlanColumns+` FROM rate_plans WHERE tenant_id=$1 AND deleted_at IS NULL
+		ORDER BY price_per_hour, name`, tid)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -88,7 +111,8 @@ func (c *pricingConnection) FindRatePlans(ctx context.Context) ([]entity.RatePla
 		return nil, nil, err
 	}
 	counts := map[uuid.UUID]int{}
-	crow, err := db.Query(ctx, `SELECT rate_plan_id, COUNT(*) FROM stations WHERE deleted_at IS NULL GROUP BY rate_plan_id`)
+	crow, err := db.Query(ctx, `SELECT rate_plan_id, COUNT(*) FROM stations WHERE tenant_id=$1 AND deleted_at IS NULL
+		GROUP BY rate_plan_id`, tid)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -105,31 +129,52 @@ func (c *pricingConnection) FindRatePlans(ctx context.Context) ([]entity.RatePla
 }
 
 func (c *pricingConnection) CreatePackage(ctx context.Context, p entity.Package) (entity.Package, error) {
-	return scanPackage(conn(ctx, c.db).QueryRow(ctx, `INSERT INTO packages (name, console_type, duration_minutes, price, is_active)
-		VALUES ($1,$2,$3,$4,$5) RETURNING `+packageColumns, p.Name, p.ConsoleType, p.DurationMinutes, p.Price, p.IsActive))
+	tid, err := tenantID(ctx)
+	if err != nil {
+		return entity.Package{}, err
+	}
+	return scanPackage(conn(ctx, c.db).QueryRow(ctx, `INSERT INTO packages (tenant_id, name, console_type, duration_minutes, price, is_active)
+		VALUES ($1,$2,$3,$4,$5,$6) RETURNING `+packageColumns, tid, p.Name, p.ConsoleType, p.DurationMinutes, p.Price, p.IsActive))
 }
 
 func (c *pricingConnection) UpdatePackage(ctx context.Context, p entity.Package) (entity.Package, error) {
+	tid, err := tenantID(ctx)
+	if err != nil {
+		return entity.Package{}, err
+	}
 	return scanPackage(conn(ctx, c.db).QueryRow(ctx, `UPDATE packages SET name=$1, console_type=$2, duration_minutes=$3,
-		price=$4, is_active=$5, updated_at=NOW() WHERE id=$6 AND deleted_at IS NULL RETURNING `+packageColumns,
-		p.Name, p.ConsoleType, p.DurationMinutes, p.Price, p.IsActive, p.Id))
+		price=$4, is_active=$5, updated_at=NOW() WHERE id=$6 AND tenant_id=$7 AND deleted_at IS NULL RETURNING `+packageColumns,
+		p.Name, p.ConsoleType, p.DurationMinutes, p.Price, p.IsActive, p.Id, tid))
 }
 
 func (c *pricingConnection) DeletePackage(ctx context.Context, id uuid.UUID) error {
-	_, err := conn(ctx, c.db).Exec(ctx, `UPDATE packages SET deleted_at=NOW(), is_active=FALSE WHERE id=$1`, id)
-	return err
+	tid, err := tenantID(ctx)
+	if err != nil {
+		return err
+	}
+	return affectedOne(conn(ctx, c.db).Exec(ctx, `UPDATE packages SET deleted_at=NOW(), is_active=FALSE
+		WHERE id=$1 AND tenant_id=$2 AND deleted_at IS NULL`, id, tid))
 }
 
 func (c *pricingConnection) FindPackage(ctx context.Context, id uuid.UUID) (entity.Package, error) {
-	return scanPackage(conn(ctx, c.db).QueryRow(ctx, `SELECT `+packageColumns+` FROM packages WHERE id=$1 AND deleted_at IS NULL`, id))
+	tid, err := tenantID(ctx)
+	if err != nil {
+		return entity.Package{}, err
+	}
+	return scanPackage(conn(ctx, c.db).QueryRow(ctx, `SELECT `+packageColumns+` FROM packages
+		WHERE id=$1 AND tenant_id=$2 AND deleted_at IS NULL`, id, tid))
 }
 
 func (c *pricingConnection) FindPackages(ctx context.Context, activeOnly bool) ([]entity.Package, error) {
-	q := `SELECT ` + packageColumns + ` FROM packages WHERE deleted_at IS NULL`
+	tid, err := tenantID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	q := `SELECT ` + packageColumns + ` FROM packages WHERE tenant_id=$1 AND deleted_at IS NULL`
 	if activeOnly {
 		q += ` AND is_active`
 	}
-	rows, err := conn(ctx, c.db).Query(ctx, q+` ORDER BY console_type, duration_minutes`)
+	rows, err := conn(ctx, c.db).Query(ctx, q+` ORDER BY console_type, duration_minutes`, tid)
 	if err != nil {
 		return nil, err
 	}
@@ -152,27 +197,45 @@ func scanRule(row pgx.Row) (r entity.RateRule, err error) {
 	return
 }
 
+// CreateRule: rate plan harus milik tenant yang sama (FK komposit menolak
+// bila tidak).
 func (c *pricingConnection) CreateRule(ctx context.Context, r entity.RateRule) (entity.RateRule, error) {
-	return scanRule(conn(ctx, c.db).QueryRow(ctx, `INSERT INTO rate_rules (rate_plan_id, name, days, start_minute, end_minute, price_per_hour, is_active)
-		VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING `+ruleColumns, r.RatePlanId, r.Name, r.Days, r.StartMinute, r.EndMinute, r.PricePerHour, r.IsActive))
+	tid, err := tenantID(ctx)
+	if err != nil {
+		return entity.RateRule{}, err
+	}
+	return scanRule(conn(ctx, c.db).QueryRow(ctx, `INSERT INTO rate_rules (tenant_id, rate_plan_id, name, days, start_minute, end_minute, price_per_hour, is_active)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING `+ruleColumns, tid, r.RatePlanId, r.Name, r.Days, r.StartMinute, r.EndMinute, r.PricePerHour, r.IsActive))
 }
 
 func (c *pricingConnection) UpdateRule(ctx context.Context, r entity.RateRule) (entity.RateRule, error) {
+	tid, err := tenantID(ctx)
+	if err != nil {
+		return entity.RateRule{}, err
+	}
 	return scanRule(conn(ctx, c.db).QueryRow(ctx, `UPDATE rate_rules SET name=$1, days=$2, start_minute=$3, end_minute=$4,
-		price_per_hour=$5, is_active=$6 WHERE id=$7 RETURNING `+ruleColumns, r.Name, r.Days, r.StartMinute, r.EndMinute, r.PricePerHour, r.IsActive, r.Id))
+		price_per_hour=$5, is_active=$6 WHERE id=$7 AND tenant_id=$8 RETURNING `+ruleColumns,
+		r.Name, r.Days, r.StartMinute, r.EndMinute, r.PricePerHour, r.IsActive, r.Id, tid))
 }
 
 func (c *pricingConnection) DeleteRule(ctx context.Context, id uuid.UUID) error {
-	_, err := conn(ctx, c.db).Exec(ctx, `DELETE FROM rate_rules WHERE id=$1`, id)
-	return err
+	tid, err := tenantID(ctx)
+	if err != nil {
+		return err
+	}
+	return affectedOne(conn(ctx, c.db).Exec(ctx, `DELETE FROM rate_rules WHERE id=$1 AND tenant_id=$2`, id, tid))
 }
 
 func (c *pricingConnection) FindRules(ctx context.Context, activeOnly bool) (map[uuid.UUID][]entity.RateRule, error) {
-	q := `SELECT ` + ruleColumns + ` FROM rate_rules`
-	if activeOnly {
-		q += ` WHERE is_active`
+	tid, err := tenantID(ctx)
+	if err != nil {
+		return nil, err
 	}
-	rows, err := conn(ctx, c.db).Query(ctx, q+` ORDER BY start_minute`)
+	q := `SELECT ` + ruleColumns + ` FROM rate_rules WHERE tenant_id=$1`
+	if activeOnly {
+		q += ` AND is_active`
+	}
+	rows, err := conn(ctx, c.db).Query(ctx, q+` ORDER BY start_minute`, tid)
 	if err != nil {
 		return nil, err
 	}

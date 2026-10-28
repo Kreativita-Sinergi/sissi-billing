@@ -25,7 +25,9 @@ import (
 // Atur koneksi lewat TEST_PG_DSN, mis. "host=127.0.0.1 user=postgres".
 
 type testEnv struct {
-	db       *pgxpool.Pool
+	db *pgxpool.Pool
+	// ctx membawa tenant bawaan (tempat seeder mengisi data).
+	ctx      context.Context
 	sessions SessionService
 	shifts   ShiftService
 	devices  DeviceService
@@ -34,6 +36,9 @@ type testEnv struct {
 	trx      TransactionService
 	stations StationService
 	catalog  CatalogService
+	auth     AuthService
+	reports  ReportService
+	hub      *realtime.Hub
 	actor    helper.Actor
 }
 
@@ -65,7 +70,7 @@ func newTestEnv(t *testing.T) *testEnv {
 	if err := config.Migrate(ctx, db); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := db.Exec(ctx, `TRUNCATE users, settings, rate_plans, packages, stations, devices, sessions, session_events,
+	if _, err := db.Exec(ctx, `TRUNCATE tenants, users, settings, rate_plans, packages, stations, devices, sessions, session_events,
 		products, session_orders, transactions, transaction_items, device_calls, counters, shifts,
 		members, member_ledger, bookings, rate_rules, session_pauses CASCADE`); err != nil {
 		t.Fatal(err)
@@ -95,6 +100,7 @@ func newTestEnv(t *testing.T) *testEnv {
 		deviceRepo, memberRepo, numbers, stations, rt)
 	return &testEnv{
 		db:       db,
+		ctx:      helper.WithTenant(ctx, entity.DefaultTenantID),
 		stations: stations,
 		sessions: sessions,
 		members:  NewMemberService(tx, memberRepo, rt),
@@ -103,7 +109,11 @@ func newTestEnv(t *testing.T) *testEnv {
 		shifts:   NewShiftService(tx, repository.NewShiftRepository(db), memberRepo, rt),
 		devices:  NewDeviceService(deviceRepo, stationRepo, productRepo, pricingRepo, hub, rt),
 		catalog:  NewCatalogService(settingRepo, pricingRepo, productRepo, rt),
-		actor:    helper.Actor{Id: userID, Name: "Kasir", Role: entity.RoleKasir},
+		auth: NewAuthService(tx, repository.NewUserRepository(db), repository.NewTenantRepository(db), settingRepo, pricingRepo,
+			NewJWTService()),
+		reports: NewReportService(repository.NewReportRepository(db), sessionRepo, deviceRepo, stations, hub),
+		hub:     hub,
+		actor:   helper.Actor{Id: userID, Name: "Kasir", Role: entity.RoleKasir},
 	}
 }
 
@@ -125,7 +135,7 @@ func (e *testEnv) exec(t *testing.T, query string, args ...any) {
 
 func TestPackageSessionFlow(t *testing.T) {
 	e := newTestEnv(t)
-	ctx := context.Background()
+	ctx := e.ctx
 	station := e.id(t, `SELECT id FROM stations WHERE code='TV01'`)
 	pkg := e.id(t, `SELECT id FROM packages WHERE console_type='PS4' AND duration_minutes=60`)
 	product := e.id(t, `SELECT id FROM products WHERE name='Indomie Goreng'`)
@@ -180,7 +190,7 @@ func TestPackageSessionFlow(t *testing.T) {
 
 func TestOpenBillingMinimumAndPause(t *testing.T) {
 	e := newTestEnv(t)
-	ctx := context.Background()
+	ctx := e.ctx
 	station := e.id(t, `SELECT id FROM stations WHERE code='TV05'`) // PS5 Rp12.000, minimal 30 mnt
 	view, err := e.sessions.Start(ctx, e.actor, station, request.StartSessionRequest{BillingMode: "open"})
 	if err != nil {
@@ -224,7 +234,7 @@ func TestOpenBillingMinimumAndPause(t *testing.T) {
 
 func TestTimeUpAndWarning(t *testing.T) {
 	e := newTestEnv(t)
-	ctx := context.Background()
+	ctx := e.ctx
 	station := e.id(t, `SELECT id FROM stations WHERE code='TV02'`)
 	view, err := e.sessions.Start(ctx, e.actor, station, request.StartSessionRequest{BillingMode: "package", Minutes: 10})
 	if err != nil {
@@ -262,7 +272,7 @@ func TestTimeUpAndWarning(t *testing.T) {
 
 func TestApproveCallFromTV(t *testing.T) {
 	e := newTestEnv(t)
-	ctx := context.Background()
+	ctx := e.ctx
 	station := e.id(t, `SELECT id FROM stations WHERE code='TV03'`)
 	product := e.id(t, `SELECT id FROM products WHERE name='Es Teh Manis'`)
 	pkg := e.id(t, `SELECT id FROM packages WHERE console_type='PS4' AND duration_minutes=60`)
@@ -317,7 +327,7 @@ func TestApproveCallFromTV(t *testing.T) {
 
 func TestMemberBalancePayment(t *testing.T) {
 	e := newTestEnv(t)
-	ctx := context.Background()
+	ctx := e.ctx
 	station := e.id(t, `SELECT id FROM stations WHERE code='TV01'`)
 	pkg := e.id(t, `SELECT id FROM packages WHERE console_type='PS4' AND duration_minutes=60`)
 
@@ -378,7 +388,7 @@ func TestMemberBalancePayment(t *testing.T) {
 
 func TestBookingFlow(t *testing.T) {
 	e := newTestEnv(t)
-	ctx := context.Background()
+	ctx := e.ctx
 	station := e.id(t, `SELECT id FROM stations WHERE code='TV02'`)
 	start := time.Now().Add(2 * time.Hour).Truncate(time.Minute)
 
@@ -431,13 +441,13 @@ func TestBookingFlow(t *testing.T) {
 
 func TestHappyHourPricing(t *testing.T) {
 	e := newTestEnv(t)
-	ctx := context.Background()
+	ctx := e.ctx
 	station := e.id(t, `SELECT id FROM stations WHERE code='TV01'`) // Reguler PS4 Rp8.000/jam
 	plan := e.id(t, `SELECT rate_plan_id FROM stations WHERE code='TV01'`)
 	now := time.Now().In(helper.Location)
 	nowMin := now.Hour()*60 + now.Minute()
-	e.exec(t, `INSERT INTO rate_rules (rate_plan_id, name, start_minute, end_minute, price_per_hour) VALUES ($1,'Happy Hour',$2,$3,6000)`,
-		plan, (nowMin-90+1440)%1440, (nowMin+90)%1440)
+	e.exec(t, `INSERT INTO rate_rules (tenant_id, rate_plan_id, name, start_minute, end_minute, price_per_hour) VALUES ($4,$1,'Happy Hour',$2,$3,6000)`,
+		plan, (nowMin-90+1440)%1440, (nowMin+90)%1440, entity.DefaultTenantID)
 
 	view, err := e.stations.View(ctx, station)
 	if err != nil {
@@ -462,7 +472,7 @@ func TestHappyHourPricing(t *testing.T) {
 
 func TestHdmiInputSelection(t *testing.T) {
 	e := newTestEnv(t)
-	ctx := context.Background()
+	ctx := e.ctx
 	station := e.id(t, `SELECT id FROM stations WHERE code='TV02'`)
 
 	reg, err := e.devices.Register(ctx, request.DeviceRegisterRequest{Model: "Tes TV"}, "127.0.0.1")
@@ -522,7 +532,7 @@ func TestHdmiInputSelection(t *testing.T) {
 
 func TestQrisUpload(t *testing.T) {
 	e := newTestEnv(t)
-	ctx := context.Background()
+	ctx := e.ctx
 	// PNG 1×1 piksel.
 	png := "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII="
 	if _, err := e.catalog.SaveQris(ctx, "data:text/html;base64,PGI+"); err == nil {

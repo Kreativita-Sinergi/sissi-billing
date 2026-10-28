@@ -10,6 +10,7 @@ import (
 
 	"sissi-billing/config"
 	"sissi-billing/controller"
+	"sissi-billing/entity"
 	"sissi-billing/helper"
 	"sissi-billing/middleware"
 	"sissi-billing/realtime"
@@ -35,6 +36,7 @@ func SetupRouter(workerCtx context.Context, version, httpPort string) *gin.Engin
 	// Repository
 	txManager := repository.NewTxManager(db)
 	numbers := repository.NewNumberRepository(db)
+	tenantRepo := repository.NewTenantRepository(db)
 	userRepo := repository.NewUserRepository(db)
 	settingRepo := repository.NewSettingRepository(db)
 	pricingRepo := repository.NewPricingRepository(db)
@@ -50,7 +52,8 @@ func SetupRouter(workerCtx context.Context, version, httpPort string) *gin.Engin
 
 	// Service
 	jwtService := service.NewJWTService()
-	authService := service.NewAuthService(userRepo, jwtService)
+	tenantService := service.NewTenantService(tenantRepo)
+	authService := service.NewAuthService(txManager, userRepo, tenantRepo, settingRepo, pricingRepo, jwtService)
 	stationService := service.NewStationService(stationRepo, sessionRepo, deviceRepo, pricingRepo, bookingRepo, hub)
 	realtimeService := service.NewRealtimeService(hub, stationService, deviceRepo, settingRepo, pricingRepo, productRepo)
 	catalogService := service.NewCatalogService(settingRepo, pricingRepo, productRepo, realtimeService)
@@ -67,10 +70,11 @@ func SetupRouter(workerCtx context.Context, version, httpPort string) *gin.Engin
 	hub.OnDeviceStatus = deviceService.OnStatus
 
 	service.StartScheduler(workerCtx, sessionService, bookingService)
-	// Discovery UDP hanya berguna di jaringan lokal; matikan di server internet.
+	// Discovery UDP hanya berguna di jaringan lokal (instalasi satu rental =
+	// tenant bawaan); matikan di server internet.
 	if os.Getenv("DISABLE_DISCOVERY") != "true" {
 		realtime.StartDiscovery(workerCtx, httpPort, func() string {
-			s, err := settingRepo.Get(context.Background())
+			s, err := settingRepo.Get(helper.WithTenant(context.Background(), entity.DefaultTenantID))
 			if err != nil {
 				return "Sissi Billing"
 			}
@@ -112,17 +116,18 @@ func SetupRouter(workerCtx context.Context, version, httpPort string) *gin.Engin
 
 	api := r.Group("/api/v1")
 	api.POST("/auth/login", authController.Login)
+	api.POST("/auth/register", authController.Register)
 
 	// ── Aplikasi Android TV ──────────────────────────────────────────────
 	api.POST("/device/register", deviceController.Register)
-	device := api.Group("/device", middleware.AuthorizeDevice(deviceService))
+	device := api.Group("/device", middleware.AuthorizeDevice(deviceService, tenantService))
 	device.GET("/state", deviceController.State)
 	device.POST("/call", deviceController.Call)
 	device.PUT("/inputs", deviceController.ReportInputs)
 	device.GET("/ws", deviceController.DeviceSocket)
 
 	// ── Monitor kasir (Windows) ──────────────────────────────────────────
-	auth := api.Group("", middleware.AuthorizeJWT(jwtService))
+	auth := api.Group("", middleware.AuthorizeJWT(jwtService, tenantService))
 	auth.GET("/ws", deviceController.AdminSocket)
 	auth.GET("/auth/me", authController.Me)
 	auth.POST("/auth/change-password", authController.ChangePassword)

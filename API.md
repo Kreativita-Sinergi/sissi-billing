@@ -10,6 +10,49 @@ Error: `status: false`, `message` berisi kalimat yang siap ditampilkan ke penggu
 Bentuk persis setiap objek ada di [`data/response/response.go`](data/response/response.go) (nama field JSON = tag `json`).
 Uang selalu rupiah utuh (integer). Waktu ISO-8601 dengan zona.
 
+## Multi-tenant (banyak rental)
+
+Satu server melayani banyak rental (tenant). Data setiap rental terpisah penuh: stasiun, sesi,
+transaksi, member, booking, shift, menu, tarif, pengaturan, QRIS, TV, dan penomoran
+(`SS-…-0001`, `TRX-…`, `M0001`) semuanya per rental. ID milik rental lain dijawab 404.
+
+- Tenant request diambil dari akun yang login (dicek ke database setiap request), atau dari TV
+  untuk rute `/device/*`. Akun yang dihapus/dinonaktifkan langsung kehilangan akses.
+- `tenant.status`: `trial` · `active` · `suspended`. Rental `suspended` → **403**
+  `error.code = "TENANT_SUSPENDED"`, pesan "Akun rental ini dinonaktifkan. Hubungi Sissi." (juga saat login).
+- Masa uji coba (`trial_ends_at`, `days_left`) hanya ditampilkan; **belum** memblokir. Bila server
+  dijalankan dengan `TRIAL_ENFORCE=true`, trial yang habis → **402** `error.code = "TRIAL_EXPIRED"`
+  untuk semua rute kecuali `GET /auth/me` (login tetap boleh).
+- Username unik di seluruh server (dipakai untuk login). Data yang ada sebelum multi-tenant milik
+  rental bawaan `00000000-0000-0000-0000-000000000001`.
+
+Objek `tenant`:
+
+```json
+{ "id": "uuid", "name": "Rental Budi", "status": "trial", "trial_ends_at": "2026-11-11T21:00:41+07:00", "days_left": 14 }
+```
+
+`days_left` = sisa hari dibulatkan ke atas (0 bila sudah lewat); `null` bila bukan `trial`.
+
+### Pendaftaran rental
+
+`POST /auth/register` (tanpa login):
+
+```json
+{ "business_name": "Rental Budi", "name": "Budi", "email": "budi@example.com", "phone": "081234567890", "password": "minimal8" }
+```
+
+→ **201** dengan `data` sama persis dengan login: `{token, user, must_change_password, tenant}`.
+Membuat tenant (`trial`, `trial_ends_at` = sekarang + `TRIAL_DAYS` hari, default 14), pengaturan
+(nama rental & HP), akun pemilik dengan `username` = email (huruf kecil), serta tarif awal
+"Reguler PS4" Rp8.000/jam & "Reguler PS5" Rp12.000/jam (minimal 30 menit, blok 5 menit) dan paket
+1/2/3 Jam per konsol. Belum ada stasiun maupun menu. Semua dalam satu transaksi database.
+
+Error (400, `message` menyebut kolomnya): "Nama rental wajib diisi…", "Nama kamu wajib diisi…",
+"Email tidak valid", "Nomor HP/WhatsApp tidak valid" (8–15 angka), "Password minimal 8 karakter",
+"Password terlalu mudah ditebak…"; **409** "Email sudah terdaftar"; **429** bila lebih dari 5
+pendaftaran per jam dari IP yang sama (`REGISTER_LIMIT_PER_HOUR`).
+
 ## Aplikasi TV (Android TV)
 
 | Method | Path | Keterangan |
@@ -19,6 +62,11 @@ Uang selalu rupiah utuh (integer). Waktu ISO-8601 dengan zona.
 | POST | `/device/call` | Header `X-Device-Token`. Body `{kind: help|order|extend|other, message, items?: [{product_id, qty}], package_id?}` → panggil kasir. `items` (pesanan) dan `package_id` (tambah waktu) membuat panggilan bisa disetujui kasir dengan satu klik. |
 | PUT | `/device/inputs` | Header `X-Device-Token`. Body `{inputs: [{id, label}]}` — daftar input HDMI di TV (id dari `TvInputManager`). Dikirim setiap tersambung; daftar yang sama diabaikan. Pilihan kasir yang tidak ada lagi kembali ke otomatis. |
 | WS | `/device/ws?token=<token>&app_version=<versi>` | Lihat pesan di bawah. `app_version` (opsional) memperbarui versi yang tampil di kasir. |
+
+TV yang baru mendaftar belum milik rental mana pun: `state` berisi pengaturan netral
+(`business_name: "Sissi Billing"`, `paired: false`) dan `pair_code`. TV menjadi milik sebuah rental
+saat kasir rental itu mengetik kodenya (`POST /devices/pair`); setelah dilepas (`unpair`, stasiun
+dihapus, atau digantikan TV lain di stasiun yang sama) TV kembali tanpa rental dengan kode baru.
 
 Discovery LAN: kirim broadcast UDP berisi teks `SISSI_BILLING_DISCOVER` ke port `47900`. Server menjawab
 `{"service":"sissi-billing","name":"<nama rental>","port":8080}`; alamat server = IP pengirim jawaban.
@@ -44,12 +92,14 @@ melenceng tidak berpengaruh: `played = played_seconds + (now - server_time)` saa
 
 ## Monitor kasir (Windows)
 
-Login: `POST /auth/login {username, password}` → `{token, user, must_change_password}`. Lima kali salah dari IP + username yang sama → 429 selama 5 menit. Kirim `Authorization: Bearer <token>`.
+Login: `POST /auth/login {username, password}` → `{token, user, must_change_password, tenant}`. `username` boleh username
+atau email pemilik, tanpa membedakan huruf besar/kecil. Lima kali salah dari IP + username yang sama → 429 selama 5 menit.
+Kirim `Authorization: Bearer <token>` (JWT berisi `user_id`, `tenant_id`, `role`).
 Rute bertanda 👑 hanya untuk `role = owner`.
 
 | Method | Path | Keterangan |
 | --- | --- | --- |
-| GET | `/auth/me` | Profil |
+| GET | `/auth/me` | Profil: field `UserResponse` + `tenant` |
 | POST | `/auth/change-password` | `{old_password, new_password}` |
 | GET | `/dashboard` | `DashboardResponse` |
 | GET | `/stations` | `[]StationResponse` (dengan sesi & perangkat) |
@@ -71,8 +121,8 @@ Rute bertanda 👑 hanya untuk `role = owner`.
 | GET / POST 👑 / PUT 👑 / DELETE 👑 | `/products`, `/packages`, `/rate-plans` | Data master |
 | GET / PUT 👑 | `/settings` | Pengaturan rental |
 | GET · PUT 👑 · DELETE 👑 | `/settings/qris` | Gambar QRIS statis `{image}` (data URL PNG/JPEG/WebP, ≤ 1 MB). `GET` → `{image, updated_at}`; `/settings` hanya membawa `has_qris`. |
-| GET | `/devices` | Daftar TV |
-| POST | `/devices/pair` | `{pair_code, station_id, name}` |
+| GET | `/devices` | TV milik rental ini saja (TV yang menunggu pairing tidak ditampilkan; terpasang = `station_id` terisi) |
+| POST | `/devices/pair` | `{pair_code, station_id, name}` — klaim TV yang menunggu pairing ke rental ini & stasiunnya. 404 bila kode tidak ada / sudah dipakai. TV lama di stasiun itu dilepas. |
 | PUT | `/devices/:id` | `{name, station_id, hdmi_input_id?}` — `hdmi_input_id` harus salah satu `hdmi_inputs` TV itu, `""` = otomatis. |
 | POST | `/devices/:id/test-input` | `{input_id?}` — TV langsung pindah ke input itu (409 bila TV offline). |
 | POST | `/devices/:id/unpair` · `/identify` | |
@@ -97,10 +147,10 @@ Rute bertanda 👑 hanya untuk `role = owner`.
 | POST | `/bookings/:id/checkin` | Mulai sesi dari booking (body opsional = `StartSessionRequest`) |
 | POST 👑 | `/rate-plans/:id/rules` | Aturan tarif per jam `{name, days:[1..7], start_minute, end_minute, price_per_hour, is_active}` |
 | PUT 👑 / DELETE 👑 | `/rate-rules/:id` | |
-| GET / POST 👑 / PUT 👑 / DELETE 👑 | `/users`, `/users/:id` | `{name, username, password, role, is_active}` |
+| GET / POST 👑 / PUT 👑 / DELETE 👑 | `/users`, `/users/:id` | `{name, username, password, role, is_active}` — akun selalu milik rental pemilik; username yang sudah dipakai di rental mana pun → 409 "Username sudah dipakai, coba yang lain" |
 | WS | `/ws?token=<jwt>` | Lihat di bawah |
 
-Pesan WebSocket ke monitor:
+Pesan WebSocket ke monitor (hanya kejadian milik rental akun yang tersambung):
 
 | type | data |
 | --- | --- |

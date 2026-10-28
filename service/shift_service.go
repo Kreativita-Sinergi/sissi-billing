@@ -69,7 +69,7 @@ func (s *shiftService) Open(ctx context.Context, actor helper.Actor, in request.
 	}
 	out, err := s.view(ctx, sh)
 	if err == nil {
-		s.realtime.Admins(EventShiftUpdated, out)
+		s.realtime.Admins(ctx, EventShiftUpdated, out)
 	}
 	return out, err
 }
@@ -107,7 +107,7 @@ func (s *shiftService) Close(ctx context.Context, actor helper.Actor, in request
 		return nil
 	})
 	if err == nil {
-		s.realtime.Admins(EventShiftUpdated, nil)
+		s.realtime.Admins(ctx, EventShiftUpdated, nil)
 	}
 	return out, err
 }

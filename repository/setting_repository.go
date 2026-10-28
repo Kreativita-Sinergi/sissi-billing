@@ -9,9 +9,12 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
+// SettingRepository: satu baris pengaturan per tenant (tenant dari ctx).
 type SettingRepository interface {
 	Get(context.Context) (entity.Setting, error)
 	Save(context.Context, entity.Setting) (entity.Setting, error)
+	// Init membuat baris pengaturan tenant baru (saat pendaftaran).
+	Init(ctx context.Context, businessName, phone string) error
 	// Gambar QRIS disimpan terpisah dari Get/Save supaya pengaturan biasa
 	// tidak ikut membawa gambar ratusan KB.
 	GetQris(context.Context) (image string, updatedAt *time.Time, err error)
@@ -25,30 +28,65 @@ func NewSettingRepository(db *pgxpool.Pool) SettingRepository { return &settingC
 const settingColumns = `business_name, address, phone, warn_before_minutes, tax_percent::float8, receipt_footer, idle_message, booking_hold_minutes, qris_image <> '', qris_updated_at, updated_at`
 
 func (c *settingConnection) Get(ctx context.Context) (s entity.Setting, err error) {
-	db := conn(ctx, c.db)
-	if _, err = db.Exec(ctx, `INSERT INTO settings (id) VALUES (1) ON CONFLICT DO NOTHING`); err != nil {
+	tid, err := tenantID(ctx)
+	if err != nil {
 		return
 	}
-	err = db.QueryRow(ctx, `SELECT `+settingColumns+` FROM settings WHERE id=1`).Scan(
-		&s.BusinessName, &s.Address, &s.Phone, &s.WarnBeforeMinutes, &s.TaxPercent, &s.ReceiptFooter, &s.IdleMessage, &s.BookingHoldMinutes, &s.HasQris, &s.QrisUpdatedAt, &s.UpdatedAt)
+	db := conn(ctx, c.db)
+	scan := func() error {
+		return db.QueryRow(ctx, `SELECT `+settingColumns+` FROM settings WHERE tenant_id=$1`, tid).Scan(
+			&s.BusinessName, &s.Address, &s.Phone, &s.WarnBeforeMinutes, &s.TaxPercent, &s.ReceiptFooter, &s.IdleMessage,
+			&s.BookingHoldMinutes, &s.HasQris, &s.QrisUpdatedAt, &s.UpdatedAt)
+	}
+	if err = scan(); !IsNoRows(err) {
+		return
+	}
+	// Belum ada baris (data lama): buat dengan nilai bawaan, nama dari tenant.
+	if _, err = db.Exec(ctx, `INSERT INTO settings (tenant_id, business_name)
+		SELECT id, name FROM tenants WHERE id=$1 ON CONFLICT (tenant_id) DO NOTHING`, tid); err != nil {
+		return
+	}
+	err = scan()
 	return
 }
 
+func (c *settingConnection) Init(ctx context.Context, businessName, phone string) error {
+	tid, err := tenantID(ctx)
+	if err != nil {
+		return err
+	}
+	_, err = conn(ctx, c.db).Exec(ctx, `INSERT INTO settings (tenant_id, business_name, phone) VALUES ($1,$2,$3)
+		ON CONFLICT (tenant_id) DO NOTHING`, tid, businessName, phone)
+	return err
+}
+
+// Save juga menyamakan nama tenant dengan nama rental (dalam satu statement).
 func (c *settingConnection) Save(ctx context.Context, in entity.Setting) (s entity.Setting, err error) {
-	err = conn(ctx, c.db).QueryRow(ctx, `INSERT INTO settings (id, business_name, address, phone, warn_before_minutes, tax_percent, receipt_footer, idle_message, booking_hold_minutes)
-		VALUES (1,$1,$2,$3,$4,$5,$6,$7,$8)
-		ON CONFLICT (id) DO UPDATE SET business_name=EXCLUDED.business_name, address=EXCLUDED.address, phone=EXCLUDED.phone,
+	tid, err := tenantID(ctx)
+	if err != nil {
+		return
+	}
+	err = conn(ctx, c.db).QueryRow(ctx, `WITH renamed AS (
+			UPDATE tenants SET name=$1, updated_at=NOW() WHERE id=$9 AND name <> $1
+		)
+		INSERT INTO settings (tenant_id, business_name, address, phone, warn_before_minutes, tax_percent, receipt_footer, idle_message, booking_hold_minutes)
+		VALUES ($9,$1,$2,$3,$4,$5,$6,$7,$8)
+		ON CONFLICT (tenant_id) DO UPDATE SET business_name=EXCLUDED.business_name, address=EXCLUDED.address, phone=EXCLUDED.phone,
 			warn_before_minutes=EXCLUDED.warn_before_minutes, tax_percent=EXCLUDED.tax_percent,
 			receipt_footer=EXCLUDED.receipt_footer, idle_message=EXCLUDED.idle_message,
 			booking_hold_minutes=EXCLUDED.booking_hold_minutes, updated_at=NOW()
 		RETURNING `+settingColumns,
-		in.BusinessName, in.Address, in.Phone, in.WarnBeforeMinutes, in.TaxPercent, in.ReceiptFooter, in.IdleMessage, in.BookingHoldMinutes).Scan(
+		in.BusinessName, in.Address, in.Phone, in.WarnBeforeMinutes, in.TaxPercent, in.ReceiptFooter, in.IdleMessage, in.BookingHoldMinutes, tid).Scan(
 		&s.BusinessName, &s.Address, &s.Phone, &s.WarnBeforeMinutes, &s.TaxPercent, &s.ReceiptFooter, &s.IdleMessage, &s.BookingHoldMinutes, &s.HasQris, &s.QrisUpdatedAt, &s.UpdatedAt)
 	return
 }
 
 func (c *settingConnection) GetQris(ctx context.Context) (image string, updatedAt *time.Time, err error) {
-	err = conn(ctx, c.db).QueryRow(ctx, `SELECT qris_image, qris_updated_at FROM settings WHERE id=1`).Scan(&image, &updatedAt)
+	tid, err := tenantID(ctx)
+	if err != nil {
+		return
+	}
+	err = conn(ctx, c.db).QueryRow(ctx, `SELECT qris_image, qris_updated_at FROM settings WHERE tenant_id=$1`, tid).Scan(&image, &updatedAt)
 	if IsNoRows(err) {
 		return "", nil, nil
 	}
@@ -56,10 +94,11 @@ func (c *settingConnection) GetQris(ctx context.Context) (image string, updatedA
 }
 
 func (c *settingConnection) SaveQris(ctx context.Context, image string) error {
-	db := conn(ctx, c.db)
-	if _, err := db.Exec(ctx, `INSERT INTO settings (id) VALUES (1) ON CONFLICT DO NOTHING`); err != nil {
+	if _, err := c.Get(ctx); err != nil { // memastikan barisnya ada
 		return err
 	}
-	_, err := db.Exec(ctx, `UPDATE settings SET qris_image=$1, qris_updated_at=CASE WHEN $1='' THEN NULL ELSE NOW() END WHERE id=1`, image)
+	tid, _ := tenantID(ctx)
+	_, err := conn(ctx, c.db).Exec(ctx, `UPDATE settings SET qris_image=$1,
+		qris_updated_at=CASE WHEN $1='' THEN NULL ELSE NOW() END WHERE tenant_id=$2`, image, tid)
 	return err
 }

@@ -35,6 +35,8 @@ type client struct {
 	conn     *websocket.Conn
 	send     chan []byte
 	deviceID uuid.UUID
+	// tenantID: rental pemilik koneksi monitor kasir.
+	tenantID uuid.UUID
 	once     sync.Once
 }
 
@@ -42,11 +44,12 @@ func (c *client) close() {
 	c.once.Do(func() { close(c.send) })
 }
 
-// Hub menyimpan koneksi monitor kasir (admins) dan koneksi TV (devices).
-// Satu TV hanya punya satu koneksi aktif; koneksi baru menggantikan yang lama.
+// Hub menyimpan koneksi monitor kasir (admins, dikelompokkan per tenant) dan
+// koneksi TV (devices). Satu TV hanya punya satu koneksi aktif; koneksi baru
+// menggantikan yang lama.
 type Hub struct {
 	mu      sync.RWMutex
-	admins  map[*client]struct{}
+	admins  map[uuid.UUID]map[*client]struct{}
 	devices map[uuid.UUID]*client
 
 	// OnDeviceStatus dipanggil (di goroutine sendiri) saat TV tersambung
@@ -57,7 +60,7 @@ type Hub struct {
 }
 
 func NewHub() *Hub {
-	return &Hub{admins: map[*client]struct{}{}, devices: map[uuid.UUID]*client{}}
+	return &Hub{admins: map[uuid.UUID]map[*client]struct{}{}, devices: map[uuid.UUID]*client{}}
 }
 
 func encode(typ string, data any) []byte {
@@ -69,14 +72,23 @@ func encode(typ string, data any) []byte {
 	return b
 }
 
-func (h *Hub) ServeAdmin(w http.ResponseWriter, r *http.Request, hello any) {
+// ServeAdmin melayani monitor kasir milik tenantID; ia hanya menerima
+// siaran untuk tenant itu.
+func (h *Hub) ServeAdmin(w http.ResponseWriter, r *http.Request, tenantID uuid.UUID, hello any) {
+	if tenantID == uuid.Nil {
+		http.Error(w, "tenant tidak dikenal", http.StatusForbidden)
+		return
+	}
 	conn, err := upgrader.Upgrade(w, r, nil)
 	if err != nil {
 		return
 	}
-	c := &client{conn: conn, send: make(chan []byte, 128)}
+	c := &client{conn: conn, send: make(chan []byte, 128), tenantID: tenantID}
 	h.mu.Lock()
-	h.admins[c] = struct{}{}
+	if h.admins[tenantID] == nil {
+		h.admins[tenantID] = map[*client]struct{}{}
+	}
+	h.admins[tenantID][c] = struct{}{}
 	h.mu.Unlock()
 	if hello != nil {
 		c.send <- encode("hello", hello)
@@ -84,7 +96,10 @@ func (h *Hub) ServeAdmin(w http.ResponseWriter, r *http.Request, hello any) {
 	go h.writePump(c)
 	h.readPump(c, func() {
 		h.mu.Lock()
-		delete(h.admins, c)
+		delete(h.admins[tenantID], c)
+		if len(h.admins[tenantID]) == 0 {
+			delete(h.admins, tenantID)
+		}
 		h.mu.Unlock()
 	})
 }
@@ -190,14 +205,18 @@ func trySend(c *client, b []byte) (sent bool) {
 	}
 }
 
-func (h *Hub) BroadcastAdmins(typ string, data any) {
+// BroadcastAdmins mengirim ke semua monitor kasir milik tenantID saja.
+func (h *Hub) BroadcastAdmins(tenantID uuid.UUID, typ string, data any) {
+	if tenantID == uuid.Nil {
+		return
+	}
 	b := encode(typ, data)
 	if b == nil {
 		return
 	}
 	h.mu.RLock()
 	defer h.mu.RUnlock()
-	for c := range h.admins {
+	for c := range h.admins[tenantID] {
 		trySend(c, b)
 	}
 }
@@ -228,10 +247,4 @@ func (h *Hub) IsOnline(deviceID uuid.UUID) bool {
 	defer h.mu.RUnlock()
 	_, ok := h.devices[deviceID]
 	return ok
-}
-
-func (h *Hub) OnlineDevices() int {
-	h.mu.RLock()
-	defer h.mu.RUnlock()
-	return len(h.devices)
 }
