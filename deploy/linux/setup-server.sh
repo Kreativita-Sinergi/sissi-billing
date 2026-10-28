@@ -67,8 +67,12 @@ if ! grep -q '^WEB_DIR=' "$APP_DIR/.env"; then
 fi
 
 sudo cp "$HERE/sissi-billing.service" /etc/systemd/system/sissi-billing.service
+# Backup harian database (lihat sissi-billing-backup).
+sudo install -m 0755 "$HERE/sissi-billing-backup" /usr/local/sbin/sissi-billing-backup
+sudo cp "$HERE/sissi-billing-backup.service" "$HERE/sissi-billing-backup.timer" /etc/systemd/system/
 sudo systemctl daemon-reload
 sudo systemctl enable sissi-billing.service >/dev/null
+sudo systemctl enable --now sissi-billing-backup.timer >/dev/null
 
 if [ ! -e /etc/nginx/sites-enabled/sissi-billing ]; then
   sudo cp "$HERE/nginx-billing.conf" /etc/nginx/sites-available/sissi-billing

@@ -1,0 +1,49 @@
+#!/bin/bash
+# Backup harian database sissi_billing (dipasang ke /usr/local/sbin oleh
+# setup-server.sh, dijalankan sissi-billing-backup.timer). Pola sama dengan
+# loka-postgres-backup: dump custom per hari, symlink `latest`, retensi
+# terbatas di folder khusus, dan metrik untuk node-exporter.
+#
+# Pulihkan:
+#   sudo -u postgres pg_restore --clean --if-exists -d sissi_billing \
+#     /var/backups/sissi-billing/<waktu>/sissi_billing.dump
+set -euo pipefail
+
+backup_root=/var/backups/sissi-billing
+keep_days=${KEEP_DAYS:-14}
+metrics_dir=/var/lib/prometheus/node-exporter
+metrics_file="$metrics_dir/sissi-billing-backup.prom"
+timestamp=$(date -u +%Y%m%dT%H%M%SZ)
+destination="$backup_root/$timestamp"
+temporary="$backup_root/.${timestamp}.tmp"
+
+metric() {
+  [ -d "$metrics_dir" ] || return 0
+  tmp=$(mktemp "$metrics_dir/.sissi-billing-backup.XXXXXX")
+  printf '%s\n' "$@" > "$tmp"
+  chmod 0644 "$tmp"
+  mv "$tmp" "$metrics_file"
+}
+trap 'metric "# TYPE sissi_billing_backup_success gauge" "sissi_billing_backup_success 0"; rm -rf "$temporary"' ERR
+
+install -d -o postgres -g postgres -m 0750 "$backup_root"
+install -d -o postgres -g postgres -m 0750 "$temporary"
+runuser -u postgres -- pg_dump --format=custom --compress=6 --file="$temporary/sissi_billing.dump" sissi_billing
+# Dump harus bisa dibaca utuh; dump rusak tidak boleh menggeser `latest`.
+runuser -u postgres -- pg_restore --list "$temporary/sissi_billing.dump" >/dev/null
+chmod 0640 "$temporary"/*
+
+mv "$temporary" "$destination"
+ln -sfn "$destination" "$backup_root/latest.new"
+mv -Tf "$backup_root/latest.new" "$backup_root/latest"
+
+# Retensi: hanya folder bertanggal langsung di bawah backup_root.
+find "$backup_root" -mindepth 1 -maxdepth 1 -type d -regextype posix-extended \
+  -regex '.*/[0-9]{8}T[0-9]{6}Z' -mtime +"$keep_days" -exec rm -rf {} +
+
+size=$(du -sb "$destination" | awk '{print $1}')
+metric "# TYPE sissi_billing_backup_success gauge" "sissi_billing_backup_success 1" \
+  "# TYPE sissi_billing_backup_last_success_timestamp_seconds gauge" "sissi_billing_backup_last_success_timestamp_seconds $(date +%s)" \
+  "# TYPE sissi_billing_backup_size_bytes gauge" "sissi_billing_backup_size_bytes $size"
+trap - ERR
+echo "✓ Backup sissi_billing → $destination ($size bytes)"

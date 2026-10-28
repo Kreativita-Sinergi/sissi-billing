@@ -23,7 +23,7 @@ else
 fi
 
 scp -q deploy/linux/* "$SERVER:/tmp/"
-ssh "$SERVER" 'mkdir -p ~/sissi-billing-service/deploy && cp /tmp/sissi-billing.service /tmp/nginx-billing.conf /tmp/setup-server.sh ~/sissi-billing-service/deploy/ && bash ~/sissi-billing-service/deploy/setup-server.sh'
+ssh "$SERVER" 'mkdir -p ~/sissi-billing-service/deploy && cp /tmp/sissi-billing.service /tmp/nginx-billing.conf /tmp/setup-server.sh /tmp/sissi-billing-backup /tmp/sissi-billing-backup.service /tmp/sissi-billing-backup.timer ~/sissi-billing-service/deploy/ && bash ~/sissi-billing-service/deploy/setup-server.sh'
 scp -q bin/sissi-billing-linux "$SERVER:/home/ubuntu/sissi-billing-service/sissi-billing.new"
 if [ -f bin/web.tgz ]; then
   scp -q bin/web.tgz "$SERVER:/tmp/sissi-billing-web.tgz"
