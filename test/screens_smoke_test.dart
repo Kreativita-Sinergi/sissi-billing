@@ -165,6 +165,7 @@ Future<GlobalKey> _pumpApp(
   DeviceViewState view, {
   double dpr = 1,
   bool overlayPrompted = true,
+  bool overlayGranted = false,
 }) async {
   SharedPreferences.setMockInitialValues({'overlay_prompted': overlayPrompted});
   final prefs = await SharedPreferences.getInstance();
@@ -173,10 +174,10 @@ Future<GlobalKey> _pumpApp(
     ..devicePixelRatio = dpr;
   addTearDown(tester.view.reset);
   // Kanal native `sissi/tv`: semua method → false (tidak ada izin overlay,
-  // tidak ada input HDMI).
+  // tidak ada input HDMI), kecuali izin overlay bila [overlayGranted].
   tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
     const MethodChannel('sissi/tv'),
-    (call) async => false,
+    (call) async => call.method == 'canDrawOverlays' && overlayGranted,
   );
   final boundary = GlobalKey();
   await tester.pumpWidget(
@@ -278,21 +279,39 @@ void main() {
     await _unmount(tester);
   });
 
-  testWidgets('overlay permission prompt appears once after pairing', (
+  testWidgets('first launch asks for overlay permission before setup', (
     tester,
   ) async {
     final boundary = await _pumpApp(
       tester,
-      _scenarios()['idle']!,
+      _scenarios()['setup']!,
       overlayPrompted: false,
     );
     expect(find.text('Izinkan tampil di atas game'), findsOneWidget);
+    expect(find.text('Hubungkan ke Server'), findsNothing);
     expect(tester.takeException(), isNull);
-    await _shot(tester, boundary, 'overlay_prompt');
-    await _press(tester, LogicalKeyboardKey.arrowRight);
-    await _press(tester, LogicalKeyboardKey.select); // "Nanti Saja"
+    await _shot(tester, boundary, 'permission');
+    await _press(tester, LogicalKeyboardKey.arrowDown);
+    await _press(tester, LogicalKeyboardKey.select); // "Lewati untuk sekarang"
     await _settle(tester);
     expect(find.text('Izinkan tampil di atas game'), findsNothing);
+    expect(find.text('Hubungkan ke Server'), findsOneWidget);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getBool('overlay_prompted'), isTrue);
+    await _unmount(tester);
+  });
+
+  testWidgets('permission step is skipped when overlay is already allowed', (
+    tester,
+  ) async {
+    await _pumpApp(
+      tester,
+      _scenarios()['setup']!,
+      overlayPrompted: false,
+      overlayGranted: true,
+    );
+    expect(find.text('Izinkan tampil di atas game'), findsNothing);
+    expect(find.text('Hubungkan ke Server'), findsOneWidget);
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getBool('overlay_prompted'), isTrue);
     await _unmount(tester);

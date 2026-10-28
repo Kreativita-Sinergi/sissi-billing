@@ -14,6 +14,10 @@
 #
 # Update (`install -r`) menjaga data aplikasi, jadi pairing TV tidak hilang.
 #
+# Sekalian memberi izin "Tampilkan di atas aplikasi lain" (overlay) dan izin
+# runtime (notifikasi) lewat adb, supaya TV langsung melewati langkah izin di
+# layar pertama. Set GRANT_OVERLAY=0 untuk tidak memberikannya.
+#
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -55,7 +59,14 @@ for HOST in "$@"; do
     FAILED+=("$TARGET")
     continue
   fi
-  if "$ADB" -s "$TARGET" install -r "$APK"; then
+  if "$ADB" -s "$TARGET" install -r -g "$APK"; then
+    if [[ "${GRANT_OVERLAY:-1}" == "1" ]]; then
+      if "$ADB" -s "$TARGET" shell appops set "$PACKAGE" SYSTEM_ALERT_WINDOW allow >/dev/null 2>&1; then
+        echo "   ✅ Izin tampil di atas aplikasi lain: aktif"
+      else
+        echo "   ⚠️  Izin overlay tidak bisa diberikan lewat adb — aktifkan di layar pertama aplikasi."
+      fi
+    fi
     # Buka aplikasinya supaya TV langsung tampil layar billing.
     "$ADB" -s "$TARGET" shell monkey -p "$PACKAGE" -c android.intent.category.LEANBACK_LAUNCHER 1 >/dev/null 2>&1 \
       || "$ADB" -s "$TARGET" shell monkey -p "$PACKAGE" 1 >/dev/null 2>&1 || true

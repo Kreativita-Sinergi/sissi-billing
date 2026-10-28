@@ -46,40 +46,71 @@ void systemEffects(Ref ref) {
     );
 }
 
-/// Prompt sekali-tampil izin "Tampilkan di atas aplikasi lain" setelah TV
-/// terpasang. `true` = layar harus menampilkan dialog penjelasan.
+/// Status langkah izin "Tampilkan di atas aplikasi lain" saat pertama kali
+/// aplikasi dibuka.
+enum OverlayGate {
+  /// Sedang memeriksa izin (tampil splash).
+  checking,
+
+  /// Izin belum ada: tampilkan layar izin sebelum setup.
+  needed,
+
+  /// Sudah kembali dari Pengaturan tapi izinnya belum aktif.
+  stillMissing,
+
+  /// TV ini tidak punya layar pengaturan izin overlay.
+  unavailable,
+
+  /// Izin aktif, atau pemilik memilih melewatinya.
+  done,
+}
+
+/// Langkah pertama setelah aplikasi dipasang: minta izin overlay sebelum
+/// memilih server, supaya layar Waktu Habis & hitung mundur bisa tampil di
+/// atas game sejak hari pertama. Android tidak memberi izin ini saat
+/// instalasi — harus diaktifkan di Pengaturan (atau lewat
+/// `scripts/install_tv.sh`, yang memberikannya via adb).
 @Riverpod(keepAlive: true)
-class OverlayPrompt extends _$OverlayPrompt {
+class OverlayPermission extends _$OverlayPermission {
+  bool _openedSettings = false;
+
   @override
-  bool build() {
-    ref.listen(
-      deviceControllerProvider.select((s) => s.phase),
-      (_, phase) {
-        if (phase == AppPhase.ready) _check();
-      },
-      fireImmediately: true,
-    );
-    return false;
+  OverlayGate build() {
+    if (ref.read(localStoreProvider).overlayPrompted) return OverlayGate.done;
+    // Kembali dari Pengaturan → periksa lagi; lanjut otomatis bila sudah aktif.
+    ref.listen(appLifecycleControllerProvider, (prev, next) {
+      if (next == AppLifecycleState.resumed &&
+          prev != AppLifecycleState.resumed &&
+          state != OverlayGate.done) {
+        _check();
+      }
+    });
+    _check();
+    return OverlayGate.checking;
   }
 
   Future<void> _check() async {
-    final store = ref.read(localStoreProvider);
-    if (store.overlayPrompted) return;
-    // Dipanggil dari build() (fireImmediately): `state` baru boleh dibaca
-    // setelah jeda async ini.
+    // Dipanggil dari build(): `state` baru boleh disentuh setelah jeda async.
     final granted = await ref.read(tvNativeProvider).canDrawOverlays();
-    if (!ref.mounted || granted || state || store.overlayPrompted) return;
-    state = true;
+    if (!ref.mounted) return;
+    if (granted) {
+      await ref.read(localStoreProvider).setOverlayPrompted();
+      if (ref.mounted) state = OverlayGate.done;
+      return;
+    }
+    if (state == OverlayGate.unavailable) return;
+    state = _openedSettings ? OverlayGate.stillMissing : OverlayGate.needed;
   }
 
-  Future<void> allow() async {
-    await ref.read(localStoreProvider).setOverlayPrompted();
-    state = false;
-    await ref.read(tvNativeProvider).requestOverlayPermission();
+  Future<void> openSettings() async {
+    _openedSettings = true;
+    final opened = await ref.read(tvNativeProvider).requestOverlayPermission();
+    if (!ref.mounted) return;
+    if (!opened) state = OverlayGate.unavailable;
   }
 
-  Future<void> later() async {
+  Future<void> skip() async {
     await ref.read(localStoreProvider).setOverlayPrompted();
-    state = false;
+    if (ref.mounted) state = OverlayGate.done;
   }
 }

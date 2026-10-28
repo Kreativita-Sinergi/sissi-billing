@@ -8,17 +8,20 @@ part of 'router.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// Rute sepenuhnya mengikuti [AppPhase] dari DeviceController.
+/// Rute sepenuhnya mengikuti [AppPhase] dari DeviceController, didahului
+/// langkah izin overlay ([OverlayGate]) saat pertama kali aplikasi dibuka.
 
 @ProviderFor(router)
 final routerProvider = RouterProvider._();
 
-/// Rute sepenuhnya mengikuti [AppPhase] dari DeviceController.
+/// Rute sepenuhnya mengikuti [AppPhase] dari DeviceController, didahului
+/// langkah izin overlay ([OverlayGate]) saat pertama kali aplikasi dibuka.
 
 final class RouterProvider
     extends $FunctionalProvider<GoRouter, GoRouter, GoRouter>
     with $Provider<GoRouter> {
-  /// Rute sepenuhnya mengikuti [AppPhase] dari DeviceController.
+  /// Rute sepenuhnya mengikuti [AppPhase] dari DeviceController, didahului
+  /// langkah izin overlay ([OverlayGate]) saat pertama kali aplikasi dibuka.
   RouterProvider._()
     : super(
         from: null,
@@ -52,4 +55,4 @@ final class RouterProvider
   }
 }
 
-String _$routerHash() => r'0a0558d7d5d0f241c6bc0ff5a72c1ff7076911e9';
+String _$routerHash() => r'07ee309df34c31dfdd9f9ede4d1b98778b6c7cc0';

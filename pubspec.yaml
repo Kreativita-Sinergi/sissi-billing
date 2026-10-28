@@ -1,6 +1,6 @@
 name: sissi_billing_tv
 description: Aplikasi Android TV Sissi Billing — layar billing di samping PlayStation.
-version: 1.0.1+2
+version: 1.0.2+3
 publish_to: none
 
 environment:

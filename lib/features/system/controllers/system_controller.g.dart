@@ -62,61 +62,73 @@ final class SystemEffectsProvider extends $FunctionalProvider<void, void, void>
 
 String _$systemEffectsHash() => r'a1d6948b88bb8ad81483cd536adba7d9f2bb806a';
 
-/// Prompt sekali-tampil izin "Tampilkan di atas aplikasi lain" setelah TV
-/// terpasang. `true` = layar harus menampilkan dialog penjelasan.
+/// Langkah pertama setelah aplikasi dipasang: minta izin overlay sebelum
+/// memilih server, supaya layar Waktu Habis & hitung mundur bisa tampil di
+/// atas game sejak hari pertama. Android tidak memberi izin ini saat
+/// instalasi — harus diaktifkan di Pengaturan (atau lewat
+/// `scripts/install_tv.sh`, yang memberikannya via adb).
 
-@ProviderFor(OverlayPrompt)
-final overlayPromptProvider = OverlayPromptProvider._();
+@ProviderFor(OverlayPermission)
+final overlayPermissionProvider = OverlayPermissionProvider._();
 
-/// Prompt sekali-tampil izin "Tampilkan di atas aplikasi lain" setelah TV
-/// terpasang. `true` = layar harus menampilkan dialog penjelasan.
-final class OverlayPromptProvider
-    extends $NotifierProvider<OverlayPrompt, bool> {
-  /// Prompt sekali-tampil izin "Tampilkan di atas aplikasi lain" setelah TV
-  /// terpasang. `true` = layar harus menampilkan dialog penjelasan.
-  OverlayPromptProvider._()
+/// Langkah pertama setelah aplikasi dipasang: minta izin overlay sebelum
+/// memilih server, supaya layar Waktu Habis & hitung mundur bisa tampil di
+/// atas game sejak hari pertama. Android tidak memberi izin ini saat
+/// instalasi — harus diaktifkan di Pengaturan (atau lewat
+/// `scripts/install_tv.sh`, yang memberikannya via adb).
+final class OverlayPermissionProvider
+    extends $NotifierProvider<OverlayPermission, OverlayGate> {
+  /// Langkah pertama setelah aplikasi dipasang: minta izin overlay sebelum
+  /// memilih server, supaya layar Waktu Habis & hitung mundur bisa tampil di
+  /// atas game sejak hari pertama. Android tidak memberi izin ini saat
+  /// instalasi — harus diaktifkan di Pengaturan (atau lewat
+  /// `scripts/install_tv.sh`, yang memberikannya via adb).
+  OverlayPermissionProvider._()
     : super(
         from: null,
         argument: null,
         retry: null,
-        name: r'overlayPromptProvider',
+        name: r'overlayPermissionProvider',
         isAutoDispose: false,
         dependencies: null,
         $allTransitiveDependencies: null,
       );
 
   @override
-  String debugGetCreateSourceHash() => _$overlayPromptHash();
+  String debugGetCreateSourceHash() => _$overlayPermissionHash();
 
   @$internal
   @override
-  OverlayPrompt create() => OverlayPrompt();
+  OverlayPermission create() => OverlayPermission();
 
   /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(bool value) {
+  Override overrideWithValue(OverlayGate value) {
     return $ProviderOverride(
       origin: this,
-      providerOverride: $SyncValueProvider<bool>(value),
+      providerOverride: $SyncValueProvider<OverlayGate>(value),
     );
   }
 }
 
-String _$overlayPromptHash() => r'c5d96dcaa199761c6ea7e6fc53c1a751e92c55fb';
+String _$overlayPermissionHash() => r'b814c9299441c5d40827941578017adbca77e5e0';
 
-/// Prompt sekali-tampil izin "Tampilkan di atas aplikasi lain" setelah TV
-/// terpasang. `true` = layar harus menampilkan dialog penjelasan.
+/// Langkah pertama setelah aplikasi dipasang: minta izin overlay sebelum
+/// memilih server, supaya layar Waktu Habis & hitung mundur bisa tampil di
+/// atas game sejak hari pertama. Android tidak memberi izin ini saat
+/// instalasi — harus diaktifkan di Pengaturan (atau lewat
+/// `scripts/install_tv.sh`, yang memberikannya via adb).
 
-abstract class _$OverlayPrompt extends $Notifier<bool> {
-  bool build();
+abstract class _$OverlayPermission extends $Notifier<OverlayGate> {
+  OverlayGate build();
   @$mustCallSuper
   @override
   WhenComplete runBuild() {
-    final ref = this.ref as $Ref<bool, bool>;
+    final ref = this.ref as $Ref<OverlayGate, OverlayGate>;
     final element =
         ref.element
             as $ClassProviderElement<
-              AnyNotifier<bool, bool>,
-              bool,
+              AnyNotifier<OverlayGate, OverlayGate>,
+              OverlayGate,
               Object?,
               Object?
             >;

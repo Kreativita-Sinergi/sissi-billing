@@ -10,8 +10,6 @@ import 'package:sissi_billing_tv/features/station/views/widgets/maintenance_view
 import 'package:sissi_billing_tv/features/station/views/widgets/playing_view.dart';
 import 'package:sissi_billing_tv/features/station/views/widgets/timeup_view.dart';
 import 'package:sissi_billing_tv/features/station/views/widgets/top_bar.dart';
-import 'package:sissi_billing_tv/features/system/controllers/system_controller.dart';
-import 'package:sissi_billing_tv/features/system/views/widgets/overlay_permission_dialog.dart';
 import 'package:sissi_billing_tv/shared/motion/motion.dart';
 import 'package:sissi_billing_tv/shared/widgets/animated_backdrop.dart';
 
@@ -24,24 +22,6 @@ class StationScreen extends ConsumerStatefulWidget {
 }
 
 class _StationScreenState extends ConsumerState<StationScreen> {
-  bool _promptOpen = false;
-
-  @override
-  void initState() {
-    super.initState();
-    ref.listenManual(overlayPromptProvider, (_, show) {
-      if (show && !_promptOpen) _showOverlayPrompt();
-    }, fireImmediately: true);
-  }
-
-  Future<void> _showOverlayPrompt() async {
-    _promptOpen = true;
-    await WidgetsBinding.instance.endOfFrame;
-    if (!mounted) return;
-    await showOverlayPermissionDialog(context);
-    _promptOpen = false;
-  }
-
   @override
   Widget build(BuildContext context) {
     final device = ref.watch(deviceControllerProvider.select((s) => s.device));

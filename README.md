@@ -38,9 +38,12 @@ Saat PlayStation dimainkan, input HDMI berada di depan aplikasi. Agar layar
 **Waktu Habis** bisa muncul di atas game, Android memerlukan izin
 *Tampilkan di atas aplikasi lain* (`SYSTEM_ALERT_WINDOW`).
 
-Setelah TV pertama kali dipasangkan, aplikasi menampilkan penjelasan singkat dan
-tombol **Buka Pengaturan**. Pilih **Sissi Billing**, aktifkan izinnya, lalu tekan
-Kembali. Bila terlewat, buka manual di
+Izin ini diminta di **langkah pertama** saat aplikasi baru dipasang, sebelum
+memilih server. Tekan **Buka Pengaturan**, pilih **Sissi Billing**, aktifkan
+izinnya, lalu tekan Kembali — aplikasi mendeteksinya dan lanjut sendiri.
+Android tidak bisa memberi izin ini otomatis saat APK dipasang dari flashdisk/file
+manager; kalau dipasang dengan `./scripts/install_tv.sh`, izinnya langsung
+diberikan lewat adb dan langkah ini terlewati. Bila dilewati, buka manual di
 *Setelan → Aplikasi → Akses aplikasi khusus → Tampilkan di atas aplikasi lain*
 (nama menu berbeda-beda per merek TV).
 
@@ -124,5 +127,6 @@ satu jaringan:
 ```
 
 Skrip memasang/meng-update APK terbaru di `dist/` ke semua TV itu (`adb install -r`,
-data dan pairing tetap), lalu membuka aplikasinya. Bisa juga salin APK ke flashdisk
+data dan pairing tetap), memberi izin *Tampilkan di atas aplikasi lain*, lalu
+membuka aplikasinya. Bisa juga salin APK ke flashdisk
 dan pasang lewat file manager TV.

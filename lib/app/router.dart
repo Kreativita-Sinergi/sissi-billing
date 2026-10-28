@@ -7,12 +7,15 @@ import 'package:sissi_billing_tv/features/device/models/device_view_state.dart';
 import 'package:sissi_billing_tv/features/pairing/views/screens/pairing_screen.dart';
 import 'package:sissi_billing_tv/features/setup/views/screens/setup_screen.dart';
 import 'package:sissi_billing_tv/features/station/views/screens/station_screen.dart';
+import 'package:sissi_billing_tv/features/system/controllers/system_controller.dart';
+import 'package:sissi_billing_tv/features/system/views/screens/permission_screen.dart';
 import 'package:sissi_billing_tv/features/system/views/screens/splash_screen.dart';
 
 part 'router.g.dart';
 
 abstract final class AppRoutes {
   static const splash = '/';
+  static const permission = '/permission';
   static const setup = '/setup';
   static const pairing = '/pairing';
   static const station = '/station';
@@ -23,16 +26,30 @@ abstract final class AppRoutes {
     AppPhase.pairing => pairing,
     AppPhase.ready => station,
   };
+
+  /// Langkah izin overlay mendahului semua fase lain sampai selesai.
+  static String resolve(AppPhase phase, OverlayGate gate) => switch (gate) {
+    OverlayGate.done => forPhase(phase),
+    OverlayGate.checking => splash,
+    _ => permission,
+  };
 }
 
-/// Rute sepenuhnya mengikuti [AppPhase] dari DeviceController.
+/// Rute sepenuhnya mengikuti [AppPhase] dari DeviceController, didahului
+/// langkah izin overlay ([OverlayGate]) saat pertama kali aplikasi dibuka.
 @Riverpod(keepAlive: true)
 GoRouter router(Ref ref) {
-  final phase = ValueNotifier(ref.read(deviceControllerProvider).phase);
-  ref.listen(
-    deviceControllerProvider.select((s) => s.phase),
-    (_, next) => phase.value = next,
+  String current() => AppRoutes.resolve(
+    ref.read(deviceControllerProvider).phase,
+    ref.read(overlayPermissionProvider),
   );
+  final target = ValueNotifier(current());
+  ref
+    ..listen(
+      deviceControllerProvider.select((s) => s.phase),
+      (_, _) => target.value = current(),
+    )
+    ..listen(overlayPermissionProvider, (_, _) => target.value = current());
 
   Page<void> fade(GoRouterState state, Widget child) => CustomTransitionPage(
     key: state.pageKey,
@@ -44,15 +61,17 @@ GoRouter router(Ref ref) {
 
   final router = GoRouter(
     initialLocation: AppRoutes.splash,
-    refreshListenable: phase,
-    redirect: (context, state) {
-      final target = AppRoutes.forPhase(phase.value);
-      return state.matchedLocation == target ? null : target;
-    },
+    refreshListenable: target,
+    redirect: (context, state) =>
+        state.matchedLocation == target.value ? null : target.value,
     routes: [
       GoRoute(
         path: AppRoutes.splash,
         pageBuilder: (_, s) => fade(s, const SplashScreen()),
+      ),
+      GoRoute(
+        path: AppRoutes.permission,
+        pageBuilder: (_, s) => fade(s, const PermissionScreen()),
       ),
       GoRoute(
         path: AppRoutes.setup,
@@ -70,7 +89,7 @@ GoRouter router(Ref ref) {
   );
   ref.onDispose(() {
     router.dispose();
-    phase.dispose();
+    target.dispose();
   });
   return router;
 }
