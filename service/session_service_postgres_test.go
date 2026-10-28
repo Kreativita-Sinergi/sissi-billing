@@ -33,6 +33,7 @@ type testEnv struct {
 	bookings BookingService
 	trx      TransactionService
 	stations StationService
+	catalog  CatalogService
 	actor    helper.Actor
 }
 
@@ -101,6 +102,7 @@ func newTestEnv(t *testing.T) *testEnv {
 		trx:      NewTransactionService(tx, transactionRepo, productRepo, settingRepo, memberRepo, numbers, rt),
 		shifts:   NewShiftService(tx, repository.NewShiftRepository(db), memberRepo, rt),
 		devices:  NewDeviceService(deviceRepo, stationRepo, productRepo, pricingRepo, hub, rt),
+		catalog:  NewCatalogService(settingRepo, pricingRepo, productRepo, rt),
 		actor:    helper.Actor{Id: userID, Name: "Kasir", Role: entity.RoleKasir},
 	}
 }
@@ -515,5 +517,26 @@ func TestHdmiInputSelection(t *testing.T) {
 	// TV tidak tersambung WebSocket: tombol "Coba di TV" menjawab konflik.
 	if err := e.devices.TestHdmiInput(ctx, paired.Id, ""); err == nil {
 		t.Fatal("expected offline TV to be reported")
+	}
+}
+
+func TestQrisUpload(t *testing.T) {
+	e := newTestEnv(t)
+	ctx := context.Background()
+	// PNG 1×1 piksel.
+	png := "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII="
+	if _, err := e.catalog.SaveQris(ctx, "data:text/html;base64,PGI+"); err == nil {
+		t.Fatal("non-image accepted")
+	}
+	out, err := e.catalog.SaveQris(ctx, png)
+	if err != nil || out.Image != png || out.UpdatedAt == nil {
+		t.Fatalf("save: %v %+v", err, out)
+	}
+	st, err := e.catalog.GetSetting(ctx)
+	if err != nil || !st.HasQris {
+		t.Fatalf("settings should report has_qris: %v %+v", err, st)
+	}
+	if out, err = e.catalog.SaveQris(ctx, ""); err != nil || out.Image != "" {
+		t.Fatalf("delete: %v %+v", err, out)
 	}
 }

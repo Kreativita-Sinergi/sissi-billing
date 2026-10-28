@@ -5,6 +5,7 @@ import (
 
 	"sissi-billing/data/request"
 	"sissi-billing/data/response"
+	"sissi-billing/helper"
 	"sissi-billing/service"
 
 	"github.com/gin-gonic/gin"
@@ -14,6 +15,9 @@ import (
 type CatalogController interface {
 	GetSetting(ctx *gin.Context)
 	SaveSetting(ctx *gin.Context)
+	GetQris(ctx *gin.Context)
+	SaveQris(ctx *gin.Context)
+	DeleteQris(ctx *gin.Context)
 	ListRatePlans(ctx *gin.Context)
 	CreateRatePlan(ctx *gin.Context)
 	UpdateRatePlan(ctx *gin.Context)
@@ -42,6 +46,24 @@ func (c *catalogController) SaveSetting(ctx *gin.Context) {
 	handleBody(ctx, http.StatusOK, "Pengaturan disimpan", func(in request.SettingRequest) (response.SettingResponse, error) {
 		return c.service.SaveSetting(ctx.Request.Context(), in)
 	})
+}
+
+func (c *catalogController) GetQris(ctx *gin.Context) {
+	handleList(ctx, func() (response.QrisResponse, error) { return c.service.GetQris(ctx.Request.Context()) })
+}
+
+func (c *catalogController) SaveQris(ctx *gin.Context) {
+	handleBody(ctx, http.StatusOK, "QRIS disimpan", func(in request.QrisRequest) (response.QrisResponse, error) {
+		return c.service.SaveQris(ctx.Request.Context(), in.Image)
+	})
+}
+
+func (c *catalogController) DeleteQris(ctx *gin.Context) {
+	if _, err := c.service.SaveQris(ctx.Request.Context(), ""); err != nil {
+		helper.RespondError(ctx, err, "")
+		return
+	}
+	ctx.JSON(http.StatusOK, helper.BuildResponse(true, "QRIS dihapus", gin.H{}))
 }
 
 func (c *catalogController) ListRatePlans(ctx *gin.Context) {

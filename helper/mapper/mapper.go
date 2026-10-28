@@ -17,7 +17,8 @@ func Setting(s entity.Setting) response.SettingResponse {
 	return response.SettingResponse{
 		BusinessName: s.BusinessName, Address: s.Address, Phone: s.Phone,
 		WarnBeforeMinutes: s.WarnBeforeMinutes, TaxPercent: s.TaxPercent,
-		ReceiptFooter: s.ReceiptFooter, IdleMessage: s.IdleMessage, BookingHoldMinutes: s.BookingHoldMinutes, UpdatedAt: s.UpdatedAt,
+		ReceiptFooter: s.ReceiptFooter, IdleMessage: s.IdleMessage, BookingHoldMinutes: s.BookingHoldMinutes,
+		HasQris: s.HasQris, QrisUpdatedAt: s.QrisUpdatedAt, UpdatedAt: s.UpdatedAt,
 	}
 }
 

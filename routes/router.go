@@ -152,6 +152,7 @@ func SetupRouter(workerCtx context.Context, version, httpPort string) *gin.Engin
 	auth.GET("/packages", catalogController.ListPackages)
 	auth.GET("/rate-plans", catalogController.ListRatePlans)
 	auth.GET("/settings", catalogController.GetSetting)
+	auth.GET("/settings/qris", catalogController.GetQris)
 
 	auth.GET("/devices", deviceController.List)
 	auth.POST("/devices/pair", deviceController.Pair)
@@ -210,6 +211,8 @@ func SetupRouter(workerCtx context.Context, version, httpPort string) *gin.Engin
 	owner.POST("/members/:id/adjust", memberBookingController.Adjust)
 
 	owner.PUT("/settings", catalogController.SaveSetting)
+	owner.PUT("/settings/qris", catalogController.SaveQris)
+	owner.DELETE("/settings/qris", catalogController.DeleteQris)
 	owner.DELETE("/devices/:id", deviceController.Delete)
 
 	owner.GET("/users", authController.ListUsers)

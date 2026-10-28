@@ -25,15 +25,23 @@ type LoginResponse struct {
 }
 
 type SettingResponse struct {
-	BusinessName       string    `json:"business_name"`
-	Address            string    `json:"address"`
-	Phone              string    `json:"phone"`
-	WarnBeforeMinutes  int       `json:"warn_before_minutes"`
-	TaxPercent         float64   `json:"tax_percent"`
-	ReceiptFooter      string    `json:"receipt_footer"`
-	IdleMessage        string    `json:"idle_message"`
-	BookingHoldMinutes int       `json:"booking_hold_minutes"`
-	UpdatedAt          time.Time `json:"updated_at"`
+	BusinessName       string     `json:"business_name"`
+	Address            string     `json:"address"`
+	Phone              string     `json:"phone"`
+	WarnBeforeMinutes  int        `json:"warn_before_minutes"`
+	TaxPercent         float64    `json:"tax_percent"`
+	ReceiptFooter      string     `json:"receipt_footer"`
+	IdleMessage        string     `json:"idle_message"`
+	BookingHoldMinutes int        `json:"booking_hold_minutes"`
+	HasQris            bool       `json:"has_qris"`
+	QrisUpdatedAt      *time.Time `json:"qris_updated_at"`
+	UpdatedAt          time.Time  `json:"updated_at"`
+}
+
+type QrisResponse struct {
+	// Data URL gambar QRIS ("" = belum di-upload).
+	Image     string     `json:"image"`
+	UpdatedAt *time.Time `json:"updated_at"`
 }
 
 type RatePlanResponse struct {

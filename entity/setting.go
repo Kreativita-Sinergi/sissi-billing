@@ -11,5 +11,7 @@ type Setting struct {
 	ReceiptFooter      string
 	IdleMessage        string
 	BookingHoldMinutes int
+	HasQris            bool
+	QrisUpdatedAt      *time.Time
 	UpdatedAt          time.Time
 }

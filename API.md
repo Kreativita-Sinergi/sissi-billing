@@ -70,6 +70,7 @@ Rute bertanda 👑 hanya untuk `role = owner`.
 | GET 👑 | `/reports?from=YYYY-MM-DD&to=YYYY-MM-DD` | `ReportResponse` |
 | GET / POST 👑 / PUT 👑 / DELETE 👑 | `/products`, `/packages`, `/rate-plans` | Data master |
 | GET / PUT 👑 | `/settings` | Pengaturan rental |
+| GET · PUT 👑 · DELETE 👑 | `/settings/qris` | Gambar QRIS statis `{image}` (data URL PNG/JPEG/WebP, ≤ 1 MB). `GET` → `{image, updated_at}`; `/settings` hanya membawa `has_qris`. |
 | GET | `/devices` | Daftar TV |
 | POST | `/devices/pair` | `{pair_code, station_id, name}` |
 | PUT | `/devices/:id` | `{name, station_id, hdmi_input_id?}` — `hdmi_input_id` harus salah satu `hdmi_inputs` TV itu, `""` = otomatis. |

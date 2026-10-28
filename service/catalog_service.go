@@ -2,6 +2,8 @@ package service
 
 import (
 	"context"
+	"encoding/base64"
+	"regexp"
 	"strings"
 
 	"sissi-billing/data/request"
@@ -19,6 +21,8 @@ import (
 type CatalogService interface {
 	GetSetting(ctx context.Context) (response.SettingResponse, error)
 	SaveSetting(ctx context.Context, in request.SettingRequest) (response.SettingResponse, error)
+	GetQris(ctx context.Context) (response.QrisResponse, error)
+	SaveQris(ctx context.Context, image string) (response.QrisResponse, error)
 
 	ListRatePlans(ctx context.Context) ([]response.RatePlanResponse, error)
 	CreateRatePlan(ctx context.Context, in request.RatePlanRequest) (response.RatePlanResponse, error)
@@ -68,6 +72,39 @@ func (s *catalogService) SaveSetting(ctx context.Context, in request.SettingRequ
 	// Nama rental & pesan layar tunggu tampil di TV.
 	s.realtime.RefreshAllDevices(ctx)
 	return mapper.Setting(st), nil
+}
+
+// MaxQrisBytes membatasi ukuran gambar QRIS setelah di-decode. Kasir web
+// sudah memperkecilnya sebelum upload; ini hanya pagar pengaman.
+const MaxQrisBytes = 1 << 20
+
+var qrisPrefix = regexp.MustCompile(`^data:image/(png|jpeg|webp);base64,`)
+
+func (s *catalogService) GetQris(ctx context.Context) (response.QrisResponse, error) {
+	img, at, err := s.settings.GetQris(ctx)
+	return response.QrisResponse{Image: img, UpdatedAt: at}, err
+}
+
+// SaveQris menyimpan gambar QRIS ("" = hapus).
+func (s *catalogService) SaveQris(ctx context.Context, image string) (response.QrisResponse, error) {
+	image = strings.TrimSpace(image)
+	if image != "" {
+		m := qrisPrefix.FindString(image)
+		if m == "" {
+			return response.QrisResponse{}, helper.NewBadRequest("Gambar QRIS harus PNG, JPG, atau WebP")
+		}
+		raw, err := base64.StdEncoding.DecodeString(image[len(m):])
+		if err != nil {
+			return response.QrisResponse{}, helper.NewBadRequest("Gambar QRIS rusak")
+		}
+		if len(raw) > MaxQrisBytes {
+			return response.QrisResponse{}, helper.NewBadRequest("Gambar QRIS terlalu besar (maksimal 1 MB)")
+		}
+	}
+	if err := s.settings.SaveQris(ctx, image); err != nil {
+		return response.QrisResponse{}, err
+	}
+	return s.GetQris(ctx)
 }
 
 func ratePlanFrom(in request.RatePlanRequest) entity.RatePlan {

@@ -228,3 +228,8 @@ type BookingRequest struct {
 	PackageId       *uuid.UUID `json:"package_id"`
 	Note            string     `json:"note"`
 }
+
+type QrisRequest struct {
+	// Data URL gambar QRIS (PNG / JPEG / WebP).
+	Image string `json:"image" binding:"required"`
+}
