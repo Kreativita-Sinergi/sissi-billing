@@ -1,54 +1,32 @@
-import { AlertCircle, BarChart3, ChevronRight, Coffee, Eye, EyeOff, Lock, Monitor, Timer, Tv, User as UserIcon } from 'lucide-react'
+import { AlertCircle, BarChart3, ChevronRight, Coffee, Eye, EyeOff, Lock, Timer, Tv, User as UserIcon, WifiOff } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { http, ApiError, api, errorMessage } from '@/api/client'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { SissiLogo } from '@/components/ui/logo'
-import { displayServer, getServerUrl, normalizeServerUrl, setServerUrl } from '@/lib/server'
+import { getServerUrl } from '@/lib/server'
 import { cn } from '@/lib/utils'
 import { useAuth } from '@/store/auth'
 import type { LoginResponse } from '@/types/api'
 import { GamingHero } from './GamingHero'
 
-type ServerStatus = 'unknown' | 'ok' | 'down'
-
 export function LoginPage() {
   const signIn = useAuth((s) => s.signIn)
-  const [server, setServer] = useState(getServerUrl() || '')
-  const [showServer, setShowServer] = useState(false)
-  const [status, setStatus] = useState<ServerStatus>('unknown')
-  const [checking, setChecking] = useState(true)
+  // Server selalu yang bawaan build (apibilling.sissi.id untuk web di Vercel); di sini hanya dicek bisa dihubungi atau tidak.
+  const [serverDown, setServerDown] = useState(false)
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [obscure, setObscure] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
 
-  const check = async (url?: string) => {
-    if (url !== undefined) {
-      setServerUrl(url)
-      setServer(getServerUrl())
-    }
-    setChecking(true)
-    try {
-      // /health ada di luar /api/v1.
-      await http.get(`${getServerUrl() || ''}/health`, { baseURL: '' })
-      setStatus('ok')
-    } catch {
-      setStatus('down')
-    } finally {
-      setChecking(false)
-    }
-  }
-
   useEffect(() => {
     let alive = true
     http
       .get(`${getServerUrl() || ''}/health`, { baseURL: '' })
-      .then(() => alive && setStatus('ok'))
-      .catch(() => alive && setStatus('down'))
-      .finally(() => alive && setChecking(false))
+      .then(() => alive && setServerDown(false))
+      .catch(() => alive && setServerDown(true))
     return () => {
       alive = false
     }
@@ -72,7 +50,6 @@ export function LoginPage() {
     }
   }
 
-  const dot = checking ? 'bg-warning animate-pulse' : status === 'ok' ? 'bg-success' : status === 'down' ? 'bg-danger' : 'bg-muted'
 
   return (
     <div className="flex min-h-full bg-white">
@@ -83,25 +60,13 @@ export function LoginPage() {
           <h1 className="mt-9 text-[28px] font-extrabold tracking-tight">Masuk ke Sissi Billing</h1>
           <p className="mt-2 leading-relaxed text-sub">Pantau semua stasiun PlayStation, atur sesi main, dan terima pembayaran dari satu layar.</p>
 
-          <button type="button" onClick={() => setShowServer((v) => !v)} className="mt-7 flex w-full items-center gap-3 rounded-xl bg-surface-alt px-3.5 py-3 text-left">
-            <span className={cn('size-2.5 shrink-0 rounded-full', dot)} />
-            <span className="min-w-0 flex-1">
-              <span className="block text-[11.5px] font-semibold text-sub">Server</span>
-              <span className="block truncate text-[13.5px] font-bold">{displayServer()}</span>
-            </span>
-            <span className="text-[13px] font-bold text-primary">{showServer ? 'Tutup' : 'Ubah'}</span>
-          </button>
-          {showServer ? (
-            <div className="mt-2.5 flex gap-2">
-              <Input icon={<Monitor />} value={server} placeholder="mis. 192.168.1.10 atau apibilling.sissi.id" onChange={(e) => setServer(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), void check(server))} />
-              <Button type="button" variant="outline" className="h-11" loading={checking} onClick={() => void check(server)}>
-                Tes
-              </Button>
+          {serverDown ? (
+            <div className="mt-6 flex items-center gap-2.5 rounded-xl bg-warning-light p-3 text-[13px] font-semibold text-[#B7791F]">
+              <WifiOff className="size-[18px] shrink-0" /> Server billing belum terjangkau. Periksa koneksi internet, lalu muat ulang halaman.
             </div>
           ) : null}
-          {showServer && server && normalizeServerUrl(server) === '' ? <p className="mt-1.5 text-[12.5px] text-danger">Alamat server tidak valid.</p> : null}
 
-          <div className="mt-5 space-y-3.5">
+          <div className="mt-7 space-y-3.5">
             <Input icon={<UserIcon />} placeholder="Username" autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)} autoFocus />
             <div className="relative">
               <Input icon={<Lock />} placeholder="Password" type={obscure ? 'password' : 'text'} autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className="pr-11" />

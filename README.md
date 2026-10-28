@@ -33,8 +33,9 @@ mengirimnya ke server.
 *Instal Sissi Billing*. Kasir mendapat ikon di desktop, terbuka tanpa bilah
 browser, dan diperbarui otomatis setiap kali server di-deploy.
 
-Alamat server bisa diganti di layar login (**Server → Ubah**), misalnya bila web
-dibuka dari internet tetapi servernya ada di LAN rental.
+Alamat server API tertanam saat build (`VITE_API_URL`; di Vercel
+`https://apibilling.sissi.id`) dan tidak bisa diganti dari layar login. Bila
+kosong, web memakai origin-nya sendiri (disajikan server Go).
 
 ## Struktur
 

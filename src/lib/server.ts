@@ -1,6 +1,6 @@
-// Alamat server API. Urutannya: pilihan di layar login (localStorage) →
-// VITE_API_URL saat build (web di Vercel: https://apibilling.sissi.id) →
-// origin halaman (web disajikan server Go itu sendiri, mis. di PC rental).
+// Alamat server API: VITE_API_URL saat build (web di Vercel:
+// https://apibilling.sissi.id), atau origin halaman bila kosong (web
+// disajikan server Go itu sendiri, mis. di PC rental).
 
 const KEY = 'sissi.server_url'
 
@@ -25,27 +25,17 @@ export function normalizeServerUrl(input: string): string {
 
 const BUILD_DEFAULT = normalizeServerUrl(import.meta.env.VITE_API_URL ?? '')
 
-/** '' = origin halaman ini (atau proxy dev Vite). */
-export function getServerUrl(): string {
-  try {
-    return localStorage.getItem(KEY) ?? BUILD_DEFAULT
-  } catch {
-    return BUILD_DEFAULT
-  }
+// Dulu alamat server bisa diganti di layar login dan disimpan di browser.
+// Sekarang kasir sepenuhnya online, jadi selalu memakai alamat bawaan build;
+// sisa pilihan lama dibuang supaya tidak menyangkut ke server yang salah.
+try {
+  localStorage.removeItem(KEY)
+} catch {
+  // abaikan
 }
 
-export function setServerUrl(url: string) {
-  // Kosong / sama dengan bawaan = kembali ke bawaan (tidak disimpan).
-  const normalized = normalizeServerUrl(url) || BUILD_DEFAULT
-  const isDefault = normalized === BUILD_DEFAULT || (!BUILD_DEFAULT && normalized === window.location.origin)
-  try {
-    if (isDefault) localStorage.removeItem(KEY)
-    else localStorage.setItem(KEY, normalized)
-  } catch {
-    // mode privat: pakai bawaan
-  }
-  return isDefault ? BUILD_DEFAULT : normalized
-}
+/** '' = origin halaman ini (web disajikan server Go / proxy dev Vite). */
+export const getServerUrl = (): string => BUILD_DEFAULT
 
 /** Alamat yang ditampilkan ke pengguna. */
 export const displayServer = () => getServerUrl() || window.location.origin
