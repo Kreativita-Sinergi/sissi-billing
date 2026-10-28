@@ -243,3 +243,15 @@ type QrisRequest struct {
 	// Data URL gambar QRIS (PNG / JPEG / WebP).
 	Image string `json:"image" binding:"required"`
 }
+
+// AdminTenantUpdateRequest: PATCH /admin/tenants/:id. Semua kolom opsional;
+// trial_ends_at dan extend_trial_days tidak boleh dikirim bersamaan.
+type AdminTenantUpdateRequest struct {
+	Name   *string `json:"name"`
+	Status *string `json:"status"`
+	// TrialEndsAt: RFC3339, mis. 2026-12-31T23:59:59+07:00.
+	TrialEndsAt *time.Time `json:"trial_ends_at"`
+	// ExtendTrialDays: tambah N hari dari akhir trial (atau dari sekarang
+	// bila trial sudah lewat).
+	ExtendTrialDays *int `json:"extend_trial_days"`
+}

@@ -29,6 +29,12 @@ var db *pgxpool.Pool
 // workerCtx selesai.
 func SetupRouter(workerCtx context.Context, version, httpPort string) *gin.Engine {
 	db = config.SetupDatabase()
+	return NewRouter(workerCtx, db, version, httpPort)
+}
+
+// NewRouter merakit router di atas pool yang sudah dimigrasi (dipakai juga
+// oleh tes HTTP dengan database tes).
+func NewRouter(workerCtx context.Context, db *pgxpool.Pool, version, httpPort string) *gin.Engine {
 	seeder.Run(workerCtx, db)
 
 	hub := realtime.NewHub()
@@ -49,6 +55,8 @@ func SetupRouter(workerCtx context.Context, version, httpPort string) *gin.Engin
 	shiftRepo := repository.NewShiftRepository(db)
 	memberRepo := repository.NewMemberRepository(db)
 	bookingRepo := repository.NewBookingRepository(db)
+	// Satu-satunya repository lintas tenant: hanya untuk AdminService.
+	platformAdminRepo := repository.NewPlatformAdminRepository(db)
 
 	// Service
 	jwtService := service.NewJWTService()
@@ -66,6 +74,7 @@ func SetupRouter(workerCtx context.Context, version, httpPort string) *gin.Engin
 	bookingService := service.NewBookingService(txManager, bookingRepo, stationRepo, memberRepo, pricingRepo, settingRepo,
 		sessionService, realtimeService)
 	reportService := service.NewReportService(reportRepo, sessionRepo, deviceRepo, stationService, hub)
+	adminService := service.NewAdminService(platformAdminRepo, tenantRepo, userRepo, deviceRepo, hub)
 
 	hub.OnDeviceStatus = deviceService.OnStatus
 
@@ -91,6 +100,7 @@ func SetupRouter(workerCtx context.Context, version, httpPort string) *gin.Engin
 	deviceController := controller.NewDeviceController(deviceService, stationService, hub)
 	shiftController := controller.NewShiftController(shiftService, sessionService)
 	memberBookingController := controller.NewMemberBookingController(memberService, bookingService, catalogService)
+	adminController := controller.NewAdminController(adminService)
 
 	r := gin.New()
 	// Di belakang nginx: percayai X-Forwarded-For hanya dari proxy yang
@@ -224,6 +234,12 @@ func SetupRouter(workerCtx context.Context, version, httpPort string) *gin.Engin
 	owner.POST("/users", authController.CreateUser)
 	owner.PUT("/users/:id", authController.UpdateUser)
 	owner.DELETE("/users/:id", authController.DeleteUser)
+
+	// ── Admin Sissi (lintas rental, akun di PLATFORM_ADMINS) ─────────────
+	admin := auth.Group("/admin", middleware.RequirePlatformAdmin(adminService))
+	admin.GET("/tenants", adminController.ListTenants)
+	admin.GET("/tenants/:id", adminController.TenantDetail)
+	admin.PATCH("/tenants/:id", adminController.UpdateTenant)
 
 	serveWeb(r)
 	return r

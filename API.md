@@ -99,7 +99,7 @@ Rute bertanda 👑 hanya untuk `role = owner`.
 
 | Method | Path | Keterangan |
 | --- | --- | --- |
-| GET | `/auth/me` | Profil: field `UserResponse` + `tenant` |
+| GET | `/auth/me` | Profil: field `UserResponse` + `tenant` (`is_platform_admin` = akun Admin Sissi, lihat bawah) |
 | POST | `/auth/change-password` | `{old_password, new_password}` |
 | GET | `/dashboard` | `DashboardResponse` |
 | GET | `/stations` | `[]StationResponse` (dengan sesi & perangkat) |
@@ -165,6 +165,53 @@ Pesan WebSocket ke monitor (hanya kejadian milik rental akun yang tersambung):
 | `booking.updated` | `BookingResponse` |
 | `member.updated` | `MemberResponse` (setelah isi ulang) |
 | `shift.updated` | shift dibuka/ditutup — muat ulang `/shifts/current` |
+
+## Admin Sissi (lintas rental)
+
+Untuk tim Sissi mengelola rental yang mendaftar sendiri. Akun Admin Sissi = akun mana pun (di rental
+mana pun) yang `username`-nya (atau email pemilik) tercantum di env **`PLATFORM_ADMINS`** (pisahkan
+koma, huruf besar/kecil bebas, mis. `PLATFORM_ADMINS=admin,ops@sissi.id`). Kosong = tidak ada admin.
+Login dan `GET /auth/me` membawa `user.is_platform_admin: true` untuk akun itu (`false` untuk yang lain).
+
+Semua rute di bawah memakai JWT biasa + middleware `RequirePlatformAdmin` (akun dicek ulang ke
+database setiap request). Bukan admin → **403** `error.code = "FORBIDDEN"` "Halaman ini khusus Admin Sissi".
+Hanya rute-rute ini yang membaca data lintas rental (`repository.PlatformAdminRepository`).
+
+| Method | Path | Keterangan |
+| --- | --- | --- |
+| GET | `/admin/tenants?search=&status=` | `{items: []AdminTenantResponse, summary}` terbaru dulu. `search` mencocokkan nama rental, nama/email pemilik, HP. `status`: `trial` (masih berjalan) · `trial_expired` · `active` · `suspended` (kosong = semua). `summary` selalu untuk semua rental. |
+| GET | `/admin/tenants/:id` | `AdminTenantResponse` + `today: {transactions, revenue}` (lunas sejak 00:00 WIB) + `users: []UserResponse` |
+| PATCH | `/admin/tenants/:id` | `{status?, trial_ends_at?, extend_trial_days?, name?}` → `AdminTenantResponse` |
+
+`AdminTenantResponse`:
+
+```json
+{
+  "id": "uuid", "name": "Rental Budi", "status": "trial", "trial_ends_at": "2026-11-11T21:00:41+07:00",
+  "days_left": 14, "trial_expired": false, "is_own": false,
+  "created_at": "…", "updated_at": "…",
+  "owner": { "name": "Budi", "username": "budi@example.com", "phone": "081234567890" },
+  "counts": { "stations": 4, "devices": 3, "users": 2 },
+  "activity": { "last_session_at": "…", "last_login_at": "…", "sessions_30d": 120, "revenue_30d": 2450000 }
+}
+```
+
+`summary`: `{total, trial, trial_expired, active, suspended}` (`trial` tidak termasuk yang sudah habis).
+`counts.devices` = TV yang sudah dipasangkan; `activity.*_30d` = 30 hari terakhir (sesi selain batal,
+transaksi lunas). `is_own` = rental akun admin yang login.
+
+PATCH (semua opsional, minimal satu):
+
+- `status`: `trial` · `active` · `suspended`. Jadi `active` tidak mengubah `trial_ends_at`.
+  `trial` wajib punya tanggal akhir (sudah ada atau dikirim).
+- `trial_ends_at` (RFC3339) **atau** `extend_trial_days` (1–365), tidak boleh keduanya. Perpanjangan
+  dihitung dari `trial_ends_at` bila masih berjalan, dari sekarang bila sudah habis.
+- `name`: 1–100 karakter.
+- `suspended` berlaku seketika: login rental itu → 403 `TENANT_SUSPENDED`, token yang sudah ada → 403
+  `TENANT_SUSPENDED` pada request berikutnya (status dibaca dari database setiap request, juga untuk TV),
+  dan WebSocket monitor kasir & TV-nya diputus (sambung ulang ditolak).
+- Menonaktifkan rental admin sendiri → **400** "Tidak bisa menonaktifkan rental Anda sendiri".
+- Error lain: 400 (nilai tidak valid / tidak ada perubahan), 404 "Rental tidak ditemukan".
 
 ## Tarif berdasarkan jam
 

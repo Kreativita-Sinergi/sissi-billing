@@ -248,3 +248,26 @@ func (h *Hub) IsOnline(deviceID uuid.UUID) bool {
 	_, ok := h.devices[deviceID]
 	return ok
 }
+
+// DisconnectTenant memutus semua monitor kasir milik tenantID (mis. saat
+// rental dinonaktifkan Admin Sissi). Monitor yang menyambung ulang ditolak
+// middleware karena rentalnya sudah tidak aktif.
+func (h *Hub) DisconnectTenant(tenantID uuid.UUID) int {
+	h.mu.RLock()
+	clients := make([]*client, 0, len(h.admins[tenantID]))
+	for c := range h.admins[tenantID] {
+		clients = append(clients, c)
+	}
+	h.mu.RUnlock()
+	for _, c := range clients {
+		c.close()
+	}
+	return len(clients)
+}
+
+// AdminCount: jumlah monitor kasir yang tersambung untuk tenantID.
+func (h *Hub) AdminCount(tenantID uuid.UUID) int {
+	h.mu.RLock()
+	defer h.mu.RUnlock()
+	return len(h.admins[tenantID])
+}

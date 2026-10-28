@@ -6,12 +6,16 @@ import (
 
 	"sissi-billing/data/response"
 	"sissi-billing/entity"
+	"sissi-billing/helper"
+
+	"github.com/google/uuid"
 )
 
 func User(u entity.User) response.UserResponse {
 	return response.UserResponse{
 		Id: u.Id, Name: u.Name, Username: u.Username, Role: u.Role,
 		IsActive: u.IsActive, LastLoginAt: u.LastLoginAt, CreatedAt: u.CreatedAt,
+		IsPlatformAdmin: helper.IsPlatformAdmin(u.Username, u.TenantId),
 	}
 }
 
@@ -162,5 +166,20 @@ func Booking(b entity.Booking) response.BookingResponse {
 		Phone: b.Phone, StartAt: b.StartAt, EndAt: b.EndAt(), DurationMinutes: b.DurationMinutes, PackageId: b.PackageId,
 		PackageName: b.PackageName, Status: b.Status, SessionId: b.SessionId, Note: b.Note, CreatedBy: b.CreatedBy,
 		CreatedAt: b.CreatedAt,
+	}
+}
+
+// AdminTenant: rental untuk halaman Admin Sissi. own = tenant akun admin
+// yang sedang login.
+func AdminTenant(o entity.TenantOverview, now time.Time, own uuid.UUID) response.AdminTenantResponse {
+	return response.AdminTenantResponse{
+		Id: o.Id, Name: o.Name, Status: o.Status, TrialEndsAt: o.TrialEndsAt,
+		DaysLeft: o.DaysLeft(now), TrialExpired: o.TrialExpired(now), IsOwn: o.Id == own,
+		CreatedAt: o.CreatedAt, UpdatedAt: o.UpdatedAt,
+		Owner:  response.AdminTenantOwner{Name: o.OwnerName, Username: o.OwnerUsername, Phone: o.ContactPhone},
+		Counts: response.AdminTenantCounts{Stations: o.Stations, Devices: o.Devices, Users: o.Users},
+		Activity: response.AdminTenantActivity{
+			LastSessionAt: o.LastSessionAt, LastLoginAt: o.LastLoginAt, Sessions30d: o.Sessions30d, Revenue30d: o.Revenue30d,
+		},
 	}
 }

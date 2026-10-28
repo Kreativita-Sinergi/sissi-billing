@@ -14,6 +14,9 @@ type UserResponse struct {
 	IsActive    bool       `json:"is_active"`
 	LastLoginAt *time.Time `json:"last_login_at"`
 	CreatedAt   time.Time  `json:"created_at"`
+	// IsPlatformAdmin: akun tim Sissi (env PLATFORM_ADMINS) yang boleh
+	// membuka /admin untuk mengatur semua rental.
+	IsPlatformAdmin bool `json:"is_platform_admin"`
 }
 
 // TenantResponse: rental pemilik akun yang sedang login.
@@ -437,4 +440,71 @@ type MemberLedgerResponse struct {
 type MemberDetailResponse struct {
 	MemberResponse
 	Ledger []MemberLedgerResponse `json:"ledger"`
+}
+
+// ── Admin Sissi (lintas rental) ─────────────────────────────────────────
+
+type AdminTenantOwner struct {
+	Name     string `json:"name"`
+	Username string `json:"username"`
+	// Phone: HP/WhatsApp saat mendaftar (atau HP di pengaturan rental).
+	Phone string `json:"phone"`
+}
+
+type AdminTenantCounts struct {
+	Stations int `json:"stations"`
+	// Devices: TV yang sudah dipasangkan ke rental ini.
+	Devices int `json:"devices"`
+	Users   int `json:"users"`
+}
+
+type AdminTenantActivity struct {
+	LastSessionAt *time.Time `json:"last_session_at"`
+	LastLoginAt   *time.Time `json:"last_login_at"`
+	Sessions30d   int        `json:"sessions_30d"`
+	Revenue30d    int64      `json:"revenue_30d"`
+}
+
+// AdminTenantResponse: satu rental di halaman Admin Sissi.
+type AdminTenantResponse struct {
+	Id           uuid.UUID  `json:"id"`
+	Name         string     `json:"name"`
+	Status       string     `json:"status"`
+	TrialEndsAt  *time.Time `json:"trial_ends_at"`
+	DaysLeft     *int       `json:"days_left"`
+	TrialExpired bool       `json:"trial_expired"`
+	// IsOwn: rental akun Admin Sissi yang sedang login (tidak bisa
+	// dinonaktifkan).
+	IsOwn     bool                `json:"is_own"`
+	CreatedAt time.Time           `json:"created_at"`
+	UpdatedAt time.Time           `json:"updated_at"`
+	Owner     AdminTenantOwner    `json:"owner"`
+	Counts    AdminTenantCounts   `json:"counts"`
+	Activity  AdminTenantActivity `json:"activity"`
+}
+
+// AdminTenantSummary: jumlah rental per status. trial = masa uji coba yang
+// masih berjalan; trial_expired = trial yang sudah lewat tanggalnya.
+type AdminTenantSummary struct {
+	Total        int `json:"total"`
+	Trial        int `json:"trial"`
+	TrialExpired int `json:"trial_expired"`
+	Active       int `json:"active"`
+	Suspended    int `json:"suspended"`
+}
+
+type AdminTenantListResponse struct {
+	Items   []AdminTenantResponse `json:"items"`
+	Summary AdminTenantSummary    `json:"summary"`
+}
+
+type AdminTenantToday struct {
+	Transactions int   `json:"transactions"`
+	Revenue      int64 `json:"revenue"`
+}
+
+type AdminTenantDetailResponse struct {
+	AdminTenantResponse
+	Today AdminTenantToday `json:"today"`
+	Users []UserResponse   `json:"users"`
 }

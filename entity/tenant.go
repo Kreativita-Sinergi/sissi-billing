@@ -45,3 +45,33 @@ func (t Tenant) DaysLeft(now time.Time) *int {
 	}
 	return &days
 }
+
+// TenantOverview: satu rental beserta pemilik, jumlah data, dan aktivitasnya.
+// Hanya untuk halaman Admin Sissi (lihat repository.PlatformAdminRepository).
+type TenantOverview struct {
+	Tenant
+	OwnerName     string
+	OwnerUsername string
+	// ContactPhone: HP/WhatsApp saat mendaftar, atau HP di pengaturan rental.
+	ContactPhone  string
+	Stations      int
+	Devices       int
+	Users         int
+	LastSessionAt *time.Time
+	LastLoginAt   *time.Time
+	Sessions30d   int
+	Revenue30d    int64
+}
+
+// TenantSummary: jumlah rental per status. Trial = masa uji coba yang masih
+// berjalan; TrialExpired = status trial yang tanggalnya sudah lewat.
+type TenantSummary struct {
+	Total        int
+	Trial        int
+	TrialExpired int
+	Active       int
+	Suspended    int
+}
+
+// Filter status di daftar Admin Sissi (selain tiga status tenant).
+const TenantFilterTrialExpired = "trial_expired"

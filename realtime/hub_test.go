@@ -65,3 +65,50 @@ func TestBroadcastAdminsIsolatedPerTenant(t *testing.T) {
 		t.Fatal("monitor kasir tanpa tenant harus ditolak")
 	}
 }
+
+// DisconnectTenant hanya memutus monitor kasir rental yang dinonaktifkan.
+func TestDisconnectTenant(t *testing.T) {
+	hub := NewHub()
+	tenantA, tenantB := uuid.New(), uuid.New()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		tid, _ := uuid.Parse(r.URL.Query().Get("tenant"))
+		hub.ServeAdmin(w, r, tid, nil)
+	}))
+	defer srv.Close()
+	dial := func(tid uuid.UUID) *websocket.Conn {
+		c, _, err := websocket.DefaultDialer.Dial("ws"+strings.TrimPrefix(srv.URL, "http")+"?tenant="+tid.String(), nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return c
+	}
+	a1, a2, b := dial(tenantA), dial(tenantA), dial(tenantB)
+	defer a1.Close()
+	defer a2.Close()
+	defer b.Close()
+	waitFor := func(what string, ok func() bool) {
+		t.Helper()
+		for deadline := time.Now().Add(2 * time.Second); !ok(); time.Sleep(10 * time.Millisecond) {
+			if time.Now().After(deadline) {
+				t.Fatal(what)
+			}
+		}
+	}
+	waitFor("klien terdaftar", func() bool { return hub.AdminCount(tenantA) == 2 && hub.AdminCount(tenantB) == 1 })
+
+	if n := hub.DisconnectTenant(tenantA); n != 2 {
+		t.Fatalf("ingin 2 monitor diputus, dapat %d", n)
+	}
+	for _, c := range []*websocket.Conn{a1, a2} {
+		_ = c.SetReadDeadline(time.Now().Add(2 * time.Second))
+		if _, _, err := c.ReadMessage(); err == nil {
+			t.Fatal("monitor rental yang diputus harus tertutup")
+		}
+	}
+	waitFor("tenant A kosong", func() bool { return hub.AdminCount(tenantA) == 0 })
+	hub.BroadcastAdmins(tenantB, "ping", nil)
+	_ = b.SetReadDeadline(time.Now().Add(2 * time.Second))
+	if _, msg, err := b.ReadMessage(); err != nil || !strings.Contains(string(msg), "ping") {
+		t.Fatalf("rental lain tetap tersambung: %s %v", msg, err)
+	}
+}

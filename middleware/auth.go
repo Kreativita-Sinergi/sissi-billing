@@ -102,6 +102,25 @@ func OwnerOnly() gin.HandlerFunc {
 	}
 }
 
+// RequirePlatformAdmin membatasi rute /admin untuk tim Sissi (akun di env
+// PLATFORM_ADMINS), apa pun rentalnya. Dipasang setelah AuthorizeJWT; akun
+// dicek ulang ke database (username bisa berubah), bukan dari token.
+func RequirePlatformAdmin(admin service.AdminService) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		ok, err := admin.IsPlatformAdmin(c.Request.Context(), helper.GetActor(c).Id)
+		if err != nil {
+			abortWith(c, err, "Authorization")
+			return
+		}
+		if !ok {
+			c.AbortWithStatusJSON(http.StatusForbidden, helper.BuildErrorResponse(
+				"Halaman ini khusus Admin Sissi", "FORBIDDEN", "user", "platform admin only", nil))
+			return
+		}
+		c.Next()
+	}
+}
+
 // AuthorizeDevice untuk aplikasi TV: header X-Device-Token atau ?token=.
 // Tenant request = tenant TV itu; TV yang belum dipasangkan tidak punya
 // tenant (hanya bisa melihat status netral & kode pairing-nya).
