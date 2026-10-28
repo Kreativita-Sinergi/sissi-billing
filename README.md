@@ -119,6 +119,12 @@ Hasil di `dist/sissi-billing-tv-<versi>-<tanggal>.apk`, ditandatangani kunci ril
 - Naikkan `version:` di `pubspec.yaml` setiap rilis.
 - Skrip menolak APK yang ternyata ditandatangani kunci debug.
 
+## Terbitkan untuk diunduh
+
+```bash
+./scripts/publish_apk.sh   # → https://billing.sissi.id/tv (landing page: bagian Aplikasi TV)
+```
+
 ## Pasang ke TV
 
 Aktifkan *Opsi developer → Network debugging* di TV, lalu dari komputer yang
