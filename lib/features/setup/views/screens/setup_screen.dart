@@ -76,7 +76,7 @@ class _SetupScreenState extends ConsumerState<SetupScreen> {
                 const Text('Alamat server', style: AppText.title),
                 const SizedBox(height: 8),
                 const Text(
-                  'Contoh: billing.sissi.id atau 192.168.1.10:8080',
+                  'Contoh: apibilling.sissi.id atau 192.168.1.10:8080',
                   style: AppText.body,
                 ),
                 const SizedBox(height: 24),
@@ -423,7 +423,7 @@ class _AddressDisplay extends StatelessWidget {
           if (text.isEmpty) ...[
             const SizedBox(width: 16),
             Text(
-              'contoh 192.168.1.10 atau billing.sissi.id',
+              'contoh 192.168.1.10 atau apibilling.sissi.id',
               style: AppText.body.copyWith(color: AppColors.textFaint),
             ),
           ],

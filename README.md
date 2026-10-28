@@ -13,7 +13,7 @@ Server (Go) harus sudah berjalan di jaringan lokal — lihat
 1. **Setup** — saat pertama kali dibuka (atau server tidak terjangkau), TV mencari
    server lewat broadcast UDP (`SISSI_BILLING_DISCOVER` ke port 47900). Pilih
    server yang ditemukan, atau ketik `IP:port` dengan papan angka di layar
-   (tombol angka di remote juga bisa dipakai). Alamat disimpan permanen. Untuk server di internet (mis. `billing.sissi.id`), tekan **Ketik** dan isi nama domainnya dengan keyboard layar — otomatis memakai HTTPS.
+   (tombol angka di remote juga bisa dipakai). Alamat disimpan permanen. Untuk server di internet (mis. `apibilling.sissi.id`), tekan **Ketik** dan isi nama domainnya dengan keyboard layar — otomatis memakai HTTPS.
 2. **Pasangkan** — TV mendaftar otomatis (`POST /device/register`) lalu
    menampilkan **kode 6 digit**. Di PC kasir buka **Sissi Billing → Perangkat TV →
    Pasangkan**, masukkan kode itu dan pilih stasiunnya. Layar TV berpindah sendiri
