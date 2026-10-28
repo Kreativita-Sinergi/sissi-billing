@@ -26,13 +26,15 @@ String? normalizeServerUrl(String input) {
   return '${uri.scheme}://${uri.host}:$port';
 }
 
-/// URL WebSocket perangkat untuk server [serverUrl].
-Uri deviceSocketUri(String serverUrl, String token) {
+/// URL WebSocket perangkat untuk server [serverUrl]. [appVersion] ikut
+/// dikirim supaya kasir melihat versi terbaru setelah APK di-update (server
+/// hanya mencatatnya saat TV mendaftar pertama kali).
+Uri deviceSocketUri(String serverUrl, String token, {String? appVersion}) {
   final base = Uri.parse(serverUrl);
   return base.replace(
     scheme: base.scheme == 'https' ? 'wss' : 'ws',
     path: '${AppConfig.apiPrefix}/device/ws',
-    queryParameters: {'token': token},
+    queryParameters: {'token': token, 'app_version': ?appVersion},
   );
 }
 

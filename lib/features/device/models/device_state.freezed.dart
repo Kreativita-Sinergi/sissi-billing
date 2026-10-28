@@ -16,7 +16,8 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$DeviceState {
 
- String get deviceId; String get deviceName; bool get paired; String? get pairCode; String get businessName; String get idleMessage; int get warnBeforeMinutes; Station? get station; List<RentalPackage> get packages; List<Product> get products; DateTime get serverTime;/// Zona waktu server (menit dari UTC), dibaca dari string `server_time`.
+ String get deviceId; String get deviceName; bool get paired; String? get pairCode; String get businessName; String get idleMessage; int get warnBeforeMinutes;/// Input HDMI pilihan kasir untuk "Mulai Main"; kosong = HDMI pertama.
+ String get hdmiInputId; Station? get station; List<RentalPackage> get packages; List<Product> get products; DateTime get serverTime;/// Zona waktu server (menit dari UTC), dibaca dari string `server_time`.
 /// Dipakai agar jam di layar mengikuti jam kasir, bukan zona waktu TV.
 @JsonKey(readValue: readUtcOffsetMinutes, includeToJson: false) int? get serverUtcOffsetMinutes;
 /// Create a copy of DeviceState
@@ -32,20 +33,20 @@ $DeviceStateCopyWith<DeviceState> get copyWith => _$DeviceStateCopyWithImpl<Devi
 @override
 bool operator ==(Object other) {
   final _this = this as DeviceState;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is DeviceState&&(identical(other.deviceId, _this.deviceId) || other.deviceId == _this.deviceId)&&(identical(other.deviceName, _this.deviceName) || other.deviceName == _this.deviceName)&&(identical(other.paired, _this.paired) || other.paired == _this.paired)&&(identical(other.pairCode, _this.pairCode) || other.pairCode == _this.pairCode)&&(identical(other.businessName, _this.businessName) || other.businessName == _this.businessName)&&(identical(other.idleMessage, _this.idleMessage) || other.idleMessage == _this.idleMessage)&&(identical(other.warnBeforeMinutes, _this.warnBeforeMinutes) || other.warnBeforeMinutes == _this.warnBeforeMinutes)&&(identical(other.station, _this.station) || other.station == _this.station)&&const DeepCollectionEquality().equals(other.packages, _this.packages)&&const DeepCollectionEquality().equals(other.products, _this.products)&&(identical(other.serverTime, _this.serverTime) || other.serverTime == _this.serverTime)&&(identical(other.serverUtcOffsetMinutes, _this.serverUtcOffsetMinutes) || other.serverUtcOffsetMinutes == _this.serverUtcOffsetMinutes));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is DeviceState&&(identical(other.deviceId, _this.deviceId) || other.deviceId == _this.deviceId)&&(identical(other.deviceName, _this.deviceName) || other.deviceName == _this.deviceName)&&(identical(other.paired, _this.paired) || other.paired == _this.paired)&&(identical(other.pairCode, _this.pairCode) || other.pairCode == _this.pairCode)&&(identical(other.businessName, _this.businessName) || other.businessName == _this.businessName)&&(identical(other.idleMessage, _this.idleMessage) || other.idleMessage == _this.idleMessage)&&(identical(other.warnBeforeMinutes, _this.warnBeforeMinutes) || other.warnBeforeMinutes == _this.warnBeforeMinutes)&&(identical(other.hdmiInputId, _this.hdmiInputId) || other.hdmiInputId == _this.hdmiInputId)&&(identical(other.station, _this.station) || other.station == _this.station)&&const DeepCollectionEquality().equals(other.packages, _this.packages)&&const DeepCollectionEquality().equals(other.products, _this.products)&&(identical(other.serverTime, _this.serverTime) || other.serverTime == _this.serverTime)&&(identical(other.serverUtcOffsetMinutes, _this.serverUtcOffsetMinutes) || other.serverUtcOffsetMinutes == _this.serverUtcOffsetMinutes));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as DeviceState;
-  return Object.hash(runtimeType,_this.deviceId,_this.deviceName,_this.paired,_this.pairCode,_this.businessName,_this.idleMessage,_this.warnBeforeMinutes,_this.station,const DeepCollectionEquality().hash(_this.packages),const DeepCollectionEquality().hash(_this.products),_this.serverTime,_this.serverUtcOffsetMinutes);
+  return Object.hash(runtimeType,_this.deviceId,_this.deviceName,_this.paired,_this.pairCode,_this.businessName,_this.idleMessage,_this.warnBeforeMinutes,_this.hdmiInputId,_this.station,const DeepCollectionEquality().hash(_this.packages),const DeepCollectionEquality().hash(_this.products),_this.serverTime,_this.serverUtcOffsetMinutes);
 }
 
 @override
 String toString() {
   final _this = this as DeviceState;
-  return 'DeviceState(deviceId: ${_this.deviceId}, deviceName: ${_this.deviceName}, paired: ${_this.paired}, pairCode: ${_this.pairCode}, businessName: ${_this.businessName}, idleMessage: ${_this.idleMessage}, warnBeforeMinutes: ${_this.warnBeforeMinutes}, station: ${_this.station}, packages: ${_this.packages}, products: ${_this.products}, serverTime: ${_this.serverTime}, serverUtcOffsetMinutes: ${_this.serverUtcOffsetMinutes})';
+  return 'DeviceState(deviceId: ${_this.deviceId}, deviceName: ${_this.deviceName}, paired: ${_this.paired}, pairCode: ${_this.pairCode}, businessName: ${_this.businessName}, idleMessage: ${_this.idleMessage}, warnBeforeMinutes: ${_this.warnBeforeMinutes}, hdmiInputId: ${_this.hdmiInputId}, station: ${_this.station}, packages: ${_this.packages}, products: ${_this.products}, serverTime: ${_this.serverTime}, serverUtcOffsetMinutes: ${_this.serverUtcOffsetMinutes})';
 }
 
 
@@ -56,7 +57,7 @@ abstract mixin class $DeviceStateCopyWith<$Res>  {
   factory $DeviceStateCopyWith(DeviceState value, $Res Function(DeviceState) _then) = _$DeviceStateCopyWithImpl;
 @useResult
 $Res call({
- String deviceId, String deviceName, bool paired, String? pairCode, String businessName, String idleMessage, int warnBeforeMinutes, Station? station, List<RentalPackage> packages, List<Product> products, DateTime serverTime,@JsonKey(readValue: readUtcOffsetMinutes, includeToJson: false) int? serverUtcOffsetMinutes
+ String deviceId, String deviceName, bool paired, String? pairCode, String businessName, String idleMessage, int warnBeforeMinutes, String hdmiInputId, Station? station, List<RentalPackage> packages, List<Product> products, DateTime serverTime,@JsonKey(readValue: readUtcOffsetMinutes, includeToJson: false) int? serverUtcOffsetMinutes
 });
 
 
@@ -73,7 +74,7 @@ class _$DeviceStateCopyWithImpl<$Res>
 
 /// Create a copy of DeviceState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? deviceId = null,Object? deviceName = null,Object? paired = null,Object? pairCode = freezed,Object? businessName = null,Object? idleMessage = null,Object? warnBeforeMinutes = null,Object? station = freezed,Object? packages = null,Object? products = null,Object? serverTime = null,Object? serverUtcOffsetMinutes = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? deviceId = null,Object? deviceName = null,Object? paired = null,Object? pairCode = freezed,Object? businessName = null,Object? idleMessage = null,Object? warnBeforeMinutes = null,Object? hdmiInputId = null,Object? station = freezed,Object? packages = null,Object? products = null,Object? serverTime = null,Object? serverUtcOffsetMinutes = freezed,}) {
   return _then(DeviceState(
 deviceId: null == deviceId ? _self.deviceId : deviceId // ignore: cast_nullable_to_non_nullable
 as String,deviceName: null == deviceName ? _self.deviceName : deviceName // ignore: cast_nullable_to_non_nullable
@@ -82,7 +83,8 @@ as bool,pairCode: freezed == pairCode ? _self.pairCode : pairCode // ignore: cas
 as String?,businessName: null == businessName ? _self.businessName : businessName // ignore: cast_nullable_to_non_nullable
 as String,idleMessage: null == idleMessage ? _self.idleMessage : idleMessage // ignore: cast_nullable_to_non_nullable
 as String,warnBeforeMinutes: null == warnBeforeMinutes ? _self.warnBeforeMinutes : warnBeforeMinutes // ignore: cast_nullable_to_non_nullable
-as int,station: freezed == station ? _self.station : station // ignore: cast_nullable_to_non_nullable
+as int,hdmiInputId: null == hdmiInputId ? _self.hdmiInputId : hdmiInputId // ignore: cast_nullable_to_non_nullable
+as String,station: freezed == station ? _self.station : station // ignore: cast_nullable_to_non_nullable
 as Station?,packages: null == packages ? _self.packages : packages // ignore: cast_nullable_to_non_nullable
 as List<RentalPackage>,products: null == products ? _self.products : products // ignore: cast_nullable_to_non_nullable
 as List<Product>,serverTime: null == serverTime ? _self.serverTime : serverTime // ignore: cast_nullable_to_non_nullable
@@ -184,10 +186,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String deviceId,  String deviceName,  bool paired,  String? pairCode,  String businessName,  String idleMessage,  int warnBeforeMinutes,  Station? station,  List<RentalPackage> packages,  List<Product> products,  DateTime serverTime, @JsonKey(readValue: readUtcOffsetMinutes, includeToJson: false)  int? serverUtcOffsetMinutes)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String deviceId,  String deviceName,  bool paired,  String? pairCode,  String businessName,  String idleMessage,  int warnBeforeMinutes,  String hdmiInputId,  Station? station,  List<RentalPackage> packages,  List<Product> products,  DateTime serverTime, @JsonKey(readValue: readUtcOffsetMinutes, includeToJson: false)  int? serverUtcOffsetMinutes)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _DeviceState() when $default != null:
-return $default(_that.deviceId,_that.deviceName,_that.paired,_that.pairCode,_that.businessName,_that.idleMessage,_that.warnBeforeMinutes,_that.station,_that.packages,_that.products,_that.serverTime,_that.serverUtcOffsetMinutes);case _:
+return $default(_that.deviceId,_that.deviceName,_that.paired,_that.pairCode,_that.businessName,_that.idleMessage,_that.warnBeforeMinutes,_that.hdmiInputId,_that.station,_that.packages,_that.products,_that.serverTime,_that.serverUtcOffsetMinutes);case _:
   return orElse();
 
 }
@@ -205,10 +207,10 @@ return $default(_that.deviceId,_that.deviceName,_that.paired,_that.pairCode,_tha
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String deviceId,  String deviceName,  bool paired,  String? pairCode,  String businessName,  String idleMessage,  int warnBeforeMinutes,  Station? station,  List<RentalPackage> packages,  List<Product> products,  DateTime serverTime, @JsonKey(readValue: readUtcOffsetMinutes, includeToJson: false)  int? serverUtcOffsetMinutes)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String deviceId,  String deviceName,  bool paired,  String? pairCode,  String businessName,  String idleMessage,  int warnBeforeMinutes,  String hdmiInputId,  Station? station,  List<RentalPackage> packages,  List<Product> products,  DateTime serverTime, @JsonKey(readValue: readUtcOffsetMinutes, includeToJson: false)  int? serverUtcOffsetMinutes)  $default,) {final _that = this;
 switch (_that) {
 case _DeviceState():
-return $default(_that.deviceId,_that.deviceName,_that.paired,_that.pairCode,_that.businessName,_that.idleMessage,_that.warnBeforeMinutes,_that.station,_that.packages,_that.products,_that.serverTime,_that.serverUtcOffsetMinutes);case _:
+return $default(_that.deviceId,_that.deviceName,_that.paired,_that.pairCode,_that.businessName,_that.idleMessage,_that.warnBeforeMinutes,_that.hdmiInputId,_that.station,_that.packages,_that.products,_that.serverTime,_that.serverUtcOffsetMinutes);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -225,10 +227,10 @@ return $default(_that.deviceId,_that.deviceName,_that.paired,_that.pairCode,_tha
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String deviceId,  String deviceName,  bool paired,  String? pairCode,  String businessName,  String idleMessage,  int warnBeforeMinutes,  Station? station,  List<RentalPackage> packages,  List<Product> products,  DateTime serverTime, @JsonKey(readValue: readUtcOffsetMinutes, includeToJson: false)  int? serverUtcOffsetMinutes)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String deviceId,  String deviceName,  bool paired,  String? pairCode,  String businessName,  String idleMessage,  int warnBeforeMinutes,  String hdmiInputId,  Station? station,  List<RentalPackage> packages,  List<Product> products,  DateTime serverTime, @JsonKey(readValue: readUtcOffsetMinutes, includeToJson: false)  int? serverUtcOffsetMinutes)?  $default,) {final _that = this;
 switch (_that) {
 case _DeviceState() when $default != null:
-return $default(_that.deviceId,_that.deviceName,_that.paired,_that.pairCode,_that.businessName,_that.idleMessage,_that.warnBeforeMinutes,_that.station,_that.packages,_that.products,_that.serverTime,_that.serverUtcOffsetMinutes);case _:
+return $default(_that.deviceId,_that.deviceName,_that.paired,_that.pairCode,_that.businessName,_that.idleMessage,_that.warnBeforeMinutes,_that.hdmiInputId,_that.station,_that.packages,_that.products,_that.serverTime,_that.serverUtcOffsetMinutes);case _:
   return null;
 
 }
@@ -240,7 +242,7 @@ return $default(_that.deviceId,_that.deviceName,_that.paired,_that.pairCode,_tha
 @JsonSerializable()
 
 class _DeviceState implements DeviceState {
-  const _DeviceState({this.deviceId = '', this.deviceName = '', this.paired = false, this.pairCode, this.businessName = '', this.idleMessage = '', this.warnBeforeMinutes = 5, this.station,  List<RentalPackage> packages = const <RentalPackage>[],  List<Product> products = const <Product>[], required this.serverTime, @JsonKey(readValue: readUtcOffsetMinutes, includeToJson: false) this.serverUtcOffsetMinutes}): _packages = packages,_products = products;
+  const _DeviceState({this.deviceId = '', this.deviceName = '', this.paired = false, this.pairCode, this.businessName = '', this.idleMessage = '', this.warnBeforeMinutes = 5, this.hdmiInputId = '', this.station,  List<RentalPackage> packages = const <RentalPackage>[],  List<Product> products = const <Product>[], required this.serverTime, @JsonKey(readValue: readUtcOffsetMinutes, includeToJson: false) this.serverUtcOffsetMinutes}): _packages = packages,_products = products;
   factory _DeviceState.fromJson(Map<String, dynamic> json) => _$DeviceStateFromJson(json);
 
 @override@JsonKey() final  String deviceId;
@@ -250,6 +252,8 @@ class _DeviceState implements DeviceState {
 @override@JsonKey() final  String businessName;
 @override@JsonKey() final  String idleMessage;
 @override@JsonKey() final  int warnBeforeMinutes;
+/// Input HDMI pilihan kasir untuk "Mulai Main"; kosong = HDMI pertama.
+@override@JsonKey() final  String hdmiInputId;
 @override final  Station? station;
  final  List<RentalPackage> _packages;
 @override@JsonKey() List<RentalPackage> get packages {
@@ -283,18 +287,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _DeviceState&&(identical(other.deviceId, deviceId) || other.deviceId == deviceId)&&(identical(other.deviceName, deviceName) || other.deviceName == deviceName)&&(identical(other.paired, paired) || other.paired == paired)&&(identical(other.pairCode, pairCode) || other.pairCode == pairCode)&&(identical(other.businessName, businessName) || other.businessName == businessName)&&(identical(other.idleMessage, idleMessage) || other.idleMessage == idleMessage)&&(identical(other.warnBeforeMinutes, warnBeforeMinutes) || other.warnBeforeMinutes == warnBeforeMinutes)&&(identical(other.station, station) || other.station == station)&&const DeepCollectionEquality().equals(other.packages, _packages)&&const DeepCollectionEquality().equals(other.products, _products)&&(identical(other.serverTime, serverTime) || other.serverTime == serverTime)&&(identical(other.serverUtcOffsetMinutes, serverUtcOffsetMinutes) || other.serverUtcOffsetMinutes == serverUtcOffsetMinutes));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _DeviceState&&(identical(other.deviceId, deviceId) || other.deviceId == deviceId)&&(identical(other.deviceName, deviceName) || other.deviceName == deviceName)&&(identical(other.paired, paired) || other.paired == paired)&&(identical(other.pairCode, pairCode) || other.pairCode == pairCode)&&(identical(other.businessName, businessName) || other.businessName == businessName)&&(identical(other.idleMessage, idleMessage) || other.idleMessage == idleMessage)&&(identical(other.warnBeforeMinutes, warnBeforeMinutes) || other.warnBeforeMinutes == warnBeforeMinutes)&&(identical(other.hdmiInputId, hdmiInputId) || other.hdmiInputId == hdmiInputId)&&(identical(other.station, station) || other.station == station)&&const DeepCollectionEquality().equals(other.packages, _packages)&&const DeepCollectionEquality().equals(other.products, _products)&&(identical(other.serverTime, serverTime) || other.serverTime == serverTime)&&(identical(other.serverUtcOffsetMinutes, serverUtcOffsetMinutes) || other.serverUtcOffsetMinutes == serverUtcOffsetMinutes));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,deviceId,deviceName,paired,pairCode,businessName,idleMessage,warnBeforeMinutes,station,const DeepCollectionEquality().hash(_packages),const DeepCollectionEquality().hash(_products),serverTime,serverUtcOffsetMinutes);
+    return Object.hash(runtimeType,deviceId,deviceName,paired,pairCode,businessName,idleMessage,warnBeforeMinutes,hdmiInputId,station,const DeepCollectionEquality().hash(_packages),const DeepCollectionEquality().hash(_products),serverTime,serverUtcOffsetMinutes);
 }
 
 @override
 String toString() {
-    return 'DeviceState(deviceId: $deviceId, deviceName: $deviceName, paired: $paired, pairCode: $pairCode, businessName: $businessName, idleMessage: $idleMessage, warnBeforeMinutes: $warnBeforeMinutes, station: $station, packages: $packages, products: $products, serverTime: $serverTime, serverUtcOffsetMinutes: $serverUtcOffsetMinutes)';
+    return 'DeviceState(deviceId: $deviceId, deviceName: $deviceName, paired: $paired, pairCode: $pairCode, businessName: $businessName, idleMessage: $idleMessage, warnBeforeMinutes: $warnBeforeMinutes, hdmiInputId: $hdmiInputId, station: $station, packages: $packages, products: $products, serverTime: $serverTime, serverUtcOffsetMinutes: $serverUtcOffsetMinutes)';
 }
 
 
@@ -305,7 +309,7 @@ abstract mixin class _$DeviceStateCopyWith<$Res> implements $DeviceStateCopyWith
   factory _$DeviceStateCopyWith(_DeviceState value, $Res Function(_DeviceState) _then) = __$DeviceStateCopyWithImpl;
 @override @useResult
 $Res call({
- String deviceId, String deviceName, bool paired, String? pairCode, String businessName, String idleMessage, int warnBeforeMinutes, Station? station, List<RentalPackage> packages, List<Product> products, DateTime serverTime,@JsonKey(readValue: readUtcOffsetMinutes, includeToJson: false) int? serverUtcOffsetMinutes
+ String deviceId, String deviceName, bool paired, String? pairCode, String businessName, String idleMessage, int warnBeforeMinutes, String hdmiInputId, Station? station, List<RentalPackage> packages, List<Product> products, DateTime serverTime,@JsonKey(readValue: readUtcOffsetMinutes, includeToJson: false) int? serverUtcOffsetMinutes
 });
 
 
@@ -322,7 +326,7 @@ class __$DeviceStateCopyWithImpl<$Res>
 
 /// Create a copy of DeviceState
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? deviceId = null,Object? deviceName = null,Object? paired = null,Object? pairCode = freezed,Object? businessName = null,Object? idleMessage = null,Object? warnBeforeMinutes = null,Object? station = freezed,Object? packages = null,Object? products = null,Object? serverTime = null,Object? serverUtcOffsetMinutes = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? deviceId = null,Object? deviceName = null,Object? paired = null,Object? pairCode = freezed,Object? businessName = null,Object? idleMessage = null,Object? warnBeforeMinutes = null,Object? hdmiInputId = null,Object? station = freezed,Object? packages = null,Object? products = null,Object? serverTime = null,Object? serverUtcOffsetMinutes = freezed,}) {
   return _then(_DeviceState(
 deviceId: null == deviceId ? _self.deviceId : deviceId // ignore: cast_nullable_to_non_nullable
 as String,deviceName: null == deviceName ? _self.deviceName : deviceName // ignore: cast_nullable_to_non_nullable
@@ -331,7 +335,8 @@ as bool,pairCode: freezed == pairCode ? _self.pairCode : pairCode // ignore: cas
 as String?,businessName: null == businessName ? _self.businessName : businessName // ignore: cast_nullable_to_non_nullable
 as String,idleMessage: null == idleMessage ? _self.idleMessage : idleMessage // ignore: cast_nullable_to_non_nullable
 as String,warnBeforeMinutes: null == warnBeforeMinutes ? _self.warnBeforeMinutes : warnBeforeMinutes // ignore: cast_nullable_to_non_nullable
-as int,station: freezed == station ? _self.station : station // ignore: cast_nullable_to_non_nullable
+as int,hdmiInputId: null == hdmiInputId ? _self.hdmiInputId : hdmiInputId // ignore: cast_nullable_to_non_nullable
+as String,station: freezed == station ? _self.station : station // ignore: cast_nullable_to_non_nullable
 as Station?,packages: null == packages ? _self._packages : packages // ignore: cast_nullable_to_non_nullable
 as List<RentalPackage>,products: null == products ? _self._products : products // ignore: cast_nullable_to_non_nullable
 as List<Product>,serverTime: null == serverTime ? _self.serverTime : serverTime // ignore: cast_nullable_to_non_nullable

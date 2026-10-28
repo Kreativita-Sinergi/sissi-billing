@@ -44,7 +44,7 @@ final class PlayControllerProvider
   }
 }
 
-String _$playControllerHash() => r'c356c4cfa8b5b43077b315b971a41ddbc210ffb0';
+String _$playControllerHash() => r'f924280b9b9943c135c2ab7b40fcc1a4b5407de1';
 
 /// Aksi "Mulai Main": pindah ke input HDMI tempat PlayStation tersambung.
 

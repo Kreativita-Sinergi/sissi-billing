@@ -68,3 +68,23 @@ abstract class DeviceCall with _$DeviceCall {
   factory DeviceCall.fromJson(Map<String, dynamic> json) =>
       _$DeviceCallFromJson(json);
 }
+
+/// Satu input HDMI di TV (dari `TvInputManager`), dilaporkan ke server agar
+/// kasir bisa memilih port tempat PlayStation tersambung.
+@freezed
+abstract class HdmiInput with _$HdmiInput {
+  const factory HdmiInput({required String id, @Default('') String label}) =
+      _HdmiInput;
+
+  factory HdmiInput.fromJson(Map<String, dynamic> json) =>
+      _$HdmiInputFromJson(json);
+}
+
+@freezed
+abstract class InputsRequest with _$InputsRequest {
+  const factory InputsRequest({required List<HdmiInput> inputs}) =
+      _InputsRequest;
+
+  factory InputsRequest.fromJson(Map<String, dynamic> json) =>
+      _$InputsRequestFromJson(json);
+}

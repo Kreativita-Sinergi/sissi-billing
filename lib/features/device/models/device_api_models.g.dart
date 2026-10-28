@@ -82,3 +82,21 @@ Map<String, dynamic> _$DeviceCallToJson(_DeviceCall instance) =>
       'message': instance.message,
       'status': instance.status,
     };
+
+_HdmiInput _$HdmiInputFromJson(Map<String, dynamic> json) =>
+    _HdmiInput(id: json['id'] as String, label: json['label'] as String? ?? '');
+
+Map<String, dynamic> _$HdmiInputToJson(_HdmiInput instance) =>
+    <String, dynamic>{'id': instance.id, 'label': instance.label};
+
+_InputsRequest _$InputsRequestFromJson(Map<String, dynamic> json) =>
+    _InputsRequest(
+      inputs: (json['inputs'] as List<dynamic>)
+          .map((e) => HdmiInput.fromJson(e as Map<String, dynamic>))
+          .toList(),
+    );
+
+Map<String, dynamic> _$InputsRequestToJson(_InputsRequest instance) =>
+    <String, dynamic>{
+      'inputs': instance.inputs.map((e) => e.toJson()).toList(),
+    };

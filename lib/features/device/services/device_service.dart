@@ -56,6 +56,14 @@ class DeviceService {
 
   Future<DeviceState> fetchState() => _unwrap(() => _client.state());
 
+  Future<void> reportInputs(List<HdmiInput> inputs) async {
+    try {
+      await _client.reportInputs(InputsRequest(inputs: inputs));
+    } on Object catch (e) {
+      throw ApiException.from(e);
+    }
+  }
+
   Future<DeviceCall> sendCall(
     CallKind kind,
     String message, {

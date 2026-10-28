@@ -35,6 +35,8 @@ sealed class WsEvent {
           text: map['text'] as String? ?? '',
           from: map['from'] as String? ?? '',
         );
+      case 'open_input':
+        return OpenInputEvent(map['input_id'] as String? ?? '');
       case 'unpaired':
         return UnpairedEvent(deleted: map['deleted'] == true);
       default:
@@ -70,6 +72,12 @@ class TimeUpEvent extends WsEvent {
 class IdentifyEvent extends WsEvent {
   const IdentifyEvent(this.name);
   final String name;
+}
+
+/// Kasir menekan "Coba di TV": pindah ke input HDMI itu sekarang.
+class OpenInputEvent extends WsEvent {
+  const OpenInputEvent(this.inputId);
+  final String inputId;
 }
 
 class MessageEvent extends WsEvent {

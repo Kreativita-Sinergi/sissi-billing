@@ -5,6 +5,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:sissi_billing_tv/core/config/app_config.dart';
 import 'package:sissi_billing_tv/core/network/api_exception.dart';
 import 'package:sissi_billing_tv/core/network/server_address.dart';
+import 'package:sissi_billing_tv/core/platform/tv_native.dart';
 import 'package:sissi_billing_tv/core/storage/local_store.dart';
 import 'package:sissi_billing_tv/features/alerts/controllers/alerts_controller.dart';
 import 'package:sissi_billing_tv/features/device/models/device_state.dart';
@@ -28,6 +29,7 @@ class DeviceController extends _$DeviceController {
   Timer? _pollTimer;
   Timer? _reconnectTimer;
   Timer? _bootRetryTimer;
+  bool _connecting = false;
 
   LocalStore get _store => ref.read(localStoreProvider);
   DeviceService get _api => ref.read(deviceServiceProvider);
@@ -161,6 +163,15 @@ class DeviceController extends _$DeviceController {
       await _refresh(gen);
     } on ApiException {
       // Jaringan putus: biarkan WebSocket yang menyambung ulang.
+      return;
+    }
+    // Pengaman: REST jalan tapi WebSocket putus tanpa percobaan sambung
+    // ulang yang sedang berjalan — sambungkan sekarang.
+    if (gen == _generation &&
+        state.link == LinkStatus.offline &&
+        !_connecting &&
+        !(_reconnectTimer?.isActive ?? false)) {
+      unawaited(_connect(gen));
     }
   }
 
@@ -171,19 +182,35 @@ class DeviceController extends _$DeviceController {
     if (state.link != LinkStatus.online) {
       state = state.copyWith(link: LinkStatus.connecting);
     }
+    _connecting = true;
+    final version = await ref.read(deviceInfoServiceProvider).appVersion();
     try {
       await _socket.connect(
-        deviceSocketUri(server, token),
+        deviceSocketUri(server, token, appVersion: version),
         onEvent: (event) => _onEvent(gen, event),
         onClosed: () => _onClosed(gen),
       );
     } on Object {
+      _connecting = false;
       _onClosed(gen);
       return;
     }
+    _connecting = false;
     if (gen != _generation) return;
     _attempt = 0;
     state = state.copyWith(link: LinkStatus.online);
+    unawaited(_reportInputs());
+  }
+
+  /// Laporkan input HDMI TV ini ke server (setiap tersambung — murah, dan
+  /// ikut berubah bila TV-nya diganti). Server mengabaikan daftar yang sama.
+  Future<void> _reportInputs() async {
+    final inputs = await ref.read(tvNativeProvider).listHdmiInputs();
+    try {
+      await _api.reportInputs(inputs);
+    } on ApiException {
+      // Server versi lama / jaringan putus: dicoba lagi saat tersambung ulang.
+    }
   }
 
   void _onClosed(int gen) {
@@ -215,6 +242,13 @@ class DeviceController extends _$DeviceController {
       case IdentifyEvent(:final name):
         final fallback = state.station?.name ?? state.device?.deviceName ?? '';
         _alerts.identify(name.isEmpty ? fallback : name);
+      case OpenInputEvent(:final inputId):
+        final ok = await ref
+            .read(tvNativeProvider)
+            .openHdmi(inputId: inputId.isEmpty ? null : inputId);
+        if (!ok) {
+          _alerts.toast('TV ini tidak bisa membuka input HDMI otomatis.');
+        }
       case MessageEvent(:final text, :final from):
         _alerts.message(text, from: from);
       case UnpairedEvent(:final deleted):

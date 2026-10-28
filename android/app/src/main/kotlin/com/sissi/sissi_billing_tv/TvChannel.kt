@@ -22,7 +22,8 @@ object TvChannel {
     fun attach(context: Context, engine: FlutterEngine) {
         MethodChannel(engine.dartExecutor.binaryMessenger, CHANNEL).setMethodCallHandler { call, result ->
             when (call.method) {
-                "openHdmi" -> result.success(openHdmi(context))
+                "openHdmi" -> result.success(openHdmi(context, call.argument<String>("inputId")))
+                "listHdmiInputs" -> result.success(listHdmiInputs(context))
                 "bringToFront" -> result.success(bringToFront(context))
                 "showToast" -> {
                     val text = call.argument<String>("text") ?: call.arguments as? String ?: ""
@@ -50,14 +51,37 @@ object TvChannel {
         }
     }
 
-    /** Buka input HDMI pertama lewat aplikasi TV bawaan. */
-    private fun openHdmi(context: Context): Boolean {
+    /** Input passthrough (HDMI dulu) yang bisa dibuka lewat aplikasi TV bawaan. */
+    private fun hdmiInputs(context: Context): List<TvInputInfo> {
+        val manager = context.getSystemService(Context.TV_INPUT_SERVICE) as? TvInputManager
+            ?: return emptyList()
+        val passthrough = manager.tvInputList.filter { it.isPassthroughInput }
+        val hdmi = passthrough.filter { it.type == TvInputInfo.TYPE_HDMI }
+        return hdmi.ifEmpty { passthrough }
+    }
+
+    /** Daftar input HDMI untuk dipilih kasir: `[{id, label}]`. */
+    private fun listHdmiInputs(context: Context): List<Map<String, String>> = try {
+        hdmiInputs(context).map { input ->
+            // Label buatan pemilik TV ("PS5") lebih jelas daripada "HDMI 2".
+            val custom = input.loadCustomLabel(context)?.toString().orEmpty()
+            val label = custom.ifBlank { input.loadLabel(context)?.toString().orEmpty() }
+            mapOf("id" to input.id, "label" to label.ifBlank { input.id })
+        }
+    } catch (e: Exception) {
+        Log.w(TAG, "Gagal membaca daftar input HDMI", e)
+        emptyList()
+    }
+
+    /**
+     * Buka input HDMI lewat aplikasi TV bawaan: [inputId] bila diberikan dan
+     * masih ada di TV, selain itu input HDMI pertama.
+     */
+    private fun openHdmi(context: Context, inputId: String?): Boolean {
         return try {
-            val manager = context.getSystemService(Context.TV_INPUT_SERVICE) as? TvInputManager
-                ?: return false
-            val inputs = manager.tvInputList
-            val input = inputs.firstOrNull { it.isPassthroughInput && it.type == TvInputInfo.TYPE_HDMI }
-                ?: inputs.firstOrNull { it.isPassthroughInput }
+            val inputs = hdmiInputs(context)
+            val input = inputs.firstOrNull { !inputId.isNullOrEmpty() && it.id == inputId }
+                ?: inputs.firstOrNull()
                 ?: return false
             val uri: Uri = TvContract.buildChannelUriForPassthroughInput(input.id)
             val intent = Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

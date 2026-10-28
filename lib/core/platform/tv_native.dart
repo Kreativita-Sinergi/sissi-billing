@@ -2,6 +2,7 @@ import 'dart:developer';
 
 import 'package:flutter/services.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:sissi_billing_tv/features/device/models/device_api_models.dart';
 
 part 'tv_native.g.dart';
 
@@ -23,8 +24,30 @@ class TvNative {
     }
   }
 
-  /// Buka input HDMI (PlayStation). `false` bila TV tidak mendukung.
-  Future<bool> openHdmi() => _invoke('openHdmi');
+  /// Buka input HDMI (PlayStation): [inputId] bila masih ada di TV, selain
+  /// itu input HDMI pertama. `false` bila TV tidak mendukung.
+  Future<bool> openHdmi({String? inputId}) =>
+      _invoke('openHdmi', {'inputId': inputId});
+
+  /// Input HDMI yang ada di TV ini. Kosong di perangkat tanpa input TV
+  /// (tablet, sebagian TV box).
+  Future<List<HdmiInput>> listHdmiInputs() async {
+    try {
+      final raw = await _channel.invokeListMethod<Map<Object?, Object?>>(
+        'listHdmiInputs',
+      );
+      return [
+        for (final m in raw ?? const <Map<Object?, Object?>>[])
+          if (m['id'] case final String id when id.isNotEmpty)
+            HdmiInput(id: id, label: m['label'] as String? ?? ''),
+      ];
+    } on MissingPluginException {
+      return const [];
+    } on PlatformException catch (e) {
+      log('sissi/tv listHdmiInputs gagal: ${e.message}', name: 'TvNative');
+      return const [];
+    }
+  }
 
   /// Bawa aplikasi ke depan (butuh izin tampil di atas aplikasi lain bila
   /// dipanggil dari latar belakang).

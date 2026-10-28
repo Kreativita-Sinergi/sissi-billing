@@ -19,4 +19,7 @@ abstract class DeviceApi {
 
   @POST('/device/call')
   Future<ApiResponse<DeviceCall>> sendCall(@Body() CallRequest body);
+
+  @PUT('/device/inputs')
+  Future<void> reportInputs(@Body() InputsRequest body);
 }

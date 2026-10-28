@@ -94,6 +94,14 @@ void main() {
       deviceSocketUri('http://10.0.0.2:8080', 'abc').toString(),
       'ws://10.0.0.2:8080/api/v1/device/ws?token=abc',
     );
+    expect(
+      deviceSocketUri(
+        'http://10.0.0.2:8080',
+        'abc',
+        appVersion: '1.0.3+4',
+      ).toString(),
+      'ws://10.0.0.2:8080/api/v1/device/ws?token=abc&app_version=1.0.3%2B4',
+    );
     expect(displayServer('http://10.0.0.2:8080'), '10.0.0.2:8080');
   });
 }

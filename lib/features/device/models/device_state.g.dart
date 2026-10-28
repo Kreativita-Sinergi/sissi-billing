@@ -14,6 +14,7 @@ _DeviceState _$DeviceStateFromJson(Map<String, dynamic> json) => _DeviceState(
   businessName: json['business_name'] as String? ?? '',
   idleMessage: json['idle_message'] as String? ?? '',
   warnBeforeMinutes: (json['warn_before_minutes'] as num?)?.toInt() ?? 5,
+  hdmiInputId: json['hdmi_input_id'] as String? ?? '',
   station: json['station'] == null
       ? null
       : Station.fromJson(json['station'] as Map<String, dynamic>),
@@ -42,6 +43,7 @@ Map<String, dynamic> _$DeviceStateToJson(_DeviceState instance) =>
       'business_name': instance.businessName,
       'idle_message': instance.idleMessage,
       'warn_before_minutes': instance.warnBeforeMinutes,
+      'hdmi_input_id': instance.hdmiInputId,
       'station': instance.station?.toJson(),
       'packages': instance.packages.map((e) => e.toJson()).toList(),
       'products': instance.products.map((e) => e.toJson()).toList(),

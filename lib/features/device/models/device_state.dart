@@ -29,6 +29,9 @@ abstract class DeviceState with _$DeviceState {
     @Default('') String businessName,
     @Default('') String idleMessage,
     @Default(5) int warnBeforeMinutes,
+
+    /// Input HDMI pilihan kasir untuk "Mulai Main"; kosong = HDMI pertama.
+    @Default('') String hdmiInputId,
     Station? station,
     @Default(<RentalPackage>[]) List<RentalPackage> packages,
     @Default(<Product>[]) List<Product> products,

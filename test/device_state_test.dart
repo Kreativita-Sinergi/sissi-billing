@@ -143,6 +143,16 @@ void main() {
       expect((deleted as UnpairedEvent).deleted, isTrue);
     });
 
+    test('open_input carries the HDMI input id', () {
+      final e = parse({
+        'type': 'open_input',
+        'data': {'input_id': 'com.tv/.HdmiInputService/HW6'},
+      });
+      expect((e as OpenInputEvent).inputId, 'com.tv/.HdmiInputService/HW6');
+      final auto = parse({'type': 'open_input', 'data': null});
+      expect((auto as OpenInputEvent).inputId, isEmpty);
+    });
+
     test('unknown type', () {
       expect(parse({'type': 'pong'}), isA<UnknownEvent>());
     });

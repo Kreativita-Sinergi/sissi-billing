@@ -25,7 +25,15 @@ class DeviceSocket {
       connectTimeout: const Duration(seconds: 8),
     );
     _channel = channel;
-    await channel.ready;
+    try {
+      await channel.ready;
+    } on Object {
+      // Handshake gagal (server mati): jangan simpan channel ini. Menutupnya
+      // nanti lewat close() menggantung selamanya — dan itu dulu membuat TV
+      // berhenti menyambung ulang setelah server restart.
+      if (identical(_channel, channel)) _channel = null;
+      rethrow;
+    }
     var closed = false;
     void done() {
       if (closed) return;
@@ -54,7 +62,11 @@ class DeviceSocket {
   Future<void> close() async {
     final channel = _channel;
     _channel = null;
-    await channel?.sink.close();
+    // Koneksi setengah mati tidak pernah menyelesaikan close handshake.
+    await channel?.sink.close().timeout(
+      const Duration(seconds: 2),
+      onTimeout: () {},
+    );
   }
 }
 
