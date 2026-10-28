@@ -1,6 +1,6 @@
-// Alamat server API. Web ini biasanya disajikan oleh server Go itu sendiri,
-// jadi default-nya origin halaman. Bisa diganti di layar login (mis. PC kasir
-// membuka web dari internet tapi servernya ada di LAN).
+// Alamat server API. Urutannya: pilihan di layar login (localStorage) →
+// VITE_API_URL saat build (web di Vercel: https://apibilling.sissi.id) →
+// origin halaman (web disajikan server Go itu sendiri, mis. di PC rental).
 
 const KEY = 'sissi.server_url'
 
@@ -23,25 +23,28 @@ export function normalizeServerUrl(input: string): string {
   }
 }
 
+const BUILD_DEFAULT = normalizeServerUrl(import.meta.env.VITE_API_URL ?? '')
+
 /** '' = origin halaman ini (atau proxy dev Vite). */
 export function getServerUrl(): string {
   try {
-    return localStorage.getItem(KEY) ?? ''
+    return localStorage.getItem(KEY) ?? BUILD_DEFAULT
   } catch {
-    return ''
+    return BUILD_DEFAULT
   }
 }
 
 export function setServerUrl(url: string) {
-  const normalized = normalizeServerUrl(url)
-  const same = normalized === '' || normalized === window.location.origin
+  // Kosong / sama dengan bawaan = kembali ke bawaan (tidak disimpan).
+  const normalized = normalizeServerUrl(url) || BUILD_DEFAULT
+  const isDefault = normalized === BUILD_DEFAULT || (!BUILD_DEFAULT && normalized === window.location.origin)
   try {
-    if (same) localStorage.removeItem(KEY)
+    if (isDefault) localStorage.removeItem(KEY)
     else localStorage.setItem(KEY, normalized)
   } catch {
-    // mode privat: pakai origin
+    // mode privat: pakai bawaan
   }
-  return same ? '' : normalized
+  return isDefault ? BUILD_DEFAULT : normalized
 }
 
 /** Alamat yang ditampilkan ke pengguna. */

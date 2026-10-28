@@ -93,7 +93,7 @@ export function LoginPage() {
           </button>
           {showServer ? (
             <div className="mt-2.5 flex gap-2">
-              <Input icon={<Monitor />} value={server} placeholder={`kosong = ${window.location.host}`} onChange={(e) => setServer(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), void check(server))} />
+              <Input icon={<Monitor />} value={server} placeholder="mis. 192.168.1.10 atau apibilling.sissi.id" onChange={(e) => setServer(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), void check(server))} />
               <Button type="button" variant="outline" className="h-11" loading={checking} onClick={() => void check(server)}>
                 Tes
               </Button>
