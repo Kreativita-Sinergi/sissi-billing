@@ -36,6 +36,7 @@ SERVER_BIND_ADDR=127.0.0.1
 TRUSTED_PROXIES=127.0.0.1
 DISABLE_DISCOVERY=true
 APP_TIMEZONE=Asia/Jakarta
+WEB_DIR=${APP_DIR}/web
 
 DB_HOST=127.0.0.1
 DB_PORT=5432
@@ -58,6 +59,11 @@ CRED
   echo "✓ Database & .env dibuat"
 else
   echo "• .env sudah ada — dilewati"
+fi
+# Server lama (sebelum kasir web): tambahkan WEB_DIR tanpa menyentuh rahasia.
+if ! grep -q '^WEB_DIR=' "$APP_DIR/.env"; then
+  echo "WEB_DIR=${APP_DIR}/web" >> "$APP_DIR/.env"
+  echo "✓ WEB_DIR ditambahkan ke .env"
 fi
 
 sudo cp "$HERE/sissi-billing.service" /etc/systemd/system/sissi-billing.service

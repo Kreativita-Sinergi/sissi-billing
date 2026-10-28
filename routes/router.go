@@ -217,6 +217,7 @@ func SetupRouter(workerCtx context.Context, version, httpPort string) *gin.Engin
 	owner.PUT("/users/:id", authController.UpdateUser)
 	owner.DELETE("/users/:id", authController.DeleteUser)
 
+	serveWeb(r)
 	return r
 }
 

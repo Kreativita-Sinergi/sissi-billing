@@ -11,9 +11,26 @@ go test ./... >/dev/null
 VERSION=$(git rev-parse --short HEAD 2>/dev/null || echo dev)
 GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -X main.AppVersion=1.0.0+$VERSION" -o bin/sissi-billing-linux .
 
+# Kasir web (repo sissi-billing-web di sebelah repo ini) ikut dibangun dan
+# disajikan server Go dari WEB_DIR.
+WEB_SRC="${WEB_SRC:-$ROOT/../sissi-billing-web}"
+if [ -f "$WEB_SRC/package.json" ]; then
+  (cd "$WEB_SRC" && npm ci --no-audit --no-fund --silent && npm run build --silent >/dev/null)
+  tar -C "$WEB_SRC/dist" -czf bin/web.tgz .
+else
+  echo "• $WEB_SRC tidak ada — kasir web tidak ikut dikirim"
+fi
+
 scp -q deploy/linux/* "$SERVER:/tmp/"
 ssh "$SERVER" 'mkdir -p ~/sissi-billing-service/deploy && cp /tmp/sissi-billing.service /tmp/nginx-billing.conf /tmp/setup-server.sh ~/sissi-billing-service/deploy/ && bash ~/sissi-billing-service/deploy/setup-server.sh'
 scp -q bin/sissi-billing-linux "$SERVER:/home/ubuntu/sissi-billing-service/sissi-billing.new"
+if [ -f bin/web.tgz ]; then
+  scp -q bin/web.tgz "$SERVER:/tmp/sissi-billing-web.tgz"
+  # Tukar folder sekaligus supaya tidak ada saat berkas web setengah tersalin.
+  ssh "$SERVER" 'set -e; cd ~/sissi-billing-service
+    rm -rf web.new && mkdir web.new && tar -xzf /tmp/sissi-billing-web.tgz -C web.new && rm /tmp/sissi-billing-web.tgz
+    rm -rf web.prev; [ -d web ] && mv web web.prev; mv web.new web'
+fi
 ssh "$SERVER" 'set -e; cd ~/sissi-billing-service
   [ -f sissi-billing ] && cp sissi-billing sissi-billing.prev
   mv sissi-billing.new sissi-billing && chmod +x sissi-billing

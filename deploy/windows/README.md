@@ -4,7 +4,8 @@ Isi folder yang disalin ke PC server (biasanya PC kasir):
 
 ```
 sissi-billing-server.exe   ← hasil: GOOS=windows GOARCH=amd64 go build -o sissi-billing-server.exe .
-.env                       ← salin dari .env.example, isi DB_* dan JWT_SECRET
+web\                       ← isi folder dist hasil `npm run build` di repo sissi-billing-web
+.env                       ← salin dari .env.example, isi DB_* dan JWT_SECRET, serta WEB_DIR=web
 install.bat                ← sekali jalan (Run as administrator)
 start-server.bat           ← jalankan manual dengan jendela + log
 run-hidden.vbs             ← dipakai auto-start
@@ -18,6 +19,10 @@ uninstall.bat
    - menyalakan server otomatis setiap Windows login (tanpa jendela),
    - membuat backup harian jam 23:30 ke `backups\` (disimpan 30 hari).
 3. Log server ada di `logs\server.log`.
+4. Kasir dibuka di browser: **http://localhost:8080** di PC server, atau
+   **http://<IP-PC-server>:8080** dari PC/laptop lain di Wi-Fi yang sama. Di Chrome
+   atau Edge pilih menu ⋮ → *Instal Sissi Billing* supaya kasir punya ikon sendiri
+   di desktop dan terbuka seperti aplikasi biasa.
 
 Pulihkan backup:
 `pg_restore --clean -h 127.0.0.1 -U postgres -d sissi_billing backups\sissi_billing_YYYYMMDD_HHMM.backup`
