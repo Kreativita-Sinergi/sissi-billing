@@ -4,7 +4,7 @@ import type { Tone } from '@/components/ui/badges'
 import type { AdminTenant, AdminTenantDetail, AdminTenantFilter, AdminTenantList, AdminTenantUpdate } from '@/types/api'
 
 // Halaman Admin Sissi: data semua rental (rute /admin/* di server, khusus
-// akun di PLATFORM_ADMINS).
+// akun tenant platform yang tercantum di PLATFORM_ADMINS).
 
 export const adminKeys = {
   all: ['admin', 'tenants'] as const,

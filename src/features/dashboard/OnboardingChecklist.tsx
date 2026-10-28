@@ -6,7 +6,7 @@ import { useCurrentShift, useDevices, useProducts, useSettings } from '@/api/hoo
 import { Card } from '@/components/ui/card'
 import { useShiftHistory } from '@/features/shift/shift-range'
 import { cn } from '@/lib/utils'
-import { useAuth, useIsOwner } from '@/store/auth'
+import { useAuth, useIsOwner, useIsPlatformOnly } from '@/store/auth'
 import { useRealtime } from '@/store/realtime'
 
 interface Step {
@@ -40,9 +40,10 @@ function writeHidden(id: string) {
 /** "Mulai di sini" untuk rental baru — hilang sendiri begitu semua langkah selesai. */
 export function OnboardingChecklist() {
   const isOwner = useIsOwner()
+  const platformOnly = useIsPlatformOnly()
   const scope = useAuth((s) => s.tenant?.id ?? s.user?.id ?? 'local')
   const [hidden, setHidden] = useState(() => readHidden(scope))
-  if (!isOwner || hidden) return null
+  if (!isOwner || hidden || platformOnly) return null
   return (
     <ChecklistBody
       onHide={() => {

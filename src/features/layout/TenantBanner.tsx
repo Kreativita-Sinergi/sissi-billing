@@ -40,6 +40,9 @@ export function TenantBanner() {
 
   const contact = contactHref()
 
+  // Tenant platform (Admin Sissi) bukan rental: tanpa masa coba / penangguhan.
+  if (tenant?.is_platform) return null
+
   if (tenant?.status === 'suspended' || suspendedMessage) {
     return (
       <div role="alert" className="flex shrink-0 items-center gap-2.5 bg-danger px-4 py-2 sm:px-7 text-[13px] font-semibold text-white">

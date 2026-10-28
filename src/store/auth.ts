@@ -45,3 +45,14 @@ export const useIsOwner = () => useAuth((s) => s.user?.role === 'owner')
 
 /** Akun tim Sissi: boleh membuka halaman Admin Sissi (/admin). */
 export const useIsPlatformAdmin = () => useAuth((s) => !!s.user?.is_platform_admin)
+
+/**
+ * Sesi "khusus admin": akun Admin Sissi di tenant platform (bukan rental).
+ * Hanya halaman Admin Sissi yang tampil; tanpa shift, panggilan TV, trial,
+ * onboarding, maupun WebSocket monitor. Admin Sissi yang (di server lama)
+ * masih berada di rental tetap melihat menu rental seperti biasa.
+ */
+export const isPlatformOnly = (user: Pick<User, 'is_platform_admin'> | null | undefined, tenant: Pick<Tenant, 'is_platform'> | null | undefined) =>
+  !!user?.is_platform_admin && !!tenant?.is_platform
+
+export const useIsPlatformOnly = () => useAuth((s) => isPlatformOnly(s.user, s.tenant))

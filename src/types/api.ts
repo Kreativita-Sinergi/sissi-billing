@@ -26,7 +26,7 @@ export interface User {
   is_active: boolean
   last_login_at: string | null
   created_at: string
-  /** Akun tim Sissi (env PLATFORM_ADMINS di server): boleh membuka /admin. */
+  /** Akun tim Sissi (tenant platform + env PLATFORM_ADMINS di server): boleh membuka /admin. */
   is_platform_admin?: boolean
 }
 
@@ -40,6 +40,8 @@ export interface Tenant {
   trial_ends_at: string | null
   /** Sisa hari masa coba menurut server saat respons dibuat. */
   days_left: number | null
+  /** Tenant internal tim Sissi (bukan rental): akunnya hanya memakai Admin Sissi. */
+  is_platform?: boolean
 }
 
 export interface LoginResponse {

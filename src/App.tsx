@@ -9,10 +9,10 @@ import { LoginPage } from '@/features/auth/LoginPage'
 import { RegisterPage } from '@/features/auth/RegisterPage'
 import { LandingPage } from '@/features/landing/LandingPage'
 import { AppLayout } from '@/features/layout/AppLayout'
-import { NAV } from '@/features/layout/nav'
+import { afterLoginPath, NAV, PLATFORM_HOME } from '@/features/layout/nav'
 import { RealtimeBridge } from '@/features/layout/RealtimeBridge'
 import { queryClient } from '@/lib/queryClient'
-import { useAuth, useIsOwner, useIsPlatformAdmin } from '@/store/auth'
+import { useAuth, useIsOwner, useIsPlatformAdmin, useIsPlatformOnly } from '@/store/auth'
 
 const DashboardPage = lazy(() => import('@/features/dashboard/DashboardPage'))
 const MonitorPage = lazy(() => import('@/features/monitor/MonitorPage'))
@@ -38,7 +38,23 @@ function PlatformAdminOnly({ children }: { children: ReactNode }) {
   return useIsPlatformAdmin() ? children : <Navigate to="/" replace />
 }
 
+/** Akun Admin Sissi di tenant platform: hanya halaman admin; jalur lain → /admin. */
+function PlatformApp() {
+  return (
+    <Routes>
+      <Route element={<AppLayout />}>
+        <Route index element={<Navigate to={PLATFORM_HOME} replace />} />
+        <Route path="admin" element={<PlatformAdminOnly><AdminPage /></PlatformAdminOnly>} />
+        <Route path="*" element={<Navigate to={PLATFORM_HOME} replace />} />
+      </Route>
+      <Route path="masuk" element={<AfterLogin />} />
+      <Route path="daftar" element={<Navigate to={PLATFORM_HOME} replace />} />
+    </Routes>
+  )
+}
+
 function AuthedApp() {
+  if (useIsPlatformOnly()) return <PlatformApp />
   return (
     <>
       <RealtimeBridge />
@@ -68,12 +84,11 @@ function AuthedApp() {
   )
 }
 
-/** Tujuan setelah login dari `?ke=`; hanya jalur internal (bukan //host). */
+/** Tujuan setelah login dari `?ke=`; hanya jalur internal (bukan //host). Admin Sissi → /admin. */
 function AfterLogin() {
   const { search } = useLocation()
-  const ke = new URLSearchParams(search).get('ke') ?? ''
-  const safe = ke.startsWith('/') && !ke.startsWith('//') ? ke : '/'
-  return <Navigate to={safe} replace />
+  const platformOnly = useIsPlatformOnly()
+  return <Navigate to={afterLoginPath(new URLSearchParams(search).get('ke'), platformOnly)} replace />
 }
 
 const APP_PATHS = NAV.map((n) => n.path).filter((p) => p !== '/')

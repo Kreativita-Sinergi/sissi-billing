@@ -1,4 +1,4 @@
-import { Clock3, LogOut, PanelLeftClose, PanelLeftOpen, Store } from 'lucide-react'
+import { Clock3, KeyRound, LogOut, PanelLeftClose, PanelLeftOpen, Store } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useEffect, useMemo, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
@@ -11,7 +11,7 @@ import { ShiftPill } from '@/features/shift/ShiftDialogs'
 import { ChangePasswordDialog } from '@/features/settings/ChangePasswordDialog'
 import { Fmt } from '@/lib/format'
 import { cn } from '@/lib/utils'
-import { useAuth, useIsOwner, useIsPlatformAdmin } from '@/store/auth'
+import { useAuth, useIsOwner, useIsPlatformAdmin, useIsPlatformOnly } from '@/store/auth'
 import { isOccupied, useRealtime } from '@/store/realtime'
 import { CallsBell } from './CallsBell'
 import { TenantBanner } from './TenantBanner'
@@ -29,10 +29,11 @@ function useViewport() {
   return size
 }
 
-/** F1–F8 membuka halaman yang sering dipakai tanpa mouse. */
-function useShortcuts(isOwner: boolean) {
+/** F1–F8 membuka halaman yang sering dipakai tanpa mouse (tidak untuk sesi khusus Admin Sissi). */
+function useShortcuts(isOwner: boolean, enabled: boolean) {
   const navigate = useNavigate()
   useEffect(() => {
+    if (!enabled) return
     const on = (e: KeyboardEvent) => {
       if (!/^F[1-8]$/.test(e.key) || e.altKey || e.ctrlKey || e.metaKey) return
       const item = NAV.find((n) => n.shortcut === e.key && (!n.ownerOnly || isOwner))
@@ -42,17 +43,18 @@ function useShortcuts(isOwner: boolean) {
     }
     window.addEventListener('keydown', on)
     return () => window.removeEventListener('keydown', on)
-  }, [navigate, isOwner])
+  }, [navigate, isOwner, enabled])
 }
 
 export function AppLayout() {
   const isOwner = useIsOwner()
+  const platformOnly = useIsPlatformOnly()
   const mustChange = useAuth((s) => s.mustChangePassword)
   const { w, h } = useViewport()
   const [pref, setPref] = useState(() => localStorage.getItem(COLLAPSE_KEY) === '1')
   const collapsed = pref || w < 1180
   const dense = h < 820
-  useShortcuts(isOwner)
+  useShortcuts(isOwner, !platformOnly)
 
   const toggle = () => {
     setPref((v) => {
@@ -78,27 +80,43 @@ export function AppLayout() {
   )
 }
 
+/** Kartu rental di sidebar (nama rental & stasiun terpakai). */
+function TenantCard() {
+  const settings = useSettings().data
+  const stations = useRealtime((s) => s.stations)
+  const list = Object.values(stations)
+  const busy = list.filter(isOccupied).length
+  return (
+    <div className="mx-4 mb-3 flex items-center gap-3 rounded-2xl border border-primary-soft bg-peach p-3">
+      <div className="grid size-9 place-items-center rounded-xl bg-white text-primary"><Store className="size-[18px]" /></div>
+      <div className="min-w-0">
+        <p className="truncate text-[13.5px] font-extrabold text-primary-dark">{settings?.business_name || 'Sissi Billing'}</p>
+        <p className="text-[12px] font-semibold text-primary-dark/80">{busy} dari {list.length} stasiun terpakai</p>
+      </div>
+    </div>
+  )
+}
+
 function Sidebar({ collapsed, dense, onToggle, canToggle }: { collapsed: boolean; dense: boolean; onToggle: () => void; canToggle: boolean }) {
   const isOwner = useIsOwner()
   const isPlatformAdmin = useIsPlatformAdmin()
+  const platformOnly = useIsPlatformOnly()
   const user = useAuth((s) => s.user)
   const signOut = useAuth((s) => s.signOut)
   const navigate = useNavigate()
-  const settings = useSettings().data
+  const [changePassword, setChangePassword] = useState(false)
   const stations = useRealtime((s) => s.stations)
   const calls = useRealtime((s) => s.openCalls.length)
-  const list = Object.values(stations)
-  const busy = list.filter(isOccupied).length
-  const ended = list.filter((s) => s.status === 'ended').length
+  const ended = Object.values(stations).filter((s) => s.status === 'ended').length
 
   const groups = useMemo(() => {
     // Grup "Sissi" (Admin Sissi) paling atas supaya admin platform langsung
-    // melihatnya tanpa menggulir sidebar.
+    // melihatnya tanpa menggulir sidebar. Sesi khusus Admin Sissi: hanya grup ini.
     const out: Record<string, NavItem[]> = isPlatformAdmin ? { Sissi: [] } : {}
-    for (const n of NAV) if (navVisible(n, isOwner, isPlatformAdmin)) (out[n.group] ??= []).push(n)
+    for (const n of NAV) if (navVisible(n, isOwner, isPlatformAdmin, platformOnly)) (out[n.group] ??= []).push(n)
     if (out.Sissi?.length === 0) delete out.Sissi
     return out
-  }, [isOwner, isPlatformAdmin])
+  }, [isOwner, isPlatformAdmin, platformOnly])
 
   const logout = async () => {
     if (await confirm({ title: 'Keluar dari Sissi Billing?', message: 'Sesi main di TV tetap berjalan. Login lagi kapan saja.', confirmLabel: 'Keluar' })) {
@@ -131,15 +149,7 @@ function Sidebar({ collapsed, dense, onToggle, canToggle }: { collapsed: boolean
         </button>
       ) : null}
 
-      {!collapsed && !dense ? (
-        <div className="mx-4 mb-3 flex items-center gap-3 rounded-2xl border border-primary-soft bg-peach p-3">
-          <div className="grid size-9 place-items-center rounded-xl bg-white text-primary"><Store className="size-[18px]" /></div>
-          <div className="min-w-0">
-            <p className="truncate text-[13.5px] font-extrabold text-primary-dark">{settings?.business_name || 'Sissi Billing'}</p>
-            <p className="text-[12px] font-semibold text-primary-dark/80">{busy} dari {list.length} stasiun terpakai</p>
-          </div>
-        </div>
-      ) : null}
+      {!collapsed && !dense && !platformOnly ? <TenantCard /> : null}
 
       <nav className="thin-scroll min-h-0 flex-1 overflow-y-auto px-3 pb-3">
         {Object.entries(groups).map(([group, items]) => (
@@ -157,8 +167,15 @@ function Sidebar({ collapsed, dense, onToggle, canToggle }: { collapsed: boolean
         {!collapsed ? (
           <div className="min-w-0 flex-1">
             <p className="truncate text-[13.5px] font-extrabold">{user?.name}</p>
-            <p className="text-[12px] text-sub">{user?.role === 'owner' ? 'Pemilik' : 'Kasir'}</p>
+            <p className="text-[12px] text-sub">{platformOnly ? 'Admin Sissi' : user?.role === 'owner' ? 'Pemilik' : 'Kasir'}</p>
           </div>
+        ) : null}
+        {platformOnly ? (
+          <Tooltip content="Ganti password">
+            <button onClick={() => setChangePassword(true)} className="rounded-lg p-2 text-sub hover:bg-surface-alt hover:text-ink" aria-label="Ganti password">
+              <KeyRound className="size-[18px]" />
+            </button>
+          </Tooltip>
         ) : null}
         <Tooltip content="Keluar">
           <button onClick={logout} className="rounded-lg p-2 text-sub hover:bg-surface-alt hover:text-danger" aria-label="Keluar">
@@ -166,6 +183,7 @@ function Sidebar({ collapsed, dense, onToggle, canToggle }: { collapsed: boolean
           </button>
         </Tooltip>
       </div>
+      <ChangePasswordDialog open={changePassword} onOpenChange={setChangePassword} />
     </aside>
   )
 }
@@ -204,6 +222,8 @@ function NavRow({ item, collapsed, dense, badge }: { item: NavItem; collapsed: b
 function TopBar() {
   const { pathname } = useLocation()
   const item = navFor(pathname)
+  // Sesi khusus Admin Sissi: tanpa shift, status real-time, dan panggilan TV.
+  const platformOnly = useIsPlatformOnly()
   const connected = useRealtime((s) => s.connected)
   const [now, setNow] = useState(() => new Date())
   useEffect(() => {
@@ -217,15 +237,19 @@ function TopBar() {
         <p className="truncate text-[12.5px] font-semibold text-sub">{Fmt.dayLong(now)}</p>
         <p className="truncate text-[17px] font-extrabold">{item?.label ?? ''}</p>
       </div>
-      <ShiftPill />
-      <Tooltip content={connected ? 'Tersambung real-time ke server. Perubahan dari TV & kasir lain langsung tampil.' : 'Koneksi real-time terputus. Menyambung ulang otomatis…'}>
-        <span className="hidden sm:inline-flex">
-          <Pill tone={connected ? 'success' : 'danger'} dot>
-            {connected ? 'Live' : 'Menyambung…'}
-          </Pill>
-        </span>
-      </Tooltip>
-      <CallsBell />
+      {!platformOnly ? (
+        <>
+          <ShiftPill />
+          <Tooltip content={connected ? 'Tersambung real-time ke server. Perubahan dari TV & kasir lain langsung tampil.' : 'Koneksi real-time terputus. Menyambung ulang otomatis…'}>
+            <span className="hidden sm:inline-flex">
+              <Pill tone={connected ? 'success' : 'danger'} dot>
+                {connected ? 'Live' : 'Menyambung…'}
+              </Pill>
+            </span>
+          </Tooltip>
+          <CallsBell />
+        </>
+      ) : null}
       <div className="hidden items-center gap-2 rounded-xl bg-charcoal px-3.5 py-2.5 text-white sm:flex">
         <Clock3 className="size-4 text-primary" />
         <span className="tabular text-[14px] font-extrabold">{`${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`}</span>

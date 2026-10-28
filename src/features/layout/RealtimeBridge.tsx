@@ -4,22 +4,24 @@ import { qk } from '@/api/hooks'
 import { toast } from '@/components/ui/toast'
 import { callText } from '@/lib/labels'
 import { playSound } from '@/lib/sound'
-import { useAuth } from '@/store/auth'
+import { useAuth, useIsPlatformOnly } from '@/store/auth'
 import { useRealtime } from '@/store/realtime'
 
 /**
  * Satu koneksi WebSocket selama kasir login. Kejadian dari server diubah jadi
- * toast + bunyi, dan data halaman lain dimuat ulang (TanStack Query).
+ * toast + bunyi, dan data halaman lain dimuat ulang (TanStack Query). Sesi
+ * khusus Admin Sissi (bukan rental) tidak menyambung.
  */
 export function RealtimeBridge() {
   const token = useAuth((s) => s.token)
+  const platformOnly = useIsPlatformOnly()
   const qc = useQueryClient()
 
   useEffect(() => {
-    if (!token) return
+    if (!token || platformOnly) return
     useRealtime.getState().connect(token)
     return () => useRealtime.getState().disconnect()
-  }, [token])
+  }, [token, platformOnly])
 
   useEffect(
     () =>

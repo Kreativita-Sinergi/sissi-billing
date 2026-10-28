@@ -32,7 +32,26 @@ export const NAV: NavItem[] = [
   { path: '/admin', label: 'Admin Sissi', subtitle: 'Rental yang terdaftar di Sissi Billing', icon: <ShieldCheck />, platformAdminOnly: true, group: 'Sissi' },
 ]
 
-/** Menu yang boleh tampil untuk akun ini. */
-export const navVisible = (n: NavItem, isOwner: boolean, isPlatformAdmin: boolean) => (!n.ownerOnly || isOwner) && (!n.platformAdminOnly || isPlatformAdmin)
+/**
+ * Menu yang boleh tampil untuk akun ini. `platformOnly` = sesi khusus Admin
+ * Sissi (tenant platform, bukan rental): hanya menu grup Sissi.
+ */
+export const navVisible = (n: NavItem, isOwner: boolean, isPlatformAdmin: boolean, platformOnly = false) =>
+  platformOnly ? !!n.platformAdminOnly : (!n.ownerOnly || isOwner) && (!n.platformAdminOnly || isPlatformAdmin)
+
+/** Beranda sesi khusus Admin Sissi. */
+export const PLATFORM_HOME = '/admin'
+
+const isPlatformPath = (path: string) => /^\/admin(?:[/?#]|$)/.test(path)
+
+/**
+ * Tujuan setelah login dari `?ke=`: hanya jalur internal (bukan //host).
+ * Sesi khusus Admin Sissi selalu ke halaman admin (jalur rental diabaikan).
+ */
+export function afterLoginPath(ke: string | null | undefined, platformOnly: boolean) {
+  const safe = ke && ke.startsWith('/') && !ke.startsWith('//') ? ke : '/'
+  if (platformOnly) return isPlatformPath(safe) ? safe : PLATFORM_HOME
+  return safe
+}
 
 export const navFor = (pathname: string) => NAV.find((n) => (n.path === '/' ? pathname === '/' : pathname.startsWith(n.path)))
