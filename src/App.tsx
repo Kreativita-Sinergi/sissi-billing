@@ -145,11 +145,13 @@ function PublicApp() {
 
 export default function App() {
   const loggedIn = useAuth((s) => !!s.token && !!s.user)
+  // Ganti akun → pohon aplikasi dipasang ulang, jadi tidak ada state halaman akun lama yang tersisa.
+  const sessionKey = useAuth((s) => s.token ?? 'tamu')
   return (
     <QueryClientProvider client={queryClient}>
       <RT.Provider>
         <BrowserRouter>
-          <Suspense fallback={<LoadingState className="h-full" />}>{loggedIn ? <AuthedApp /> : <PublicApp />}</Suspense>
+          <Suspense fallback={<LoadingState className="h-full" />}>{loggedIn ? <AuthedApp key={sessionKey} /> : <PublicApp />}</Suspense>
         </BrowserRouter>
         <ConfirmHost />
         <ToastHost />
