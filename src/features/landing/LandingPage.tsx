@@ -7,7 +7,7 @@ import { useDocumentMeta } from '@/hooks/useDocumentMeta'
 import { trialDaysOf } from '@/lib/contact'
 import { LandingFooter, LandingHeader } from './chrome'
 import { HeroVisual } from './mocks'
-import { Faq, FeaturesSection, FinalCta, HowItWorks, PricingSection, ProblemSolution, Requirements, TvAppDownload } from './sections'
+import { Faq, FeaturesSection, FinalCta, Guide, HowItWorks, PricingSection, ProblemSolution, Requirements, TvAppDownload } from './sections'
 import { cta } from './styles'
 
 const TITLE = 'Sissi Billing — Billing rental PlayStation dengan timer otomatis di TV'
@@ -37,6 +37,7 @@ export function LandingPage() {
           <FeaturesSection />
           <HowItWorks />
           <TvAppDownload />
+          <Guide />
           <Requirements />
           <PricingSection />
           <Faq />

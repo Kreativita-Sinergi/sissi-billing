@@ -9,3 +9,12 @@ export const TV_APK = {
   size: '51 MB',
   minAndroid: 'Android 7.0',
 }
+
+// Panduan pemakaian untuk pemilik & kasir (PDF, tanpa bagian Admin Sissi) di public/. billing.sissi.id/panduan diarahkan ke
+// berkas ini lewat vercel.json.
+export const GUIDE_PDF = {
+  url: '/panduan-sissi-billing.pdf',
+  shortUrl: 'billing.sissi.id/panduan',
+  pages: 14,
+  size: '2,2 MB',
+}

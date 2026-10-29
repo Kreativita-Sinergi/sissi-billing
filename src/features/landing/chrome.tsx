@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { SissiLogo } from '@/components/ui/logo'
 import { useContactHref } from '@/api/publicConfig'
+import { GUIDE_PDF } from '@/lib/download'
 import { cn } from '@/lib/utils'
 import { NAV_LINKS } from './content'
 import { cta } from './styles'
@@ -21,7 +22,7 @@ export function LandingHeader() {
           <SissiLogo height={30} />
         </Link>
         <span className="hidden rounded-full bg-primary-light px-2 py-0.5 text-[11px] font-extrabold tracking-wide text-primary-dark sm:inline">BILLING</span>
-        <nav aria-label="Bagian halaman" className="ml-6 hidden md:block">
+        <nav aria-label="Bagian halaman" className="ml-6 hidden lg:block">
           <ul className="flex items-center gap-1">
             {NAV_LINKS.map((l) => (
               <li key={l.href}>
@@ -65,6 +66,11 @@ export function LandingFooter() {
                 </a>
               </li>
             ))}
+            <li>
+              <a href={GUIDE_PDF.url} target="_blank" rel="noreferrer" className="rounded text-ink hover:text-primary-dark">
+                Panduan (PDF)
+              </a>
+            </li>
           </ul>
         </nav>
         <nav aria-label="Akun">

@@ -8,6 +8,7 @@ export const NAV_LINKS = [
   { href: '#fitur', label: 'Fitur' },
   { href: '#cara-kerja', label: 'Cara kerja' },
   { href: '#aplikasi-tv', label: 'Aplikasi TV' },
+  { href: '#panduan', label: 'Panduan' },
   { href: '#harga', label: 'Harga' },
   { href: '#faq', label: 'FAQ' },
 ]
@@ -41,6 +42,46 @@ export const SMALL_FEATURES: SmallFeature[] = [
   { icon: <QrCode />, title: 'QRIS & metode bayar lain', text: 'Tampilkan QRIS rental di layar pembayaran. Tunai, transfer, debit, dan saldo member juga bisa.' },
   { icon: <BarChart3 />, title: 'Shift & laporan', text: 'Buka-tutup laci kas per kasir, cetak struk 80 mm, ekspor CSV, dan lihat jam ramai serta performa stasiun.' },
   { icon: <Globe />, title: 'Web — buka dari mana saja', text: 'Tidak perlu instal di PC kasir. Buka dari PC, laptop, atau HP; di Windows bisa dipasang sebagai aplikasi.' },
+]
+
+/** Ringkasan cara pakai di bagian Panduan (versi lengkapnya di PDF). */
+export const GUIDE_STAGES: { title: string; steps: ReactNode[] }[] = [
+  {
+    title: 'Persiapan rental',
+    steps: [
+      <>Daftar di halaman ini, lalu ikuti kotak <b className="font-bold text-ink">Mulai di sini</b> di Beranda.</>,
+      <><b className="font-bold text-ink">Pengaturan</b>: isi nama &amp; alamat rental, lalu upload gambar QRIS.</>,
+      <><b className="font-bold text-ink">Stasiun &amp; Tarif</b>: atur harga per jam, happy hour, paket, dan satu stasiun untuk setiap TV.</>,
+      <>Buat akun kasir di <b className="font-bold text-ink">Pengguna</b> dan isi menu di <b className="font-bold text-ink">Produk F&amp;B</b>.</>,
+    ],
+  },
+  {
+    title: 'Pasang TV',
+    steps: [
+      <>Di TV, buka <b className="font-bold text-ink">billing.sissi.id/tv</b> lalu pasang aplikasinya.</>,
+      <>Izinkan <b className="font-bold text-ink">Tampilkan di atas aplikasi lain</b> supaya layar Waktu Habis muncul di atas game.</>,
+      <>Masukkan kode 6 digit dari TV di <b className="font-bold text-ink">Perangkat TV → Pasangkan TV</b>, pilih stasiunnya.</>,
+      <>Klik <b className="font-bold text-ink">Input PlayStation</b> dan pilih port HDMI tempat PS dicolok.</>,
+    ],
+  },
+  {
+    title: 'Kerja harian kasir',
+    steps: [
+      <><b className="font-bold text-ink">Buka shift</b> dan isi uang modal di laci.</>,
+      <>Di <b className="font-bold text-ink">Monitor</b>, tekan ▶ 1 jam — atau ⋯ untuk paket, durasi bebas, atau argo.</>,
+      <>Panggilan dan pesanan dari TV masuk ke lonceng; tekan <b className="font-bold text-ink">Setujui</b>.</>,
+      <>Saat waktu habis, tekan <b className="font-bold text-ink">Bayar</b> (tunai, QRIS, atau saldo member), lalu tutup shift di akhir jaga.</>,
+    ],
+  },
+  {
+    title: 'Pantau & laporan',
+    steps: [
+      <><b className="font-bold text-ink">Beranda</b>: pendapatan hari ini, stasiun terpakai, dan jam ramai.</>,
+      <><b className="font-bold text-ink">Laporan</b>: pendapatan per stasiun, kasir, dan produk — ekspor ke Excel (CSV).</>,
+      <><b className="font-bold text-ink">Riwayat transaksi</b> dan <b className="font-bold text-ink">Shift kasir</b> untuk cek struk dan selisih kas.</>,
+      <><b className="font-bold text-ink">Booking</b> dan <b className="font-bold text-ink">Member &amp; saldo</b> untuk pelanggan tetap.</>,
+    ],
+  },
 ]
 
 /** FAQ; lama masa coba dari pengaturan platform (`GET /public/config`). */

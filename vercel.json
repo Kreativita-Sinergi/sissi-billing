@@ -10,6 +10,11 @@
       "permanent": false
     },
     {
+      "source": "/panduan",
+      "destination": "/panduan-sissi-billing.pdf",
+      "permanent": false
+    },
+    {
       "source": "/unduh",
       "destination": "/#aplikasi-tv",
       "permanent": false

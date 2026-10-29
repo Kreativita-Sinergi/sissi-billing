@@ -1,12 +1,12 @@
-import { ArrowRight, BellRing, Check, CheckCircle2, ChevronDown, Download, Gamepad2, Globe, Laptop, Lock, MonitorPlay, Timer, Tv, Usb, UserPlus, Wifi, XCircle } from 'lucide-react'
+import { ArrowRight, BarChart3, BellRing, BookOpen, Check, CheckCircle2, ChevronDown, Download, ExternalLink, Gamepad2, Globe, Laptop, Lock, MonitorPlay, Settings2, Timer, Tv, Usb, UserPlus, Wifi, XCircle } from 'lucide-react'
 import { motion } from 'motion/react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useContactHref, usePublicConfig } from '@/api/publicConfig'
 import { trialDaysOf } from '@/lib/contact'
-import { TV_APK } from '@/lib/download'
+import { GUIDE_PDF, TV_APK } from '@/lib/download'
 import { cn } from '@/lib/utils'
-import { faqs, PROBLEMS, SMALL_FEATURES, SOLUTIONS } from './content'
+import { faqs, GUIDE_STAGES, PROBLEMS, SMALL_FEATURES, SOLUTIONS } from './content'
 import { PairCodeMock, StartSessionMock, TimeUpMock, TvCountdownMock, TvOrderMock } from './mocks'
 import { cta } from './styles'
 
@@ -242,6 +242,79 @@ export function TvAppDownload() {
             </li>
           ))}
         </ol>
+      </div>
+    </Section>
+  )
+}
+
+const GUIDE_ICONS = [<Settings2 key="persiapan" />, <Tv key="tv" />, <MonitorPlay key="harian" />, <BarChart3 key="laporan" />]
+
+/** Cara pakai ringkas per tahap + panduan lengkap (PDF). */
+export function Guide() {
+  return (
+    <Section id="panduan" labelledBy="panduan-title" className="bg-page">
+      <Heading id="panduan-title" eyebrow="Panduan" title="Cara pakai Sissi Billing" lead="Dari daftar sampai tutup kas — ini urutan kerjanya. Panduan lengkap dengan gambar tersedia dalam PDF." />
+      <div className="mt-12 grid items-start gap-5 lg:grid-cols-[1fr_330px]">
+        <ol className="grid gap-5 sm:grid-cols-2">
+          {GUIDE_STAGES.map((stage, i) => (
+            <li key={stage.title} className="h-full">
+              <Reveal delay={i * 0.06} className="h-full">
+                <div className="h-full rounded-[22px] border border-line bg-white p-6">
+                  <div className="flex items-center gap-3">
+                    <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-peach text-primary [&_svg]:size-5" aria-hidden>
+                      {GUIDE_ICONS[i]}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-[12px] font-extrabold tracking-[0.08em] text-muted uppercase">Tahap {i + 1}</p>
+                      <h3 className="text-[17px] font-extrabold text-ink">{stage.title}</h3>
+                    </div>
+                  </div>
+                  <ol className="mt-4 space-y-2.5">
+                    {stage.steps.map((step, n) => (
+                      <li key={n} className="flex gap-3 text-[14.5px] leading-relaxed text-sub">
+                        <span className="tabular mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-surface-alt text-[12px] font-extrabold text-ink" aria-hidden>
+                          {n + 1}
+                        </span>
+                        <span className="min-w-0">{step}</span>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+              </Reveal>
+            </li>
+          ))}
+        </ol>
+        <Reveal className="order-first lg:order-none lg:sticky lg:top-24">
+          <div className="relative overflow-hidden rounded-[22px] bg-charcoal-deep p-6 text-white">
+            <div className="pointer-events-none absolute -top-16 -right-16 size-56 rounded-full bg-[radial-gradient(circle,rgb(241_112_44/0.45),transparent_65%)]" />
+            <span className="relative grid size-12 place-items-center rounded-2xl bg-primary text-white [&_svg]:size-6" aria-hidden>
+              <BookOpen />
+            </span>
+            <h3 className="relative mt-4 text-[20px] leading-snug font-extrabold">Panduan lengkap (PDF)</h3>
+            <p className="relative mt-1.5 text-[13.5px] font-semibold text-white/60">
+              {GUIDE_PDF.pages} halaman · {GUIDE_PDF.size} · Bahasa Indonesia
+            </p>
+            <ul className="relative mt-4 space-y-1.5 text-[14px] text-white/80">
+              {['Daftar & persiapan rental', 'Memasang & memasangkan TV', 'Kerja harian kasir', 'Laporan, member & booking', 'Tips & jika ada masalah'].map((t) => (
+                <li key={t} className="flex items-center gap-2">
+                  <Check className="size-4 shrink-0 text-primary" aria-hidden />
+                  {t}
+                </li>
+              ))}
+            </ul>
+            <div className="relative mt-6 grid gap-2.5">
+              <a href={GUIDE_PDF.url} download className={cta('primary', 'md', 'w-full')}>
+                <Download /> Unduh panduan
+              </a>
+              <a href={GUIDE_PDF.url} target="_blank" rel="noreferrer" className={cta('glass', 'md', 'w-full')}>
+                <ExternalLink /> Baca di browser
+              </a>
+            </div>
+            <p className="relative mt-4 text-[12.5px] text-white/50">
+              Alamat pendek: <span className="font-bold text-white/80">{GUIDE_PDF.shortUrl}</span>
+            </p>
+          </div>
+        </Reveal>
       </div>
     </Section>
   )
