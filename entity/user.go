@@ -19,7 +19,10 @@ type User struct {
 	PasswordHash string
 	Role         string
 	IsActive     bool
-	LastLoginAt  *time.Time
-	CreatedAt    time.Time
-	UpdatedAt    time.Time
+	// MustChangePassword: password sementara dari Admin Sissi; wajib diganti
+	// saat login berikutnya.
+	MustChangePassword bool
+	LastLoginAt        *time.Time
+	CreatedAt          time.Time
+	UpdatedAt          time.Time
 }

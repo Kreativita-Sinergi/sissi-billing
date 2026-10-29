@@ -57,11 +57,14 @@ func NewRouter(workerCtx context.Context, db *pgxpool.Pool, version, httpPort st
 	bookingRepo := repository.NewBookingRepository(db)
 	// Satu-satunya repository lintas tenant: hanya untuk AdminService.
 	platformAdminRepo := repository.NewPlatformAdminRepository(db)
+	// Data platform (pengaturan & pengumuman), bukan milik rental mana pun.
+	platformRepo := repository.NewPlatformRepository(db)
 
 	// Service
 	jwtService := service.NewJWTService()
-	tenantService := service.NewTenantService(tenantRepo)
-	authService := service.NewAuthService(txManager, userRepo, tenantRepo, settingRepo, pricingRepo, jwtService)
+	platformService := service.NewPlatformService(platformRepo)
+	tenantService := service.NewTenantService(tenantRepo, platformService)
+	authService := service.NewAuthService(txManager, userRepo, tenantRepo, settingRepo, pricingRepo, jwtService, platformService)
 	stationService := service.NewStationService(stationRepo, sessionRepo, deviceRepo, pricingRepo, bookingRepo, hub)
 	realtimeService := service.NewRealtimeService(hub, stationService, deviceRepo, settingRepo, pricingRepo, productRepo)
 	catalogService := service.NewCatalogService(settingRepo, pricingRepo, productRepo, realtimeService)
@@ -74,7 +77,7 @@ func NewRouter(workerCtx context.Context, db *pgxpool.Pool, version, httpPort st
 	bookingService := service.NewBookingService(txManager, bookingRepo, stationRepo, memberRepo, pricingRepo, settingRepo,
 		sessionService, realtimeService)
 	reportService := service.NewReportService(reportRepo, sessionRepo, deviceRepo, stationService, hub)
-	adminService := service.NewAdminService(platformAdminRepo, tenantRepo, userRepo, deviceRepo, hub)
+	adminService := service.NewAdminService(txManager, platformAdminRepo, platformRepo, platformService, tenantRepo, userRepo, deviceRepo, hub)
 
 	hub.OnDeviceStatus = deviceService.OnStatus
 
@@ -101,6 +104,7 @@ func NewRouter(workerCtx context.Context, db *pgxpool.Pool, version, httpPort st
 	shiftController := controller.NewShiftController(shiftService, sessionService)
 	memberBookingController := controller.NewMemberBookingController(memberService, bookingService, catalogService)
 	adminController := controller.NewAdminController(adminService)
+	platformController := controller.NewPlatformController(platformService)
 
 	r := gin.New()
 	// Di belakang nginx: percayai X-Forwarded-For hanya dari proxy yang
@@ -127,6 +131,8 @@ func NewRouter(workerCtx context.Context, db *pgxpool.Pool, version, httpPort st
 	api := r.Group("/api/v1")
 	api.POST("/auth/login", authController.Login)
 	api.POST("/auth/register", authController.Register)
+	// Halaman depan (Vercel): kontak, catatan harga, lama trial.
+	api.GET("/public/config", platformController.PublicConfig)
 
 	// ── Aplikasi Android TV ──────────────────────────────────────────────
 	api.POST("/device/register", deviceController.Register)
@@ -141,6 +147,7 @@ func NewRouter(workerCtx context.Context, db *pgxpool.Pool, version, httpPort st
 	auth.GET("/ws", deviceController.AdminSocket)
 	auth.GET("/auth/me", authController.Me)
 	auth.POST("/auth/change-password", authController.ChangePassword)
+	auth.GET("/announcements", platformController.Announcements)
 
 	auth.GET("/dashboard", transactionController.Dashboard)
 
@@ -235,11 +242,32 @@ func NewRouter(workerCtx context.Context, db *pgxpool.Pool, version, httpPort st
 	owner.PUT("/users/:id", authController.UpdateUser)
 	owner.DELETE("/users/:id", authController.DeleteUser)
 
-	// ── Admin Sissi (lintas rental, akun di PLATFORM_ADMINS) ─────────────
+	// ── Admin Sissi (lintas rental, akun aktif di tenant platform) ───────
 	admin := auth.Group("/admin", middleware.RequirePlatformAdmin(adminService))
+	admin.GET("/dashboard", adminController.Dashboard)
 	admin.GET("/tenants", adminController.ListTenants)
 	admin.GET("/tenants/:id", adminController.TenantDetail)
 	admin.PATCH("/tenants/:id", adminController.UpdateTenant)
+	admin.GET("/tenants/:id/payments", adminController.ListPayments)
+	admin.POST("/tenants/:id/payments", adminController.RecordPayment)
+	admin.DELETE("/tenants/:id/payments/:paymentId", adminController.DeletePayment)
+	admin.POST("/tenants/:id/users/:userId/reset-password", adminController.ResetUserPassword)
+	admin.PATCH("/tenants/:id/users/:userId", adminController.SetUserActive)
+	admin.GET("/tenants/:id/notes", adminController.ListNotes)
+	admin.POST("/tenants/:id/notes", adminController.AddNote)
+	admin.DELETE("/tenants/:id/notes/:noteId", adminController.DeleteNote)
+	admin.GET("/announcements", adminController.ListAnnouncements)
+	admin.POST("/announcements", adminController.CreateAnnouncement)
+	admin.PUT("/announcements/:id", adminController.UpdateAnnouncement)
+	admin.DELETE("/announcements/:id", adminController.DeleteAnnouncement)
+	admin.GET("/settings", adminController.GetSettings)
+	admin.PUT("/settings", adminController.SaveSettings)
+	admin.GET("/team", adminController.ListTeam)
+	admin.POST("/team", adminController.AddTeamMember)
+	admin.PATCH("/team/:id", adminController.SetTeamMemberActive)
+	admin.POST("/team/:id/reset-password", adminController.ResetTeamMemberPassword)
+	admin.DELETE("/team/:id", adminController.DeleteTeamMember)
+	admin.GET("/audit", adminController.ListAudit)
 
 	serveWeb(r)
 	return r

@@ -20,21 +20,38 @@ transaksi, member, booking, shift, menu, tarif, pengaturan, QRIS, TV, dan penomo
   untuk rute `/device/*`. Akun yang dihapus/dinonaktifkan langsung kehilangan akses.
 - `tenant.status`: `trial` · `active` · `suspended`. Rental `suspended` → **403**
   `error.code = "TENANT_SUSPENDED"`, pesan "Akun rental ini dinonaktifkan. Hubungi Sissi." (juga saat login).
-- Masa uji coba (`trial_ends_at`, `days_left`) hanya ditampilkan; **belum** memblokir. Bila server
-  dijalankan dengan `TRIAL_ENFORCE=true`, trial yang habis → **402** `error.code = "TRIAL_EXPIRED"`
-  untuk semua rute kecuali `GET /auth/me` (login tetap boleh).
+- `tenant.access` (turunan): `trial` · `trial_expired` · `active` · `subscription_expired` · `suspended`
+  (lihat **Langganan** di bawah). Trial / langganan yang habis bawaannya **tidak** diblokir. Bila
+  Admin Sissi menyalakan `enforce_expiry` di pengaturan platform (atau server dijalankan dengan env
+  `TRIAL_ENFORCE=true`, yang memaksa menyala), **perubahan data** (semua method selain GET/HEAD)
+  ditolak **402** `error.code = "TRIAL_EXPIRED"` ("Masa uji coba sudah berakhir. Hubungi Sissi untuk
+  berlangganan.") atau `"SUBSCRIPTION_EXPIRED"` ("Langganan rental ini sudah berakhir. Hubungi Sissi
+  untuk memperpanjang."). Membaca data, login, `GET /auth/me`, dan `POST /auth/change-password` tetap
+  boleh; TV tetap bisa membaca state dan melaporkan input HDMI, tetapi `POST /device/call` ditolak.
 - Username unik di seluruh server (dipakai untuk login). Data yang ada sebelum multi-tenant milik
   rental bawaan `00000000-0000-0000-0000-000000000001`.
 
 Objek `tenant`:
 
 ```json
-{ "id": "uuid", "name": "Rental Budi", "status": "trial", "trial_ends_at": "2026-11-11T21:00:41+07:00", "days_left": 14, "is_platform": false }
+{ "id": "uuid", "name": "Rental Budi", "status": "trial", "trial_ends_at": "2026-11-11T21:00:41+07:00", "days_left": 14,
+  "is_platform": false, "paid_until": null, "plan": "", "access": "trial" }
 ```
 
 `days_left` = sisa hari dibulatkan ke atas (0 bila sudah lewat); `null` bila bukan `trial`.
+`paid_until` = akhir langganan yang sudah dibayar (`null` = belum pernah berlangganan), `plan` = nama
+paket ("Bulanan", "Tahunan", …). `access`:
+
+| `access` | Kapan | Label |
+| --- | --- | --- |
+| `trial` | `status = trial` dan `trial_ends_at` belum lewat (atau kosong) | Trial |
+| `trial_expired` | `status = trial` dan `trial_ends_at` sudah lewat | Trial habis |
+| `active` | `status = active` dan `paid_until` kosong atau belum lewat | Aktif (berlangganan s.d. `paid_until`) |
+| `subscription_expired` | `status = active` dan `paid_until` sudah lewat | Langganan habis |
+| `suspended` | `status = suspended` | Nonaktif |
+
 `is_platform: true` hanya untuk tenant internal tim Sissi (lihat **Admin Sissi**); untuknya
-`trial_ends_at` & `days_left` selalu `null`.
+`trial_ends_at`, `days_left`, `paid_until` selalu `null` dan `access` = `active`.
 
 ### Pendaftaran rental
 
@@ -45,10 +62,16 @@ Objek `tenant`:
 ```
 
 → **201** dengan `data` sama persis dengan login: `{token, user, must_change_password, tenant}`.
-Membuat tenant (`trial`, `trial_ends_at` = sekarang + `TRIAL_DAYS` hari, default 14), pengaturan
+Membuat tenant (`trial`, `trial_ends_at` = sekarang + lama trial dari pengaturan platform — bawaan env
+`TRIAL_DAYS`, default 14), pengaturan
 (nama rental & HP), akun pemilik dengan `username` = email (huruf kecil), serta tarif awal
 "Reguler PS4" Rp8.000/jam & "Reguler PS5" Rp12.000/jam (minimal 30 menit, blok 5 menit) dan paket
 1/2/3 Jam per konsol. Belum ada stasiun maupun menu. Semua dalam satu transaksi database.
+
+Konfigurasi publik untuk halaman depan: `GET /public/config` (tanpa login, `Cache-Control: max-age=300`,
+di-cache juga di server) → `{contact_whatsapp, whatsapp_url, contact_email, pricing_note, show_pricing, trial_days}`.
+`whatsapp_url` = `https://wa.me/62…` (kosong bila nomor belum diisi); `pricing_note` kosong bila
+`show_pricing = false`.
 
 Error (400, `message` menyebut kolomnya): "Nama rental wajib diisi…", "Nama kamu wajib diisi…",
 "Email tidak valid", "Nomor HP/WhatsApp tidak valid" (8–15 angka), "Password minimal 8 karakter",
@@ -96,6 +119,9 @@ melenceng tidak berpengaruh: `played = played_seconds + (now - server_time)` saa
 
 Login: `POST /auth/login {username, password}` → `{token, user, must_change_password, tenant}`. `username` boleh username
 atau email pemilik, tanpa membedakan huruf besar/kecil. Lima kali salah dari IP + username yang sama → 429 selama 5 menit.
+`must_change_password: true` bila password bawaan/lemah **atau** password sementara dari Admin Sissi
+(`user.must_change_password`, mis. setelah reset); hilang setelah `POST /auth/change-password`
+(password baru harus berbeda dari yang lama). Akun yang dinonaktifkan → 403 saat login, token lamanya 401.
 Kirim `Authorization: Bearer <token>` (JWT berisi `user_id`, `tenant_id`, `role`).
 Rute bertanda 👑 hanya untuk `role = owner`.
 
@@ -103,6 +129,7 @@ Rute bertanda 👑 hanya untuk `role = owner`.
 | --- | --- | --- |
 | GET | `/auth/me` | Profil: field `UserResponse` + `tenant` (`is_platform_admin` = akun Admin Sissi, lihat bawah) |
 | POST | `/auth/change-password` | `{old_password, new_password}` |
+| GET | `/announcements` | Pengumuman tim Sissi yang sedang tayang: `[{id, title, body, level: info|warning|danger, starts_at, ends_at}]` (aktif, `starts_at ≤ sekarang < ends_at`), terbaru dulu, maks. 20. Akun platform → 403 `PLATFORM_ACCOUNT`. |
 | GET | `/dashboard` | `DashboardResponse` |
 | GET | `/stations` | `[]StationResponse` (dengan sesi & perangkat) |
 | POST 👑 / PUT 👑 / DELETE 👑 | `/stations`, `/stations/:id` | `{code, name, console_type, rate_plan_id, sort_order, is_active, note}` |
@@ -172,15 +199,15 @@ Pesan WebSocket ke monitor (hanya kejadian milik rental akun yang tersambung):
 
 Untuk tim Sissi mengelola rental yang mendaftar sendiri. Akun Admin Sissi **bukan pemilik rental**:
 ia berada di tenant platform internal `00000000-0000-0000-0000-0000000000ad` ("Sissi (Admin)",
-`kind = 'platform'`, migrasi `000007`) DAN `username`-nya tercantum di env **`PLATFORM_ADMINS`**
-(pisahkan koma, huruf besar/kecil bebas, mis. `PLATFORM_ADMINS=sissi-admin`). Kosong = tidak ada
-admin. Akun di rental mana pun — termasuk `admin` di rental bawaan — tidak pernah menjadi admin
-walau tercantum di `PLATFORM_ADMINS`. `PLATFORM_TENANT_ID` tidak lagi dibaca.
-Login dan `GET /auth/me` membawa `user.is_platform_admin: true` dan `tenant.is_platform: true` untuk
-akun itu. Login memakai halaman yang sama dengan rental (`POST /auth/login`).
+`kind = 'platform'`, migrasi `000007`). **Setiap akun aktif di tenant platform adalah Admin Sissi.**
+Env `PLATFORM_ADMINS` tidak lagi diperlukan; bila masih diisi, username yang tercantum hanya diterima
+di tenant platform — env itu tidak pernah memperluas akses (akun di rental mana pun, termasuk `admin` di
+rental bawaan, tidak pernah menjadi admin walau tercantum) dan tidak membatasi admin lain.
+`PLATFORM_TENANT_ID` tidak dibaca. Login dan `GET /auth/me` membawa `user.is_platform_admin: true` dan
+`tenant.is_platform: true` untuk akun itu. Login memakai halaman yang sama dengan rental (`POST /auth/login`).
 
-Akun dibuat dengan subperintah binary server (membaca `.env` di folder kerja, menjalankan migrasi,
-tidak menyalakan server):
+Akun pertama dibuat dengan subperintah binary server (membaca `.env` di folder kerja, menjalankan
+migrasi, tidak menyalakan server); admin berikutnya ditambah dari halaman **Tim admin** (web `/admin/tim`, API `/admin/team`):
 
 ```sh
 ./sissi-billing create-platform-admin [--username sissi-admin] [--name "Admin Sissi"] [--reset-password]
@@ -190,19 +217,26 @@ Password acak 20 karakter ditulis ke `platform-admin-credentials.txt` (mode 600,
 kerja — tidak pernah dicetak. `--reset-password` membuat password baru untuk akun yang sudah ada di
 tenant platform (sekaligus mengaktifkannya lagi). Username yang dipakai rental mana pun ditolak.
 
-Tenant platform tidak tampil di daftar, ringkasan, maupun detail di bawah, tidak bisa diubah atau
-dinonaktifkan (404), dan database menolak tenant platform lain. Akun di tenant platform hanya boleh
-memanggil `GET /auth/me`, `POST /auth/change-password`, dan `/admin/*`; rute rental lain (stasiun,
-pengguna, pengaturan, `/ws`, …) → **403** `error.code = "PLATFORM_ACCOUNT"`.
+Tenant platform tidak tampil di daftar, ringkasan, maupun detail di bawah, tidak bisa diubah,
+dinonaktifkan, atau diberi langganan (404), dan database menolak tenant platform lain. Akun di tenant
+platform hanya boleh memanggil `GET /auth/me`, `POST /auth/change-password`, dan `/admin/*`; rute rental
+lain (stasiun, pengguna, pengaturan, `/ws`, `/announcements`, …) → **403** `error.code = "PLATFORM_ACCOUNT"`.
 
 Semua rute di bawah memakai JWT biasa + middleware `RequirePlatformAdmin` (akun dicek ulang ke
 database setiap request). Bukan admin → **403** `error.code = "FORBIDDEN"` "Halaman ini khusus Admin Sissi".
-Hanya rute-rute ini yang membaca data lintas rental (`repository.PlatformAdminRepository`).
+Hanya rute-rute ini yang membaca/mengubah data lintas rental (`repository.PlatformAdminRepository`);
+pengaturan & pengumuman platform ada di `repository.PlatformRepository`.
+
+**Log aktivitas:** setiap perubahan di bawah dicatat ke `admin_audit_log` dalam transaksi yang sama
+(siapa, aksi, rental, target, detail). Password tidak pernah ikut tercatat.
+
+### Rental & beranda
 
 | Method | Path | Keterangan |
 | --- | --- | --- |
-| GET | `/admin/tenants?search=&status=` | `{items: []AdminTenantResponse, summary}` terbaru dulu (hanya rental, tanpa tenant platform). `search` mencocokkan nama rental, nama/email pemilik, HP. `status`: `trial` (masih berjalan) · `trial_expired` · `active` · `suspended` (kosong = semua). `summary` selalu untuk semua rental. |
-| GET | `/admin/tenants/:id` | `AdminTenantResponse` + `today: {transactions, revenue}` (lunas sejak 00:00 WIB) + `users: []UserResponse` |
+| GET | `/admin/dashboard` | Beranda admin (lihat bawah) |
+| GET | `/admin/tenants?search=&status=` | `{items: []AdminTenantResponse, summary}` terbaru dulu (hanya rental). `search` mencocokkan nama rental, nama/email pemilik, HP. `status`: `trial` (masih berjalan) · `trial_expired` · `active` (akses aktif) · `subscription_expired` · `suspended` · `expiring` (trial/langganan berakhir ≤ 7 hari lagi, paling cepat habis dulu); kosong = semua. `summary` selalu untuk semua rental. |
+| GET | `/admin/tenants/:id` | `AdminTenantResponse` + `today: {transactions, revenue}` (lunas sejak 00:00 WIB) + `users: []UserResponse` + `stations` + `devices` (hanya baca, lihat bawah) |
 | PATCH | `/admin/tenants/:id` | `{status?, trial_ends_at?, extend_trial_days?, name?}` → `AdminTenantResponse` |
 
 `AdminTenantResponse`:
@@ -210,7 +244,8 @@ Hanya rute-rute ini yang membaca data lintas rental (`repository.PlatformAdminRe
 ```json
 {
   "id": "uuid", "name": "Rental Budi", "status": "trial", "trial_ends_at": "2026-11-11T21:00:41+07:00",
-  "days_left": 14, "trial_expired": false, "is_own": false,
+  "days_left": 14, "trial_expired": false, "paid_until": null, "plan": "", "access": "trial",
+  "ends_at": "2026-11-11T21:00:41+07:00", "is_own": false,
   "created_at": "…", "updated_at": "…",
   "owner": { "name": "Budi", "username": "budi@example.com", "phone": "081234567890" },
   "counts": { "stations": 4, "devices": 3, "users": 2 },
@@ -218,15 +253,20 @@ Hanya rute-rute ini yang membaca data lintas rental (`repository.PlatformAdminRe
 }
 ```
 
-`summary`: `{total, trial, trial_expired, active, suspended}` (`trial` tidak termasuk yang sudah habis).
+`ends_at` = akhir akses saat ini (`trial_ends_at` untuk rental trial, `paid_until` untuk rental aktif
+berbayar, selain itu `null`). `summary`: `{total, trial, trial_expired, active, subscribed,
+subscription_expired, suspended}` — `trial` tidak termasuk yang sudah habis; `active` = akses aktif
+(termasuk rental aktif tanpa batas langganan); `subscribed` = aktif dengan langganan yang masih berjalan.
 `counts.devices` = TV yang sudah dipasangkan; `activity.*_30d` = 30 hari terakhir (sesi selain batal,
-transaksi lunas). `is_own` = rental akun admin yang login (selalu `false` sejak admin berada di tenant
-platform; dipertahankan untuk kompatibilitas).
+transaksi lunas). `is_own` selalu `false` sejak admin berada di tenant platform (kompatibilitas).
+
+Detail: `stations: [{id, code, name, console_type, status: idle|running|paused|ended|maintenance, is_active}]`,
+`devices: [{id, name, model, app_version, online, last_seen_at, station_name}]`, `users[].must_change_password`.
 
 PATCH (semua opsional, minimal satu):
 
-- `status`: `trial` · `active` · `suspended`. Jadi `active` tidak mengubah `trial_ends_at`.
-  `trial` wajib punya tanggal akhir (sudah ada atau dikirim).
+- `status`: `trial` · `active` · `suspended`. Jadi `active` tidak mengubah `trial_ends_at` maupun
+  `paid_until`. `trial` wajib punya tanggal akhir (sudah ada atau dikirim).
 - `trial_ends_at` (RFC3339) **atau** `extend_trial_days` (1–365), tidak boleh keduanya. Perpanjangan
   dihitung dari `trial_ends_at` bila masih berjalan, dari sekarang bila sudah habis.
 - `name`: 1–100 karakter.
@@ -235,6 +275,94 @@ PATCH (semua opsional, minimal satu):
   dan WebSocket monitor kasir & TV-nya diputus (sambung ulang ditolak).
 - Rental bawaan adalah rental biasa (boleh dinonaktifkan). Tenant platform → **404**.
 - Error lain: 400 (nilai tidak valid / tidak ada perubahan), 404 "Rental tidak ditemukan".
+- Log: `tenant.rename`, `tenant.status`, `tenant.trial` (masing-masing hanya bila nilainya berubah).
+
+`GET /admin/dashboard`:
+
+```json
+{ "summary": { … sama dengan /admin/tenants … }, "devices_online": 12,
+  "today": { "transactions": 40, "revenue": 1250000 }, "last_30d": { "transactions": 900, "revenue": 31000000 },
+  "subscription_month": { "payments": 3, "amount": 450000 },
+  "signups": [ { "date": "2026-09-30", "count": 0 }, …30 hari…, { "date": "2026-10-29", "count": 2 } ],
+  "expiring": [ AdminTenantResponse… ], "recent": [ AdminTenantResponse… ] }
+```
+
+`today`/`last_30d` = transaksi lunas semua rental (sejak 00:00 WIB / 30 hari terakhir);
+`subscription_month` = pembayaran langganan dengan `paid_at` di bulan ini (WIB); `devices_online` = TV
+rental yang sedang tersambung; `signups` = rental baru per hari (WIB), 30 hari sampai hari ini;
+`expiring` = maks. 10 rental yang trial/langganannya berakhir ≤ 7 hari lagi; `recent` = 8 rental terbaru.
+
+### Langganan
+
+| Method | Path | Keterangan |
+| --- | --- | --- |
+| GET | `/admin/tenants/:id/payments` | `[]SubscriptionPayment` terbaru dulu |
+| POST | `/admin/tenants/:id/payments` | `{amount, months, plan?, method, paid_at?, note?}` → **201** `{payment, tenant: AdminTenantResponse}` |
+| DELETE | `/admin/tenants/:id/payments/:paymentId` | Hapus pembayaran salah catat → `{tenant: AdminTenantResponse}` |
+
+`SubscriptionPayment`: `{id, tenant_id, amount, months, plan, method: cash|transfer|qris, paid_at, note,
+period_start, period_end, recorded_by, created_at}`.
+
+- Catat: `amount` 0–10.000.000.000, `months` 1–36, `method` `cash`·`transfer`·`qris`, `plan` ≤ 50 karakter
+  (kosong → "Bulanan" / "Tahunan" / "N bulan"), `paid_at` RFC3339 (kosong = sekarang, tidak boleh lebih
+  dari 24 jam ke depan), `note` ≤ 500. Masa yang dibayar mulai dari `max(sekarang, paid_until)` selama
+  `months` bulan kalender (31 Jan + 1 bulan = 28/29 Feb); `paid_until` = akhirnya, `plan` disimpan, dan
+  `status` menjadi `active` (rental nonaktif ikut aktif lagi).
+- Hapus: masa langganan dihitung ulang dari pembayaran yang tersisa (urut dicatat, masing-masing mulai
+  dari `max(waktu dicatat, akhir pembayaran sebelumnya)`). Bila tidak ada pembayaran tersisa,
+  `paid_until = null`, `plan = ""`, dan rental yang `active` kembali ke status sebelum pembayaran
+  pertamanya (mis. `trial`); rental yang sedang `suspended` tetap `suspended`.
+- Log: `payment.create`, `payment.delete`.
+
+### Bantuan pemilik
+
+| Method | Path | Keterangan |
+| --- | --- | --- |
+| POST | `/admin/tenants/:id/users/:userId/reset-password` | → `{user: UserResponse, password}`. Password sementara 10 karakter, **hanya dikirim sekali di respons ini** (`Cache-Control: no-store`); login berikutnya `must_change_password: true` sampai pengguna mengganti password. |
+| PATCH | `/admin/tenants/:id/users/:userId` | `{is_active: bool}` → `UserResponse`. Nonaktif = login 403, token lama 401. |
+| GET | `/admin/tenants/:id/notes` | Catatan internal tim Sissi `[{id, tenant_id, body, author, created_at}]` terbaru dulu |
+| POST | `/admin/tenants/:id/notes` | `{body}` (1–2000 karakter) → **201** catatan |
+| DELETE | `/admin/tenants/:id/notes/:noteId` | Hapus catatan |
+
+Akun / catatan yang bukan milik rental `:id` (atau milik tenant platform) → 404. Log:
+`user.reset_password`, `user.activate`, `user.deactivate`, `note.create`, `note.delete`.
+
+### Pengumuman & pengaturan platform
+
+| Method | Path | Keterangan |
+| --- | --- | --- |
+| GET | `/admin/announcements` | Semua pengumuman `[{id, title, body, level, starts_at, ends_at, is_active, state, created_by, created_at, updated_at}]` |
+| POST | `/admin/announcements` | `{title (1–120), body (≤ 1000), level: info|warning|danger, starts_at? (kosong = sekarang), ends_at? (null = tanpa akhir, harus > starts_at), is_active? (bawaan true)}` → **201** |
+| PUT | `/admin/announcements/:id` | Body sama → pengumuman |
+| DELETE | `/admin/announcements/:id` | |
+| GET | `/admin/settings` | `{trial_days, contact_whatsapp, contact_email, pricing_note, show_pricing, enforce_expiry, enforce_env_override, updated_at, updated_by}` |
+| PUT | `/admin/settings` | Kolom yang dikirim saja yang diubah: `trial_days` 1–365, `contact_whatsapp` (kosong atau 08…/62…/+62…), `contact_email` (kosong atau email valid), `pricing_note` ≤ 1000, `show_pricing`, `enforce_expiry` |
+
+`state` pengumuman: `inactive` (dimatikan) · `scheduled` (belum mulai) · `ended` · `active`. Rental
+melihatnya lewat `GET /announcements`. `trial_days` dipakai pendaftaran (sebelum diatur = env
+`TRIAL_DAYS` / 14); `enforce_expiry` menyalakan pemblokiran trial/langganan habis (lihat
+**Multi-tenant**); `enforce_env_override: true` = server dijalankan dengan `TRIAL_ENFORCE=true` sehingga
+pemblokiran menyala apa pun nilai `enforce_expiry`. Perubahan langsung berlaku (cache server dibuang).
+Log: `announcement.create|update|delete`, `settings.update` (detail = kolom yang berubah).
+
+### Tim admin & log aktivitas
+
+| Method | Path | Keterangan |
+| --- | --- | --- |
+| GET | `/admin/team` | Akun tenant platform `[{id, name, username, is_active, last_login_at, created_at, must_change_password, is_self}]` |
+| POST | `/admin/team` | `{name, username (3–50: huruf, angka, . _ @ -)}` → **201** `{user, password}` — password sementara 12 karakter, sekali tampil, wajib diganti saat login pertama. Username yang sudah dipakai → 409. |
+| PATCH | `/admin/team/:id` | `{is_active}` → anggota |
+| POST | `/admin/team/:id/reset-password` | → `{user, password}` (sementara, wajib ganti) |
+| DELETE | `/admin/team/:id` | |
+| GET | `/admin/audit?tenant_id=&action=&from=YYYY-MM-DD&to=YYYY-MM-DD&page=1&limit=20` | Log aktivitas terbaru dulu + `pagination {page, limit, total, total_pages}`; `limit` ≤ 100; tanggal WIB, `to` ikut dihitung |
+
+Tim: tidak bisa menonaktifkan, mereset, atau menghapus akun sendiri (400; ganti password sendiri lewat
+`/auth/change-password`), dan tidak bisa menonaktifkan/menghapus admin aktif terakhir (400 "Minimal
+harus ada satu Admin Sissi aktif"). Log: `admin.create`, `admin.activate`, `admin.deactivate`,
+`admin.reset_password`, `admin.delete`.
+
+Entri log: `{id, actor_id, actor_name, action, tenant_id, tenant_name, target, detail, created_at}`.
+`action` salah satu dari aksi yang disebut di atas (selain itu → 400).
 
 ## Tarif berdasarkan jam
 

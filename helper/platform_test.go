@@ -2,6 +2,7 @@ package helper
 
 import (
 	"testing"
+	"time"
 
 	"sissi-billing/entity"
 
@@ -9,20 +10,24 @@ import (
 )
 
 func TestIsPlatformAdmin(t *testing.T) {
-	t.Setenv("PLATFORM_ADMINS", " Sissi-Admin , ops@Sissi.id,,admin")
-	for name, want := range map[string]bool{
-		"sissi-admin": true, "SISSI-ADMIN": true, " sissi-admin ": true, "ops@sissi.id": true, "admin": true,
-		"kasir": false, "": false, "sissi": false, "sissi-admin,ops@sissi.id": false,
-	} {
-		if got := IsPlatformAdmin(name, entity.PlatformTenantID); got != want {
-			t.Errorf("IsPlatformAdmin(%q) = %v, ingin %v", name, got, want)
+	// Semua akun (aktif) di tenant platform adalah admin, dengan atau tanpa
+	// PLATFORM_ADMINS.
+	for _, env := range []string{"", " Sissi-Admin , ops@Sissi.id,,admin"} {
+		t.Setenv("PLATFORM_ADMINS", env)
+		for _, name := range []string{"sissi-admin", "SISSI-ADMIN", "ops@sissi.id", "admin-baru"} {
+			if !IsPlatformAdmin(name, entity.PlatformTenantID) {
+				t.Errorf("PLATFORM_ADMINS=%q: %q di tenant platform harus admin", env, name)
+			}
 		}
-	}
-	// Username tercantum tapi akun milik rental (termasuk rental bawaan):
-	// bukan admin.
-	for _, tenant := range []uuid.UUID{entity.DefaultTenantID, uuid.New()} {
-		if IsPlatformAdmin("admin", tenant) || IsPlatformAdmin("sissi-admin", tenant) {
-			t.Errorf("akun di rental %s tidak boleh jadi Admin Sissi", tenant)
+		if IsPlatformAdmin("  ", entity.PlatformTenantID) {
+			t.Error("username kosong bukan admin")
+		}
+		// Username tercantum tapi akun milik rental (termasuk rental bawaan):
+		// PLATFORM_ADMINS tidak memperluas akses.
+		for _, tenant := range []uuid.UUID{entity.DefaultTenantID, uuid.New()} {
+			if IsPlatformAdmin("admin", tenant) || IsPlatformAdmin("sissi-admin", tenant) {
+				t.Errorf("akun di rental %s tidak boleh jadi Admin Sissi", tenant)
+			}
 		}
 	}
 	// PLATFORM_TENANT_ID lama tidak lagi dibaca.
@@ -30,11 +35,29 @@ func TestIsPlatformAdmin(t *testing.T) {
 	if IsPlatformAdmin("admin", entity.DefaultTenantID) {
 		t.Error("PLATFORM_TENANT_ID tidak boleh menjadikan rental sebagai tenant platform")
 	}
-	if !PlatformAdminsConfigured() {
-		t.Error("PLATFORM_ADMINS terisi seharusnya terkonfigurasi")
+	t.Setenv("PLATFORM_ADMINS", " Sissi-Admin ,ops")
+	if !PlatformAdminsListed("sissi-admin") || PlatformAdminsListed("kasir") {
+		t.Error("PlatformAdminsListed salah membaca env")
 	}
-	t.Setenv("PLATFORM_ADMINS", " , ")
-	if IsPlatformAdmin("sissi-admin", entity.PlatformTenantID) || PlatformAdminsConfigured() {
-		t.Error("PLATFORM_ADMINS kosong: tidak ada admin")
+}
+
+func TestAddMonths(t *testing.T) {
+	at := func(y int, m time.Month, d int) time.Time { return time.Date(y, m, d, 10, 30, 0, 0, Location) }
+	for _, c := range []struct {
+		from time.Time
+		n    int
+		want time.Time
+	}{
+		{at(2026, 1, 15), 1, at(2026, 2, 15)},
+		{at(2026, 1, 31), 1, at(2026, 2, 28)},
+		{at(2028, 1, 31), 1, at(2028, 2, 29)},
+		{at(2026, 3, 31), 1, at(2026, 4, 30)},
+		{at(2026, 11, 30), 3, at(2027, 2, 28)},
+		{at(2026, 10, 29), 12, at(2027, 10, 29)},
+		{at(2026, 8, 31), 36, at(2029, 8, 31)},
+	} {
+		if got := AddMonths(c.from, c.n); !got.Equal(c.want) {
+			t.Errorf("AddMonths(%s, %d) = %s, ingin %s", c.from, c.n, got, c.want)
+		}
 	}
 }

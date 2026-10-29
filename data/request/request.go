@@ -255,3 +255,51 @@ type AdminTenantUpdateRequest struct {
 	// bila trial sudah lewat).
 	ExtendTrialDays *int `json:"extend_trial_days"`
 }
+
+// AdminPaymentRequest: POST /admin/tenants/:id/payments (catat pembayaran
+// langganan). Validasi di AdminService.
+type AdminPaymentRequest struct {
+	Amount int64  `json:"amount"`
+	Months int    `json:"months"`
+	Plan   string `json:"plan"`
+	Method string `json:"method"`
+	// PaidAt: RFC3339; kosong = sekarang.
+	PaidAt *time.Time `json:"paid_at"`
+	Note   string     `json:"note"`
+}
+
+// AdminUserActiveRequest: aktifkan / nonaktifkan akun (rental atau tim admin).
+type AdminUserActiveRequest struct {
+	IsActive *bool `json:"is_active" binding:"required"`
+}
+
+// AdminNoteRequest: catatan internal tentang rental.
+type AdminNoteRequest struct {
+	Body string `json:"body"`
+}
+
+// AnnouncementRequest: buat / ubah pengumuman platform.
+type AnnouncementRequest struct {
+	Title    string     `json:"title"`
+	Body     string     `json:"body"`
+	Level    string     `json:"level"`
+	StartsAt *time.Time `json:"starts_at"`
+	EndsAt   *time.Time `json:"ends_at"`
+	IsActive *bool      `json:"is_active"`
+}
+
+// PlatformSettingsRequest: PUT /admin/settings. Kolom kosong (null) tidak diubah.
+type PlatformSettingsRequest struct {
+	TrialDays       *int    `json:"trial_days"`
+	ContactWhatsapp *string `json:"contact_whatsapp"`
+	ContactEmail    *string `json:"contact_email"`
+	PricingNote     *string `json:"pricing_note"`
+	ShowPricing     *bool   `json:"show_pricing"`
+	EnforceExpiry   *bool   `json:"enforce_expiry"`
+}
+
+// AdminTeamRequest: tambah akun Admin Sissi (password sementara dibuat server).
+type AdminTeamRequest struct {
+	Name     string `json:"name"`
+	Username string `json:"username"`
+}

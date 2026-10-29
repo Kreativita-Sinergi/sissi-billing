@@ -1,7 +1,6 @@
 package middleware
 
 import (
-	"errors"
 	"net/http"
 	"strings"
 	"time"
@@ -24,10 +23,34 @@ func bearerToken(c *gin.Context) string {
 	return c.Query("token")
 }
 
-// pathAllowedWhenTrialExpired: rute yang tetap boleh dipanggil saat masa uji
-// coba habis (hanya berlaku bila TRIAL_ENFORCE=true), supaya aplikasi bisa
-// menampilkan status rental.
-var pathAllowedWhenTrialExpired = map[string]bool{"/api/v1/auth/me": true}
+// Trial / langganan habis (hanya bila pemblokiran menyala: pengaturan
+// platform enforce_expiry atau env TRIAL_ENFORCE=true) hanya memblokir
+// PERUBAHAN data. Membaca (GET) tetap boleh supaya rental masih bisa melihat
+// data & laporannya dan aplikasi bisa menampilkan statusnya. Ganti password
+// juga tetap boleh.
+var pathAllowedWhenExpired = map[string]bool{
+	"/api/v1/auth/change-password": true,
+	// TV melaporkan daftar input HDMI-nya sendiri (bukan perubahan rental).
+	"/api/v1/device/inputs": true,
+}
+
+// expiryAllows: request tetap boleh walau trial / langganan habis.
+func expiryAllows(c *gin.Context) bool {
+	switch c.Request.Method {
+	case http.MethodGet, http.MethodHead, http.MethodOptions:
+		return true
+	}
+	return pathAllowedWhenExpired[c.FullPath()]
+}
+
+// checkTenant: nil bila request boleh lanjut untuk rental ini.
+func checkTenant(c *gin.Context, tenants service.TenantService, tenant entity.Tenant) error {
+	err := tenants.CheckAccess(c.Request.Context(), tenant, time.Now())
+	if err != nil && service.IsExpiryError(err) && expiryAllows(c) {
+		return nil
+	}
+	return err
+}
 
 // pathAllowedForPlatform: akun di tenant platform (tim Sissi, bukan rental)
 // hanya memakai profil, ganti password, dan /admin/*. Rute rental lain
@@ -87,8 +110,7 @@ func AuthorizeJWT(jwtService service.JWTService, tenants service.TenantService) 
 			abortWith(c, helper.NewUnauthorized("Sesi login berakhir, silakan login ulang"), "Authorization")
 			return
 		}
-		if err := service.CheckTenantAccess(tenant, time.Now()); err != nil &&
-			!(errors.Is(err, service.ErrTrialExpired) && pathAllowedWhenTrialExpired[c.FullPath()]) {
+		if err := checkTenant(c, tenants, tenant); err != nil {
 			abortWith(c, err, "tenant")
 			return
 		}
@@ -118,9 +140,9 @@ func OwnerOnly() gin.HandlerFunc {
 	}
 }
 
-// RequirePlatformAdmin membatasi rute /admin untuk tim Sissi: akun di
-// tenant platform yang username-nya ada di env PLATFORM_ADMINS. Dipasang setelah AuthorizeJWT; akun
-// dicek ulang ke database (username bisa berubah), bukan dari token.
+// RequirePlatformAdmin membatasi rute /admin untuk tim Sissi: akun aktif di
+// tenant platform. Dipasang setelah AuthorizeJWT; akun dicek ulang ke
+// database setiap request, bukan dari token.
 func RequirePlatformAdmin(admin service.AdminService) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		ok, err := admin.IsPlatformAdmin(c.Request.Context(), helper.GetActor(c).Id)
@@ -157,7 +179,7 @@ func AuthorizeDevice(devices service.DeviceService, tenants service.TenantServic
 				abortWith(c, err, "X-Device-Token")
 				return
 			}
-			if err := service.CheckTenantAccess(tenant, time.Now()); err != nil {
+			if err := checkTenant(c, tenants, tenant); err != nil {
 				abortWith(c, err, "tenant")
 				return
 			}

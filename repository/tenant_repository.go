@@ -10,7 +10,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-const tenantColumns = `t.id, t.name, t.status, t.trial_ends_at, t.phone, t.kind, t.created_at, t.updated_at`
+const tenantColumns = `t.id, t.name, t.status, t.trial_ends_at, t.phone, t.kind, t.paid_until, t.plan, t.created_at, t.updated_at`
 
 // TenantRepository mengurus tabel tenants. Berbeda dengan repository lain,
 // id tenant selalu diberikan eksplisit (bukan dari ctx) karena dipakai
@@ -28,7 +28,7 @@ type tenantConnection struct{ db *pgxpool.Pool }
 func NewTenantRepository(db *pgxpool.Pool) TenantRepository { return &tenantConnection{db: db} }
 
 func scanTenant(row pgx.Row) (t entity.Tenant, err error) {
-	err = row.Scan(&t.Id, &t.Name, &t.Status, &t.TrialEndsAt, &t.Phone, &t.Kind, &t.CreatedAt, &t.UpdatedAt)
+	err = row.Scan(&t.Id, &t.Name, &t.Status, &t.TrialEndsAt, &t.Phone, &t.Kind, &t.PaidUntil, &t.Plan, &t.CreatedAt, &t.UpdatedAt)
 	return
 }
 

@@ -61,12 +61,17 @@ func newHTTPEnv(t *testing.T) *httpEnv {
 	}
 	if _, err := pool.Exec(ctx, `TRUNCATE tenants, users, settings, rate_plans, packages, stations, devices, sessions, session_events,
 		products, session_orders, transactions, transaction_items, device_calls, counters, shifts,
-		members, member_ledger, bookings, rate_rules, session_pauses CASCADE`); err != nil {
+		members, member_ledger, bookings, rate_rules, session_pauses, platform_announcements CASCADE`); err != nil {
+		t.Fatal(err)
+	}
+	// Pengaturan platform kembali ke bawaan migrasi.
+	if _, err := pool.Exec(ctx, `DELETE FROM platform_settings; INSERT INTO platform_settings (id) VALUES (TRUE)`); err != nil {
 		t.Fatal(err)
 	}
 	t.Setenv("DISABLE_DISCOVERY", "true")
 	t.Setenv("WEB_DIR", "")
 	t.Setenv("TRIAL_ENFORCE", "")
+	t.Setenv("TRIAL_DAYS", "")
 	t.Setenv("SEED_OWNER_PASSWORD", "")
 	t.Setenv("SEED_KASIR_PASSWORD", "")
 	// Huruf besar & spasi: pencocokan tanpa membedakan huruf. "admin" (pemilik
@@ -440,9 +445,10 @@ func TestPlatformAdminTenants(t *testing.T) {
 	e.ok(http.MethodPatch, "/admin/tenants/"+entity.DefaultTenantID.String(), adm.Token, map[string]any{"status": "active"}, &upd)
 	e.ok(http.MethodGet, "/admin/tenants", adm.Token, nil, nil)
 
-	// ── Tanpa PLATFORM_ADMINS tidak ada yang admin ─────────────────────
+	// ── PLATFORM_ADMINS tidak lagi diperlukan: akun tenant platform tetap admin ─
 	t.Setenv("PLATFORM_ADMINS", "")
-	e.want(http.MethodGet, "/admin/tenants", adm.Token, nil, http.StatusForbidden, "FORBIDDEN")
+	e.ok(http.MethodGet, "/admin/tenants", adm.Token, nil, nil)
+	e.want(http.MethodGet, "/admin/tenants", owner.Token, nil, http.StatusForbidden, "FORBIDDEN")
 }
 
 // TestCreatePlatformAdmin: inti perintah `sissi-billing create-platform-admin`.

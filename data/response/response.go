@@ -14,9 +14,12 @@ type UserResponse struct {
 	IsActive    bool       `json:"is_active"`
 	LastLoginAt *time.Time `json:"last_login_at"`
 	CreatedAt   time.Time  `json:"created_at"`
-	// IsPlatformAdmin: akun tim Sissi (env PLATFORM_ADMINS) yang boleh
+	// IsPlatformAdmin: akun aktif di tenant platform tim Sissi yang boleh
 	// membuka /admin untuk mengatur semua rental.
 	IsPlatformAdmin bool `json:"is_platform_admin"`
+	// MustChangePassword: password sementara (reset Admin Sissi) yang wajib
+	// diganti saat login berikutnya.
+	MustChangePassword bool `json:"must_change_password"`
 }
 
 // TenantResponse: rental pemilik akun yang sedang login.
@@ -30,6 +33,11 @@ type TenantResponse struct {
 	// IsPlatform: tenant internal tim Sissi (bukan rental). Akunnya hanya
 	// memakai halaman Admin Sissi; trial_ends_at & days_left selalu null.
 	IsPlatform bool `json:"is_platform"`
+	// PaidUntil: akhir langganan yang sudah dibayar (null = belum pernah).
+	PaidUntil *time.Time `json:"paid_until"`
+	Plan      string     `json:"plan"`
+	// Access: trial · trial_expired · active · subscription_expired · suspended.
+	Access string `json:"access"`
 }
 
 type LoginResponse struct {
@@ -476,6 +484,12 @@ type AdminTenantResponse struct {
 	TrialEndsAt  *time.Time `json:"trial_ends_at"`
 	DaysLeft     *int       `json:"days_left"`
 	TrialExpired bool       `json:"trial_expired"`
+	PaidUntil    *time.Time `json:"paid_until"`
+	Plan         string     `json:"plan"`
+	// Access: trial · trial_expired · active · subscription_expired · suspended.
+	Access string `json:"access"`
+	// EndsAt: akhir akses saat ini (akhir trial / akhir langganan), null bila tidak ada.
+	EndsAt *time.Time `json:"ends_at"`
 	// IsOwn: rental akun Admin Sissi yang sedang login (tidak bisa
 	// dinonaktifkan).
 	IsOwn     bool                `json:"is_own"`
@@ -492,8 +506,12 @@ type AdminTenantSummary struct {
 	Total        int `json:"total"`
 	Trial        int `json:"trial"`
 	TrialExpired int `json:"trial_expired"`
-	Active       int `json:"active"`
-	Suspended    int `json:"suspended"`
+	// Active: akses aktif (termasuk tanpa langganan berbatas); Subscribed:
+	// aktif dengan langganan yang masih berjalan.
+	Active              int `json:"active"`
+	Subscribed          int `json:"subscribed"`
+	SubscriptionExpired int `json:"subscription_expired"`
+	Suspended           int `json:"suspended"`
 }
 
 type AdminTenantListResponse struct {
@@ -508,6 +526,170 @@ type AdminTenantToday struct {
 
 type AdminTenantDetailResponse struct {
 	AdminTenantResponse
-	Today AdminTenantToday `json:"today"`
-	Users []UserResponse   `json:"users"`
+	Today    AdminTenantToday    `json:"today"`
+	Users    []UserResponse      `json:"users"`
+	Stations []AdminStationBrief `json:"stations"`
+	Devices  []AdminDeviceBrief  `json:"devices"`
+}
+
+// AdminStationBrief: stasiun rental (hanya baca). Status: idle · running ·
+// paused · ended · maintenance.
+type AdminStationBrief struct {
+	Id          uuid.UUID `json:"id"`
+	Code        string    `json:"code"`
+	Name        string    `json:"name"`
+	ConsoleType string    `json:"console_type"`
+	Status      string    `json:"status"`
+	IsActive    bool      `json:"is_active"`
+}
+
+// AdminDeviceBrief: TV rental (hanya baca).
+type AdminDeviceBrief struct {
+	Id          uuid.UUID  `json:"id"`
+	Name        string     `json:"name"`
+	Model       string     `json:"model"`
+	AppVersion  string     `json:"app_version"`
+	Online      bool       `json:"online"`
+	LastSeenAt  *time.Time `json:"last_seen_at"`
+	StationName string     `json:"station_name"`
+}
+
+// ── Beranda Admin Sissi ─────────────────────────────────────────────────
+
+type AdminSales struct {
+	Transactions int   `json:"transactions"`
+	Revenue      int64 `json:"revenue"`
+}
+
+type AdminSubscriptionTotals struct {
+	Payments int   `json:"payments"`
+	Amount   int64 `json:"amount"`
+}
+
+type AdminDayCount struct {
+	Date  string `json:"date"`
+	Count int    `json:"count"`
+}
+
+type AdminDashboardResponse struct {
+	Summary           AdminTenantSummary      `json:"summary"`
+	DevicesOnline     int                     `json:"devices_online"`
+	Today             AdminSales              `json:"today"`
+	Last30d           AdminSales              `json:"last_30d"`
+	SubscriptionMonth AdminSubscriptionTotals `json:"subscription_month"`
+	Signups           []AdminDayCount         `json:"signups"`
+	Expiring          []AdminTenantResponse   `json:"expiring"`
+	Recent            []AdminTenantResponse   `json:"recent"`
+}
+
+// ── Langganan ───────────────────────────────────────────────────────────
+
+type SubscriptionPaymentResponse struct {
+	Id          uuid.UUID `json:"id"`
+	TenantId    uuid.UUID `json:"tenant_id"`
+	Amount      int64     `json:"amount"`
+	Months      int       `json:"months"`
+	Plan        string    `json:"plan"`
+	Method      string    `json:"method"`
+	PaidAt      time.Time `json:"paid_at"`
+	Note        string    `json:"note"`
+	PeriodStart time.Time `json:"period_start"`
+	PeriodEnd   time.Time `json:"period_end"`
+	RecordedBy  string    `json:"recorded_by"`
+	CreatedAt   time.Time `json:"created_at"`
+}
+
+type AdminPaymentResult struct {
+	Payment *SubscriptionPaymentResponse `json:"payment,omitempty"`
+	Tenant  AdminTenantResponse          `json:"tenant"`
+}
+
+// ── Bantuan pemilik ─────────────────────────────────────────────────────
+
+// TempPasswordResponse: password sementara — hanya dikirim SEKALI di
+// respons ini, tidak pernah disimpan atau dicatat.
+type TempPasswordResponse struct {
+	User     any    `json:"user"`
+	Password string `json:"password"`
+}
+
+type TenantNoteResponse struct {
+	Id        uuid.UUID `json:"id"`
+	TenantId  uuid.UUID `json:"tenant_id"`
+	Body      string    `json:"body"`
+	Author    string    `json:"author"`
+	CreatedAt time.Time `json:"created_at"`
+}
+
+// ── Pengumuman & pengaturan platform ────────────────────────────────────
+
+// AnnouncementResponse: pengumuman untuk aplikasi rental.
+type AnnouncementResponse struct {
+	Id       uuid.UUID  `json:"id"`
+	Title    string     `json:"title"`
+	Body     string     `json:"body"`
+	Level    string     `json:"level"`
+	StartsAt time.Time  `json:"starts_at"`
+	EndsAt   *time.Time `json:"ends_at"`
+}
+
+// AdminAnnouncementResponse: pengumuman di halaman admin. State: active ·
+// scheduled · ended · inactive.
+type AdminAnnouncementResponse struct {
+	AnnouncementResponse
+	IsActive  bool      `json:"is_active"`
+	State     string    `json:"state"`
+	CreatedBy string    `json:"created_by"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
+}
+
+type PlatformSettingsResponse struct {
+	TrialDays       int    `json:"trial_days"`
+	ContactWhatsapp string `json:"contact_whatsapp"`
+	ContactEmail    string `json:"contact_email"`
+	PricingNote     string `json:"pricing_note"`
+	ShowPricing     bool   `json:"show_pricing"`
+	EnforceExpiry   bool   `json:"enforce_expiry"`
+	// EnforceEnvOverride: env TRIAL_ENFORCE=true di server memaksa pemblokiran
+	// menyala apa pun nilai enforce_expiry.
+	EnforceEnvOverride bool       `json:"enforce_env_override"`
+	UpdatedAt          *time.Time `json:"updated_at"`
+	UpdatedBy          string     `json:"updated_by"`
+}
+
+// PublicConfigResponse: GET /public/config (tanpa login) untuk halaman depan.
+type PublicConfigResponse struct {
+	ContactWhatsapp string `json:"contact_whatsapp"`
+	// WhatsappUrl: https://wa.me/62… ('' bila nomor kosong).
+	WhatsappUrl  string `json:"whatsapp_url"`
+	ContactEmail string `json:"contact_email"`
+	PricingNote  string `json:"pricing_note"`
+	ShowPricing  bool   `json:"show_pricing"`
+	TrialDays    int    `json:"trial_days"`
+}
+
+// ── Tim admin & log ─────────────────────────────────────────────────────
+
+type AdminTeamMemberResponse struct {
+	Id                 uuid.UUID  `json:"id"`
+	Name               string     `json:"name"`
+	Username           string     `json:"username"`
+	IsActive           bool       `json:"is_active"`
+	LastLoginAt        *time.Time `json:"last_login_at"`
+	CreatedAt          time.Time  `json:"created_at"`
+	MustChangePassword bool       `json:"must_change_password"`
+	IsSelf             bool       `json:"is_self"`
+}
+
+type AuditEntryResponse struct {
+	Id         uuid.UUID  `json:"id"`
+	ActorId    *uuid.UUID `json:"actor_id"`
+	ActorName  string     `json:"actor_name"`
+	Action     string     `json:"action"`
+	TenantId   *uuid.UUID `json:"tenant_id"`
+	TenantName string     `json:"tenant_name"`
+	Target     string     `json:"target"`
+	Detail     any        `json:"detail"`
+	CreatedAt  time.Time  `json:"created_at"`
 }

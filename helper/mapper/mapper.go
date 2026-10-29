@@ -2,6 +2,7 @@
 package mapper
 
 import (
+	"encoding/json"
 	"time"
 
 	"sissi-billing/data/response"
@@ -15,15 +16,17 @@ func User(u entity.User) response.UserResponse {
 	return response.UserResponse{
 		Id: u.Id, Name: u.Name, Username: u.Username, Role: u.Role,
 		IsActive: u.IsActive, LastLoginAt: u.LastLoginAt, CreatedAt: u.CreatedAt,
-		IsPlatformAdmin: helper.IsPlatformAdmin(u.Username, u.TenantId),
+		IsPlatformAdmin:    u.IsActive && helper.IsPlatformAdmin(u.Username, u.TenantId),
+		MustChangePassword: u.MustChangePassword,
 	}
 }
 
 func Tenant(t entity.Tenant, now time.Time) response.TenantResponse {
-	out := response.TenantResponse{Id: t.Id, Name: t.Name, Status: t.Status, IsPlatform: t.IsPlatform()}
-	// Tenant platform bukan rental: tidak punya masa uji coba.
+	out := response.TenantResponse{Id: t.Id, Name: t.Name, Status: t.Status, IsPlatform: t.IsPlatform(), Access: t.Access(now)}
+	// Tenant platform bukan rental: tidak punya masa uji coba / langganan.
 	if !out.IsPlatform {
 		out.TrialEndsAt, out.DaysLeft = t.TrialEndsAt, t.DaysLeft(now)
+		out.PaidUntil, out.Plan = t.PaidUntil, t.Plan
 	}
 	return out
 }
@@ -180,11 +183,53 @@ func AdminTenant(o entity.TenantOverview, now time.Time, own uuid.UUID) response
 	return response.AdminTenantResponse{
 		Id: o.Id, Name: o.Name, Status: o.Status, TrialEndsAt: o.TrialEndsAt,
 		DaysLeft: o.DaysLeft(now), TrialExpired: o.TrialExpired(now), IsOwn: o.Id == own,
+		PaidUntil: o.PaidUntil, Plan: o.Plan, Access: o.Access(now), EndsAt: o.AccessEndsAt(),
 		CreatedAt: o.CreatedAt, UpdatedAt: o.UpdatedAt,
 		Owner:  response.AdminTenantOwner{Name: o.OwnerName, Username: o.OwnerUsername, Phone: o.ContactPhone},
 		Counts: response.AdminTenantCounts{Stations: o.Stations, Devices: o.Devices, Users: o.Users},
 		Activity: response.AdminTenantActivity{
 			LastSessionAt: o.LastSessionAt, LastLoginAt: o.LastLoginAt, Sessions30d: o.Sessions30d, Revenue30d: o.Revenue30d,
 		},
+	}
+}
+
+func SubscriptionPayment(p entity.SubscriptionPayment) response.SubscriptionPaymentResponse {
+	return response.SubscriptionPaymentResponse{
+		Id: p.Id, TenantId: p.TenantId, Amount: p.Amount, Months: p.Months, Plan: p.Plan, Method: p.Method,
+		PaidAt: p.PaidAt, Note: p.Note, PeriodStart: p.PeriodStart, PeriodEnd: p.PeriodEnd,
+		RecordedBy: p.RecordedByName, CreatedAt: p.CreatedAt,
+	}
+}
+
+func TenantNote(n entity.TenantNote) response.TenantNoteResponse {
+	return response.TenantNoteResponse{Id: n.Id, TenantId: n.TenantId, Body: n.Body, Author: n.Author, CreatedAt: n.CreatedAt}
+}
+
+func Announcement(a entity.Announcement) response.AnnouncementResponse {
+	return response.AnnouncementResponse{Id: a.Id, Title: a.Title, Body: a.Body, Level: a.Level, StartsAt: a.StartsAt, EndsAt: a.EndsAt}
+}
+
+func AdminAnnouncement(a entity.Announcement, now time.Time) response.AdminAnnouncementResponse {
+	return response.AdminAnnouncementResponse{
+		AnnouncementResponse: Announcement(a), IsActive: a.IsActive, State: a.State(now),
+		CreatedBy: a.CreatedBy, CreatedAt: a.CreatedAt, UpdatedAt: a.UpdatedAt,
+	}
+}
+
+func AdminTeamMember(u entity.User, self uuid.UUID) response.AdminTeamMemberResponse {
+	return response.AdminTeamMemberResponse{
+		Id: u.Id, Name: u.Name, Username: u.Username, IsActive: u.IsActive, LastLoginAt: u.LastLoginAt,
+		CreatedAt: u.CreatedAt, MustChangePassword: u.MustChangePassword, IsSelf: u.Id == self,
+	}
+}
+
+func AuditEntry(e entity.AuditEntry) response.AuditEntryResponse {
+	var detail any = map[string]any{}
+	if len(e.Detail) > 0 {
+		_ = json.Unmarshal(e.Detail, &detail)
+	}
+	return response.AuditEntryResponse{
+		Id: e.Id, ActorId: e.ActorId, ActorName: e.ActorName, Action: e.Action, TenantId: e.TenantId,
+		TenantName: e.TenantName, Target: e.Target, Detail: detail, CreatedAt: e.CreatedAt,
 	}
 }

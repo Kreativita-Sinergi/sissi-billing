@@ -72,7 +72,7 @@ func runCreatePlatformAdmin(args []string) int {
 	}
 	fmt.Printf("🔑 Kredensial (username & password) ditulis ke %s (mode 600).\n", path)
 	fmt.Println("   Simpan di password manager, lalu hapus berkas itu.")
-	fmt.Printf("👉 Pastikan .env berisi PLATFORM_ADMINS=%s lalu restart server.\n", res.Username)
+	fmt.Println("👉 Login di /masuk. Admin lain bisa ditambahkan dari menu Tim admin (/admin/tim).")
 	return 0
 }
 

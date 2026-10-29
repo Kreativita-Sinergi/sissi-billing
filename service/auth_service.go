@@ -44,17 +44,30 @@ type authService struct {
 	limiter  *helper.LoginLimiter
 	// registers membatasi jumlah pendaftaran per alamat IP.
 	registers *helper.LoginLimiter
-	trialDays int
+	// trial: lama trial rental baru (pengaturan platform); nil = env TRIAL_DAYS / 14.
+	trial TrialDaysProvider
+}
+
+// TrialDaysProvider: lama masa uji coba rental baru (PlatformService).
+type TrialDaysProvider interface {
+	TrialDays(ctx context.Context) int
 }
 
 func NewAuthService(tx repository.TxManager, users repository.UserRepository, tenants repository.TenantRepository,
-	settings repository.SettingRepository, pricing repository.PricingRepository, jwt JWTService) AuthService {
+	settings repository.SettingRepository, pricing repository.PricingRepository, jwt JWTService, trial TrialDaysProvider) AuthService {
 	return &authService{
 		tx: tx, users: users, tenants: tenants, settings: settings, pricing: pricing, jwt: jwt,
 		limiter:   helper.NewLoginLimiter(5, 5*time.Minute),
 		registers: helper.NewLoginLimiter(envInt("REGISTER_LIMIT_PER_HOUR", 5), time.Hour),
-		trialDays: envInt("TRIAL_DAYS", 14),
+		trial:     trial,
 	}
+}
+
+func (s *authService) trialDays(ctx context.Context) int {
+	if s.trial != nil {
+		return s.trial.TrialDays(ctx)
+	}
+	return defaultTrialDays()
 }
 
 func envInt(key string, fallback int) int {
@@ -140,6 +153,7 @@ func (s *authService) Register(ctx context.Context, in request.RegisterRequest, 
 	if err != nil {
 		return response.LoginResponse{}, err
 	}
+	trialDays := s.trialDays(ctx)
 	var user entity.User
 	var tenant entity.Tenant
 	err = s.tx.Do(ctx, func(ctx context.Context) error {
@@ -148,7 +162,7 @@ func (s *authService) Register(ctx context.Context, in request.RegisterRequest, 
 		} else if !repository.IsNoRows(err) {
 			return err
 		}
-		trialEnds := time.Now().AddDate(0, 0, s.trialDays)
+		trialEnds := time.Now().AddDate(0, 0, trialDays)
 		if tenant, err = s.tenants.Create(ctx, entity.Tenant{
 			Name: business, Status: entity.TenantTrial, TrialEndsAt: &trialEnds, Phone: phone,
 		}); err != nil {
@@ -244,7 +258,9 @@ func (s *authService) Login(ctx context.Context, in request.LoginRequest, ip str
 	_ = s.users.TouchLogin(ctx, user.Id)
 	return response.LoginResponse{
 		Token: token, User: mapper.User(user), Tenant: mapper.Tenant(tenant, time.Now()),
-		MustChangePassword: weakPasswords[strings.ToLower(in.Password)] || len(in.Password) < 6,
+		// Password sementara dari Admin Sissi (reset / akun admin baru) atau
+		// password bawaan/lemah: wajib diganti.
+		MustChangePassword: user.MustChangePassword || weakPasswords[strings.ToLower(in.Password)] || len(in.Password) < 6,
 	}, nil
 }
 
@@ -271,12 +287,15 @@ func (s *authService) ChangePassword(ctx context.Context, id uuid.UUID, in reque
 	if weakPasswords[strings.ToLower(in.NewPassword)] {
 		return helper.NewBadRequest("Password terlalu mudah ditebak. Pakai kombinasi lain.")
 	}
+	if in.NewPassword == in.OldPassword {
+		return helper.NewBadRequest("Password baru harus berbeda dari password lama")
+	}
 	hash, err := helper.HashPassword(in.NewPassword)
 	if err != nil {
 		return err
 	}
-	user.PasswordHash = hash
-	_, err = s.users.Update(ctx, user)
+	// Password sementara (must_change_password) selesai diganti.
+	_, err = s.users.SetPassword(ctx, user.Id, hash, false)
 	return err
 }
 

@@ -110,7 +110,7 @@ func newTestEnv(t *testing.T) *testEnv {
 		devices:  NewDeviceService(deviceRepo, stationRepo, productRepo, pricingRepo, hub, rt),
 		catalog:  NewCatalogService(settingRepo, pricingRepo, productRepo, rt),
 		auth: NewAuthService(tx, repository.NewUserRepository(db), repository.NewTenantRepository(db), settingRepo, pricingRepo,
-			NewJWTService()),
+			NewJWTService(), nil),
 		reports: NewReportService(repository.NewReportRepository(db), sessionRepo, deviceRepo, stations, hub),
 		hub:     hub,
 		actor:   helper.Actor{Id: userID, Name: "Kasir", Role: entity.RoleKasir},

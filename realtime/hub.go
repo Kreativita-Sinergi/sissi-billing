@@ -271,3 +271,14 @@ func (h *Hub) AdminCount(tenantID uuid.UUID) int {
 	defer h.mu.RUnlock()
 	return len(h.admins[tenantID])
 }
+
+// OnlineDevices: id semua TV yang sedang tersambung (semua rental).
+func (h *Hub) OnlineDevices() []uuid.UUID {
+	h.mu.RLock()
+	defer h.mu.RUnlock()
+	out := make([]uuid.UUID, 0, len(h.devices))
+	for id := range h.devices {
+		out = append(out, id)
+	}
+	return out
+}

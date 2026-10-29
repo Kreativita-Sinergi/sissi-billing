@@ -31,6 +31,11 @@ func (f fakeTenants) Find(context.Context, uuid.UUID) (entity.Tenant, error) {
 	return entity.Tenant{}, nil
 }
 
+// CheckAccess: pemblokiran hanya dari env TRIAL_ENFORCE (tanpa pengaturan platform).
+func (f fakeTenants) CheckAccess(_ context.Context, t entity.Tenant, now time.Time) error {
+	return service.CheckTenantAccess(t, now, service.TrialEnforced())
+}
+
 func TestAuthorizeJWTTenant(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	jwtSvc := service.NewJWTService()
@@ -38,12 +43,14 @@ func TestAuthorizeJWTTenant(t *testing.T) {
 	active := entity.Tenant{Id: uuid.New(), Status: entity.TenantActive}
 	suspended := entity.Tenant{Id: uuid.New(), Status: entity.TenantSuspended}
 	expired := entity.Tenant{Id: uuid.New(), Status: entity.TenantTrial, TrialEndsAt: &past}
+	lapsed := entity.Tenant{Id: uuid.New(), Status: entity.TenantActive, PaidUntil: &past}
 	users := map[string]entity.User{
 		"active": {Id: uuid.New(), TenantId: active.Id}, "suspended": {Id: uuid.New(), TenantId: suspended.Id},
 		"expired": {Id: uuid.New(), TenantId: expired.Id}, "deleted": {Id: uuid.New(), TenantId: active.Id},
+		"lapsed": {Id: uuid.New(), TenantId: lapsed.Id},
 	}
 	tenants := fakeTenants{byUser: map[uuid.UUID]entity.Tenant{
-		users["active"].Id: active, users["suspended"].Id: suspended, users["expired"].Id: expired,
+		users["active"].Id: active, users["suspended"].Id: suspended, users["expired"].Id: expired, users["lapsed"].Id: lapsed,
 	}}
 
 	r := gin.New()
@@ -53,10 +60,12 @@ func TestAuthorizeJWTTenant(t *testing.T) {
 		c.JSON(http.StatusOK, gin.H{"tenant": tid.String()})
 	}
 	auth.GET("/stations", handler)
+	auth.POST("/stations", handler)
 	auth.GET("/auth/me", handler)
+	auth.POST("/auth/change-password", handler)
 
-	call := func(path, token string) (int, map[string]any) {
-		req := httptest.NewRequest(http.MethodGet, path, nil)
+	callMethod := func(method, path, token string) (int, map[string]any) {
+		req := httptest.NewRequest(method, path, nil)
 		req.Header.Set("Authorization", "Bearer "+token)
 		w := httptest.NewRecorder()
 		r.ServeHTTP(w, req)
@@ -64,6 +73,7 @@ func TestAuthorizeJWTTenant(t *testing.T) {
 		_ = json.Unmarshal(w.Body.Bytes(), &body)
 		return w.Code, body
 	}
+	call := func(path, token string) (int, map[string]any) { return callMethod(http.MethodGet, path, token) }
 	token := func(name string) string {
 		tok, err := jwtSvc.GenerateToken(users[name])
 		if err != nil {
@@ -98,15 +108,30 @@ func TestAuthorizeJWTTenant(t *testing.T) {
 		t.Fatalf("tenant_id tidak cocok harus 401, dapat %d", code)
 	}
 
-	// Masa uji coba habis: tidak diblokir kecuali TRIAL_ENFORCE=true.
-	if code, _ := call("/api/v1/stations", token("expired")); code != 200 {
-		t.Fatalf("trial habis tanpa TRIAL_ENFORCE harus lolos, dapat %d", code)
+	// Trial / langganan habis: tidak diblokir kecuali pemblokiran menyala.
+	for _, name := range []string{"expired", "lapsed"} {
+		if code, _ := callMethod(http.MethodPost, "/api/v1/stations", token(name)); code != 200 {
+			t.Fatalf("%s tanpa pemblokiran harus lolos, dapat %d", name, code)
+		}
 	}
 	t.Setenv("TRIAL_ENFORCE", "true")
-	if code, body := call("/api/v1/stations", token("expired")); code != http.StatusPaymentRequired || body["error"].(map[string]any)["code"] != "TRIAL_EXPIRED" {
-		t.Fatalf("trial habis dengan TRIAL_ENFORCE harus 402: %d %v", code, body)
+	for name, wantCode := range map[string]string{"expired": "TRIAL_EXPIRED", "lapsed": "SUBSCRIPTION_EXPIRED"} {
+		// Perubahan data diblokir (402)…
+		if code, body := callMethod(http.MethodPost, "/api/v1/stations", token(name)); code != http.StatusPaymentRequired ||
+			body["error"].(map[string]any)["code"] != wantCode {
+			t.Fatalf("%s dengan pemblokiran harus 402 %s: %d %v", name, wantCode, code, body)
+		}
+		// …membaca data, profil, dan ganti password tetap boleh.
+		for _, p := range []string{"/api/v1/stations", "/api/v1/auth/me"} {
+			if code, _ := call(p, token(name)); code != 200 {
+				t.Fatalf("%s: GET %s tetap boleh, dapat %d", name, p, code)
+			}
+		}
+		if code, _ := callMethod(http.MethodPost, "/api/v1/auth/change-password", token(name)); code != 200 {
+			t.Fatalf("%s: ganti password tetap boleh, dapat %d", name, code)
+		}
 	}
-	if code, _ := call("/api/v1/auth/me", token("expired")); code != 200 {
-		t.Fatalf("/auth/me tetap boleh saat trial habis, dapat %d", code)
+	if code, _ := callMethod(http.MethodPost, "/api/v1/stations", token("active")); code != 200 {
+		t.Fatalf("rental aktif tidak terpengaruh, dapat %d", code)
 	}
 }

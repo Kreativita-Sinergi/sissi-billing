@@ -33,17 +33,30 @@ WebSocket monitor dikelompokkan per rental; scheduler memproses semua rental den
 pengaturannya masing-masing. TV belum milik rental mana pun sampai kodenya diklaim kasir.
 Instalasi lama (satu rental) otomatis menjadi rental bawaan saat migrasi `000006_tenants.sql`.
 
-Variabel lingkungan: `TRIAL_DAYS` (default 14), `TRIAL_ENFORCE` (default mati — trial habis
-belum diblokir), `REGISTER_LIMIT_PER_HOUR` (default 5 per IP). Status rental (`trial` /
-`active` / `suspended`) diubah di halaman **Admin Sissi** (`/admin`).
+Variabel lingkungan: `TRIAL_DAYS` (bawaan lama trial, default 14 — bisa diganti di pengaturan
+platform), `TRIAL_ENFORCE` (`true` = paksa pemblokiran trial/langganan habis; tanpa itu diatur di
+pengaturan platform, bawaan mati), `REGISTER_LIMIT_PER_HOUR` (default 5 per IP).
 
 **Admin Sissi** memakai halaman login yang sama, tetapi akunnya bukan pemilik rental: ia berada
 di tenant platform internal (`tenants.kind = 'platform'`, id `…0000ad`, migrasi `000007`) yang
-tidak muncul di daftar rental, tanpa trial, dan tidak bisa dinonaktifkan. Admin = akun tenant
-platform yang username-nya ada di `PLATFORM_ADMINS`. Buat akunnya dengan
-`./sissi-billing create-platform-admin` (password acak ditulis ke
-`platform-admin-credentials.txt`, mode 600). Setelah login web langsung membuka `/admin` dengan
-menu khusus admin.
+tidak muncul di daftar rental, tanpa trial, dan tidak bisa dinonaktifkan. **Setiap akun aktif di
+tenant platform adalah admin** (`PLATFORM_ADMINS` tidak lagi diperlukan dan tidak pernah memperluas
+akses ke akun rental). Akun pertama dibuat dengan `./sissi-billing create-platform-admin` (password
+acak ditulis ke `platform-admin-credentials.txt`, mode 600); admin lain ditambah dari menu **Tim
+admin**. Setelah login web langsung membuka menu khusus admin (grup "Sissi"):
+
+| Halaman | Isi |
+| --- | --- |
+| `/admin` Beranda admin | Jumlah rental per status, TV online, transaksi & pendapatan semua rental (hari ini, 30 hari), pendapatan langganan bulan ini, grafik pendaftaran 30 hari, rental yang akan habis ≤ 7 hari, pendaftar terbaru |
+| `/admin/rental` (+ `/:id`) | Daftar & rincian rental: status (trial / trial habis / aktif s.d. … / langganan habis / nonaktif), catat & hapus pembayaran langganan, perpanjang trial, ganti nama, nonaktifkan, reset password & aktif/nonaktifkan akun pemilik/kasir, stasiun & TV (hanya baca), catatan internal, log terbaru |
+| `/admin/pengumuman` | Pengumuman untuk semua rental (banner di aplikasi kasir, bisa ditutup per pengumuman) |
+| `/admin/pengaturan` | Lama trial, kontak WhatsApp/email & catatan harga untuk halaman depan (`GET /public/config`), pemblokiran trial/langganan habis |
+| `/admin/tim` | Akun Admin Sissi (tambah dengan password sementara, nonaktifkan, reset, hapus) |
+| `/admin/log` | Log setiap perubahan oleh Admin Sissi (filter rental, aksi, tanggal) |
+
+Langganan dicatat manual (tunai/transfer/QRIS di luar aplikasi): setiap pembayaran N bulan
+memperpanjang `tenants.paid_until` dari `max(sekarang, paid_until)`. Migrasi `000008`–`000011`
+(langganan, bantuan pemilik, pengumuman & pengaturan, log aktivitas) hanya menambah kolom/tabel.
 
 ## Fitur utama
 
