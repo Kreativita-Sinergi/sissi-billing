@@ -27,7 +27,13 @@ const DevicesPage = lazy(() => import('@/features/devices/DevicesPage'))
 const ReportsPage = lazy(() => import('@/features/reports/ReportsPage'))
 const UsersPage = lazy(() => import('@/features/settings/UsersPage'))
 const SettingsPage = lazy(() => import('@/features/settings/SettingsPage'))
-const AdminPage = lazy(() => import('@/features/admin/AdminPage'))
+const AdminDashboardPage = lazy(() => import('@/features/admin/AdminDashboardPage'))
+const AdminTenantsPage = lazy(() => import('@/features/admin/AdminTenantsPage'))
+const AdminTenantPage = lazy(() => import('@/features/admin/AdminTenantPage'))
+const AnnouncementsPage = lazy(() => import('@/features/admin/AnnouncementsPage'))
+const TeamPage = lazy(() => import('@/features/admin/TeamPage'))
+const AuditLogPage = lazy(() => import('@/features/admin/AuditLogPage'))
+const PlatformSettingsPage = lazy(() => import('@/features/admin/PlatformSettingsPage'))
 
 function OwnerOnly({ children }: { children: ReactNode }) {
   return useIsOwner() ? children : <Navigate to="/" replace />
@@ -38,13 +44,30 @@ function PlatformAdminOnly({ children }: { children: ReactNode }) {
   return useIsPlatformAdmin() ? children : <Navigate to="/" replace />
 }
 
+/** Rute /admin/* (dipakai sesi khusus Admin Sissi maupun admin lama di rental). */
+function adminRoutes() {
+  const guard = (el: ReactNode) => <PlatformAdminOnly>{el}</PlatformAdminOnly>
+  return (
+    <Route path="admin">
+      <Route index element={guard(<AdminDashboardPage />)} />
+      <Route path="rental" element={guard(<AdminTenantsPage />)} />
+      <Route path="rental/:id" element={guard(<AdminTenantPage />)} />
+      <Route path="pengumuman" element={guard(<AnnouncementsPage />)} />
+      <Route path="tim" element={guard(<TeamPage />)} />
+      <Route path="log" element={guard(<AuditLogPage />)} />
+      <Route path="pengaturan" element={guard(<PlatformSettingsPage />)} />
+      <Route path="*" element={<Navigate to={PLATFORM_HOME} replace />} />
+    </Route>
+  )
+}
+
 /** Akun Admin Sissi di tenant platform: hanya halaman admin; jalur lain → /admin. */
 function PlatformApp() {
   return (
     <Routes>
       <Route element={<AppLayout />}>
         <Route index element={<Navigate to={PLATFORM_HOME} replace />} />
-        <Route path="admin" element={<PlatformAdminOnly><AdminPage /></PlatformAdminOnly>} />
+        {adminRoutes()}
         <Route path="*" element={<Navigate to={PLATFORM_HOME} replace />} />
       </Route>
       <Route path="masuk" element={<AfterLogin />} />
@@ -73,7 +96,7 @@ function AuthedApp() {
           <Route path="laporan" element={<OwnerOnly><ReportsPage /></OwnerOnly>} />
           <Route path="pengguna" element={<OwnerOnly><UsersPage /></OwnerOnly>} />
           <Route path="pengaturan" element={<SettingsPage />} />
-          <Route path="admin" element={<PlatformAdminOnly><AdminPage /></PlatformAdminOnly>} />
+          {adminRoutes()}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
         {/* Baru masuk → kembali ke halaman yang tadi dibuka (?ke=/admin), atau beranda. */}

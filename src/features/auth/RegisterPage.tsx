@@ -1,4 +1,6 @@
 import { AlertCircle, ChevronRight, Eye, EyeOff, Lock, Mail, Phone, ShieldCheck, Store, User as UserIcon } from 'lucide-react'
+import { usePublicConfig } from '@/api/publicConfig'
+import { trialDaysOf } from '@/lib/contact'
 import { motion } from 'motion/react'
 import { useId, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
@@ -25,7 +27,9 @@ export function RegisterPage() {
   const [obscure, setObscure] = useState(true)
   const [loading, setLoading] = useState(false)
   const [serverError, setServerError] = useState<{ message: string; field?: keyof RegisterForm } | null>(null)
-  useDocumentMeta('Daftar gratis — Sissi Billing', 'Daftarkan rental PlayStation Anda di Sissi Billing. Gratis 14 hari, tanpa kartu kredit.')
+  // Lama trial dari pengaturan Admin Sissi (14 bila server tidak menjawab).
+  const trialDays = trialDaysOf(usePublicConfig().data)
+  useDocumentMeta('Daftar gratis — Sissi Billing', `Daftarkan rental PlayStation Anda di Sissi Billing. Gratis ${trialDays} hari, tanpa kartu kredit.`)
 
   const errors = validateRegister(form)
   const shown = (k: keyof RegisterForm) => (submitted || touched[k] ? errors[k] : undefined) ?? (serverError?.field === k ? serverError.message : undefined)
@@ -52,7 +56,7 @@ export function RegisterPage() {
     setLoading(true)
     try {
       const res = await api.post<LoginResponse>('/auth/register', toRegisterRequest(form))
-      toast.success('Selamat datang di Sissi Billing!', 'Masa coba gratis 14 hari sudah dimulai.')
+      toast.success('Selamat datang di Sissi Billing!', `Masa coba gratis ${trialDays} hari sudah dimulai.`)
       signIn(res.token, res.user, res.must_change_password, res.tenant ?? null)
     } catch (err) {
       const mapped = err instanceof ApiError ? registerErrorFor(err.status, err.message, err.isNetwork) : { message: errorMessage(err) }
@@ -68,7 +72,7 @@ export function RegisterPage() {
   return (
     <div className="flex min-h-full bg-white">
       <AuthHeroPanel
-        badge="Gratis 14 hari"
+        badge={`Gratis ${trialDays} hari`}
         title={
           <>
             Rental rapi sejak
@@ -84,7 +88,7 @@ export function RegisterPage() {
             <SissiLogo height={40} />
           </Link>
           <h1 className="mt-8 text-[26px] font-extrabold tracking-tight sm:text-[28px]">Daftar gratis</h1>
-          <p className="mt-2 leading-relaxed text-sub">Coba semua fitur Sissi Billing selama 14 hari. Tanpa kartu kredit.</p>
+          <p className="mt-2 leading-relaxed text-sub">Coba semua fitur Sissi Billing selama {trialDays} hari. Tanpa kartu kredit.</p>
 
           <div className="mt-7 space-y-4">
             <FormField id={idOf('business_name')} label="Nama rental" error={shown('business_name')} hint="Tampil di struk dan layar TV. Bisa diubah nanti.">

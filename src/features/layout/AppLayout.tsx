@@ -13,6 +13,7 @@ import { Fmt } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { useAuth, useIsOwner, useIsPlatformAdmin, useIsPlatformOnly } from '@/store/auth'
 import { isOccupied, useRealtime } from '@/store/realtime'
+import { AnnouncementBanner } from './AnnouncementBanner'
 import { CallsBell } from './CallsBell'
 import { TenantBanner } from './TenantBanner'
 import { NAV, navFor, navVisible, type NavItem } from './nav'
@@ -68,6 +69,7 @@ export function AppLayout() {
       <Sidebar collapsed={collapsed} dense={dense} onToggle={toggle} canToggle={w >= 1180} />
       <div className="flex min-w-0 flex-1 flex-col">
         <TenantBanner />
+        {!platformOnly ? <AnnouncementBanner /> : null}
         <TopBar />
         <main className="thin-scroll min-h-0 flex-1 overflow-y-auto">
           <div className="mx-auto max-w-[1600px] p-4 sm:p-7">
@@ -192,7 +194,7 @@ function NavRow({ item, collapsed, dense, badge }: { item: NavItem; collapsed: b
   const link = (
     <NavLink
       to={item.path}
-      end={item.path === '/'}
+      end={item.path === '/' || item.exact}
       className={({ isActive }) =>
         cn(
           'group relative flex items-center gap-3 rounded-xl px-3 font-semibold text-sub transition-colors hover:bg-surface-alt hover:text-ink [&_svg]:size-[19px] [&_svg]:shrink-0',
@@ -216,7 +218,15 @@ function NavRow({ item, collapsed, dense, badge }: { item: NavItem; collapsed: b
       )}
     </NavLink>
   )
-  return collapsed ? <Tooltip content={item.shortcut ? `${item.label} (${item.shortcut})` : item.label}>{link}</Tooltip> : link
+  // Tooltip (Radix Slot) menggabungkan className sebagai teks, padahal className
+  // NavLink berupa fungsi; bungkus dengan span supaya gaya menu tetap terpakai.
+  return collapsed ? (
+    <Tooltip content={item.shortcut ? `${item.label} (${item.shortcut})` : item.label}>
+      <span className="block">{link}</span>
+    </Tooltip>
+  ) : (
+    link
+  )
 }
 
 function TopBar() {

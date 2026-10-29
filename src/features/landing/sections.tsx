@@ -2,10 +2,11 @@ import { ArrowRight, BellRing, Check, CheckCircle2, ChevronDown, Download, Gamep
 import { motion } from 'motion/react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { contactHref } from '@/lib/contact'
+import { useContactHref, usePublicConfig } from '@/api/publicConfig'
+import { trialDaysOf } from '@/lib/contact'
 import { TV_APK } from '@/lib/download'
 import { cn } from '@/lib/utils'
-import { FAQS, PROBLEMS, SMALL_FEATURES, SOLUTIONS } from './content'
+import { faqs, PROBLEMS, SMALL_FEATURES, SOLUTIONS } from './content'
 import { PairCodeMock, StartSessionMock, TimeUpMock, TvCountdownMock, TvOrderMock } from './mocks'
 import { cta } from './styles'
 
@@ -277,7 +278,10 @@ export function Requirements() {
 }
 
 export function PricingSection() {
-  const contact = contactHref()
+  const config = usePublicConfig().data
+  const contact = useContactHref()
+  const days = trialDaysOf(config)
+  const pricingNote = config?.show_pricing ? config.pricing_note.trim() : ''
   const included = ['Semua fitur terbuka selama masa coba', 'Tarif & paket awal sudah disiapkan', 'Akun pemilik dan kasir', 'Tanpa kartu kredit — cukup email dan no. HP']
   return (
     <Section id="harga" labelledBy="harga-title" className="bg-page">
@@ -287,7 +291,7 @@ export function PricingSection() {
           <div className="relative overflow-hidden bg-charcoal-deep p-7 text-white sm:p-9">
             <div className="pointer-events-none absolute -bottom-28 -left-16 size-80 rounded-full bg-primary/35 blur-3xl" />
             <p className="relative inline-block rounded-full bg-primary px-3 py-1 text-[12px] font-extrabold">Masa coba</p>
-            <p className="relative mt-4 text-[40px] leading-none font-extrabold tracking-tight sm:text-[48px]">Gratis 14 hari</p>
+            <p className="relative mt-4 text-[40px] leading-none font-extrabold tracking-tight sm:text-[48px]">Gratis {days} hari</p>
             <p className="relative mt-2 text-[15px] font-semibold text-white/75">tanpa kartu kredit</p>
             <ul className="relative mt-6 space-y-2.5">
               {included.map((t) => (
@@ -298,12 +302,19 @@ export function PricingSection() {
               ))}
             </ul>
             <Link to="/daftar" className={cta('primary', 'lg', 'relative mt-8 w-full sm:w-auto')}>
-              Coba gratis 14 hari <ArrowRight />
+              Coba gratis {days} hari <ArrowRight />
             </Link>
           </div>
           <div className="flex flex-col justify-center p-7 sm:p-9">
             <h3 className="text-[19px] font-extrabold text-ink">Setelah masa coba</h3>
-            <p className="mt-2.5 text-[15px] leading-relaxed text-sub">Hubungi kami untuk harga langganan yang sesuai dengan rental Anda. Selama masa coba, semua fitur bisa dipakai penuh.</p>
+            {pricingNote ? (
+              <p className="mt-2.5 rounded-xl border border-primary-soft bg-peach px-4 py-3 text-[15px] leading-relaxed font-semibold whitespace-pre-line text-primary-dark" data-testid="pricing-note">
+                {pricingNote}
+              </p>
+            ) : null}
+            <p className="mt-2.5 text-[15px] leading-relaxed text-sub">
+              {pricingNote ? 'Hubungi kami untuk detail paket yang sesuai dengan rental Anda.' : 'Hubungi kami untuk harga langganan yang sesuai dengan rental Anda.'} Selama masa coba, semua fitur bisa dipakai penuh.
+            </p>
             {contact ? (
               <a href={contact} target="_blank" rel="noreferrer" className={cta('outline', 'md', 'mt-6 self-start')}>
                 Hubungi kami <ArrowRight />
@@ -319,11 +330,12 @@ export function PricingSection() {
 }
 
 export function Faq() {
+  const days = trialDaysOf(usePublicConfig().data)
   return (
     <Section id="faq" labelledBy="faq-title">
       <Heading id="faq-title" eyebrow="FAQ" title="Pertanyaan yang sering diajukan" />
       <div className="mx-auto mt-10 max-w-[820px] space-y-3">
-        {FAQS.map((f, i) => (
+        {faqs(days).map((f, i) => (
           <Reveal key={f.q} delay={Math.min(i, 4) * 0.04}>
             <details className="group rounded-2xl border border-line bg-white transition-colors open:border-primary-soft open:bg-primary-light/30">
               <summary className="flex cursor-pointer list-none items-center gap-4 rounded-2xl px-5 py-4 text-[15.5px] font-extrabold text-ink marker:hidden [&::-webkit-details-marker]:hidden">
@@ -342,6 +354,7 @@ export function Faq() {
 }
 
 export function FinalCta() {
+  const days = trialDaysOf(usePublicConfig().data)
   return (
     <section aria-labelledby="cta-title" className="px-4 pb-16 sm:px-6 sm:pb-20 lg:px-8">
       <Reveal className="relative mx-auto max-w-[1200px] overflow-hidden rounded-[28px] bg-primary px-6 py-12 text-center text-white sm:px-10 sm:py-14">
@@ -356,7 +369,7 @@ export function FinalCta() {
         <p className="relative mx-auto mt-3 max-w-[560px] text-[16px] leading-relaxed text-white/90">Daftar sekarang, tambahkan stasiun pertama, dan lihat timer berjalan di TV hari ini juga.</p>
         <div className="relative mt-8 flex flex-col justify-center gap-3 sm:flex-row">
           <Link to="/daftar" className={cta('dark', 'lg')}>
-            Coba gratis 14 hari <ArrowRight />
+            Coba gratis {days} hari <ArrowRight />
           </Link>
           <Link to="/masuk" className={cta('glass', 'lg', 'border-white/40 bg-white/15')}>
             Sudah punya akun? Masuk

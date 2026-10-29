@@ -2,18 +2,21 @@ import { ArrowRight, CheckCircle2, CreditCard, Globe, Languages } from 'lucide-r
 import { motion, MotionConfig } from 'motion/react'
 import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
+import { usePublicConfig } from '@/api/publicConfig'
 import { useDocumentMeta } from '@/hooks/useDocumentMeta'
+import { trialDaysOf } from '@/lib/contact'
 import { LandingFooter, LandingHeader } from './chrome'
 import { HeroVisual } from './mocks'
 import { Faq, FeaturesSection, FinalCta, HowItWorks, PricingSection, ProblemSolution, Requirements, TvAppDownload } from './sections'
 import { cta } from './styles'
 
 const TITLE = 'Sissi Billing — Billing rental PlayStation dengan timer otomatis di TV'
-const DESCRIPTION =
-  'Sistem billing rental PlayStation: timer otomatis di Android TV, layar Waktu Habis di atas game, pesan F&B dari TV, member, booking, QRIS, shift & laporan. Gratis 14 hari, tanpa kartu kredit.'
+const description = (days: number) =>
+  `Sistem billing rental PlayStation: timer otomatis di Android TV, layar Waktu Habis di atas game, pesan F&B dari TV, member, booking, QRIS, shift & laporan. Gratis ${days} hari, tanpa kartu kredit.`
 
 export function LandingPage() {
-  useDocumentMeta(TITLE, DESCRIPTION)
+  const days = trialDaysOf(usePublicConfig().data)
+  useDocumentMeta(TITLE, description(days))
   // Tautan #fitur dsb. menggulir halus hanya di halaman ini.
   useEffect(() => {
     const el = document.documentElement
@@ -55,6 +58,7 @@ const item = {
 }
 
 function Hero() {
+  const days = trialDaysOf(usePublicConfig().data)
   const points = [
     { icon: <CreditCard />, label: 'Tanpa kartu kredit' },
     { icon: <Globe />, label: 'Tanpa instal di PC kasir' },
@@ -67,7 +71,7 @@ function Hero() {
         <motion.div variants={stagger} initial="hidden" animate="show">
           <motion.p variants={item} className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/8 py-1.5 pr-3.5 pl-1.5 text-[12.5px] font-bold text-white/90">
             <span className="rounded-full bg-primary px-2 py-0.5 text-[11.5px] font-extrabold text-white">Baru</span>
-            Gratis 14 hari untuk rental PlayStation
+            Gratis {days} hari untuk rental PlayStation
           </motion.p>
           <motion.h1 variants={item} id="hero-title" className="mt-5 text-[34px] leading-[1.12] font-extrabold tracking-tight sm:text-[46px] lg:text-[54px]">
             Billing rental PlayStation yang <span className="bg-gradient-to-r from-[#FF9A5C] to-primary bg-clip-text text-transparent">jalan sendiri</span> di setiap TV.
@@ -77,7 +81,7 @@ function Hero() {
           </motion.p>
           <motion.div variants={item} className="mt-8 flex flex-col gap-3 sm:flex-row">
             <Link to="/daftar" className={cta('primary', 'lg')}>
-              Coba gratis 14 hari <ArrowRight />
+              Coba gratis {days} hari <ArrowRight />
             </Link>
             <Link to="/masuk" className={cta('glass', 'lg')}>
               Masuk

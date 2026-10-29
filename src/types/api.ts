@@ -26,11 +26,19 @@ export interface User {
   is_active: boolean
   last_login_at: string | null
   created_at: string
-  /** Akun tim Sissi (tenant platform + env PLATFORM_ADMINS di server): boleh membuka /admin. */
+  /** Akun tim Sissi (akun aktif di tenant platform): boleh membuka /admin. */
   is_platform_admin?: boolean
+  /** Login berikutnya wajib ganti password (mis. setelah direset Admin Sissi). */
+  must_change_password?: boolean
 }
 
 export type TenantStatus = 'trial' | 'active' | 'suspended'
+
+/**
+ * Status akses turunan (server = sumber kebenaran): trial · trial_expired ·
+ * active (berlangganan / aktif) · subscription_expired · suspended.
+ */
+export type TenantAccess = 'trial' | 'trial_expired' | 'active' | 'subscription_expired' | 'suspended'
 
 /** Rental pemilik akun (multi-tenant). Rental baru mulai dengan masa coba 14 hari. */
 export interface Tenant {
@@ -42,6 +50,12 @@ export interface Tenant {
   days_left: number | null
   /** Tenant internal tim Sissi (bukan rental): akunnya hanya memakai Admin Sissi. */
   is_platform?: boolean
+  /** Langganan berlaku sampai (null = belum pernah bayar / tanpa batas). */
+  paid_until?: string | null
+  /** Nama paket langganan, mis. "Bulanan". */
+  plan?: string
+  /** Status akses turunan; tidak ada pada server lama. */
+  access?: TenantAccess
 }
 
 export interface LoginResponse {
@@ -456,6 +470,11 @@ export interface AdminTenant {
   trial_ends_at: string | null
   days_left: number | null
   trial_expired: boolean
+  paid_until: string | null
+  plan: string
+  access: TenantAccess
+  /** Akhir akses saat ini: akhir trial (trial*) atau akhir langganan (active/subscription_expired). */
+  ends_at: string | null
   /** Rental akun admin yang sedang login (tidak bisa dinonaktifkan). */
   is_own: boolean
   created_at: string
@@ -469,7 +488,11 @@ export interface AdminTenantSummary {
   total: number
   trial: number
   trial_expired: number
+  /** Akses aktif (termasuk tanpa tanggal langganan). */
   active: number
+  /** Aktif dengan langganan yang masih berlaku. */
+  subscribed: number
+  subscription_expired: number
   suspended: number
 }
 
@@ -478,17 +501,176 @@ export interface AdminTenantList {
   summary: AdminTenantSummary
 }
 
+export type StationStatusLite = 'idle' | 'running' | 'paused' | 'ended' | 'maintenance'
+
+export interface AdminStation {
+  id: string
+  code: string
+  name: string
+  console_type: string
+  status: StationStatusLite
+  is_active: boolean
+}
+
+export interface AdminDevice {
+  id: string
+  name: string
+  model: string
+  app_version: string
+  online: boolean
+  last_seen_at: string | null
+  station_name: string
+}
+
 export interface AdminTenantDetail extends AdminTenant {
   today: { transactions: number; revenue: number }
   users: User[] | null
+  stations: AdminStation[] | null
+  devices: AdminDevice[] | null
 }
 
 /** Filter status di daftar Admin Sissi. */
-export type AdminTenantFilter = '' | 'trial' | 'trial_expired' | 'active' | 'suspended'
+export type AdminTenantFilter = '' | 'trial' | 'trial_expired' | 'active' | 'subscription_expired' | 'suspended' | 'expiring'
 
 export interface AdminTenantUpdate {
   status?: TenantStatus
   trial_ends_at?: string
   extend_trial_days?: number
   name?: string
+}
+
+export interface AdminDashboard {
+  summary: AdminTenantSummary
+  devices_online: number
+  today: { transactions: number; revenue: number }
+  last_30d: { transactions: number; revenue: number }
+  subscription_month: { payments: number; amount: number }
+  signups: { date: string; count: number }[] | null
+  expiring: AdminTenant[] | null
+  recent: AdminTenant[] | null
+}
+
+export type SubscriptionMethod = 'cash' | 'transfer' | 'qris'
+
+export interface SubscriptionPayment {
+  id: string
+  tenant_id: string
+  amount: number
+  months: number
+  plan: string
+  method: SubscriptionMethod
+  paid_at: string
+  note: string
+  period_start: string
+  period_end: string
+  recorded_by: string
+  created_at: string
+}
+
+export interface SubscriptionPaymentInput {
+  amount: number
+  months: number
+  plan?: string
+  method: SubscriptionMethod
+  paid_at?: string
+  note?: string
+}
+
+export interface TenantNote {
+  id: string
+  tenant_id: string
+  body: string
+  author: string
+  created_at: string
+}
+
+/** Hasil reset password: password sementara hanya dikirim sekali. */
+export interface TempPasswordResult<U = User> {
+  user: U
+  password: string
+}
+
+export type AnnouncementLevel = 'info' | 'warning' | 'danger'
+
+export interface Announcement {
+  id: string
+  title: string
+  body: string
+  level: AnnouncementLevel
+  starts_at: string
+  ends_at: string | null
+}
+
+export interface AdminAnnouncement extends Announcement {
+  is_active: boolean
+  state: 'active' | 'scheduled' | 'ended' | 'inactive'
+  created_by: string
+  created_at: string
+  updated_at: string
+}
+
+export interface AnnouncementInput {
+  title: string
+  body: string
+  level: AnnouncementLevel
+  starts_at?: string
+  ends_at?: string | null
+  is_active?: boolean
+}
+
+export interface PlatformSettings {
+  trial_days: number
+  contact_whatsapp: string
+  contact_email: string
+  pricing_note: string
+  show_pricing: boolean
+  enforce_expiry: boolean
+  /** TRIAL_ENFORCE=true di server: pemblokiran selalu menyala apa pun pilihan di sini. */
+  enforce_env_override: boolean
+  updated_at: string | null
+  updated_by: string
+}
+
+export type PlatformSettingsInput = Omit<PlatformSettings, 'enforce_env_override' | 'updated_at' | 'updated_by'>
+
+/** `GET /public/config` (tanpa login) untuk halaman depan. */
+export interface PublicConfig {
+  contact_whatsapp: string
+  whatsapp_url: string
+  contact_email: string
+  pricing_note: string
+  show_pricing: boolean
+  trial_days: number
+}
+
+export interface TeamMember {
+  id: string
+  name: string
+  username: string
+  is_active: boolean
+  last_login_at: string | null
+  created_at: string
+  must_change_password: boolean
+  is_self: boolean
+}
+
+export interface AuditEntry {
+  id: string
+  actor_id: string
+  actor_name: string
+  action: string
+  tenant_id: string | null
+  tenant_name: string
+  target: string
+  detail: Record<string, unknown> | null
+  created_at: string
+}
+
+export interface AuditFilter {
+  tenant_id?: string
+  action?: string
+  from?: string
+  to?: string
+  page?: number
+  limit?: number
 }

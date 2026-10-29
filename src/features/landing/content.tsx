@@ -2,7 +2,7 @@ import { BarChart3, CalendarDays, Globe, QrCode, Timer, UsersRound } from 'lucid
 import type { ReactNode } from 'react'
 
 // Isi halaman depan. Jangan menulis harga atau angka klaim yang belum pasti —
-// harga langganan diberikan lewat kontak.
+// harga langganan diberikan lewat kontak (atau catatan harga dari Admin Sissi).
 
 export const NAV_LINKS = [
   { href: '#fitur', label: 'Fitur' },
@@ -43,10 +43,11 @@ export const SMALL_FEATURES: SmallFeature[] = [
   { icon: <Globe />, title: 'Web — buka dari mana saja', text: 'Tidak perlu instal di PC kasir. Buka dari PC, laptop, atau HP; di Windows bisa dipasang sebagai aplikasi.' },
 ]
 
-export const FAQS: { q: string; a: string }[] = [
+/** FAQ; lama masa coba dari pengaturan platform (`GET /public/config`). */
+export const faqs = (trialDays: number): { q: string; a: string }[] => [
   {
-    q: 'Apakah benar gratis 14 hari?',
-    a: 'Ya. Daftar tanpa kartu kredit dan semua fitur bisa dipakai selama 14 hari. Sisa masa coba selalu terlihat di bagian atas aplikasi.',
+    q: `Apakah benar gratis ${trialDays} hari?`,
+    a: `Ya. Daftar tanpa kartu kredit dan semua fitur bisa dipakai selama ${trialDays} hari. Sisa masa coba selalu terlihat di bagian atas aplikasi.`,
   },
   {
     q: 'Apa yang terjadi setelah masa coba berakhir?',

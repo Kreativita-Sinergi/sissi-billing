@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { SissiLogo } from '@/components/ui/logo'
-import { contactHref } from '@/lib/contact'
+import { useContactHref } from '@/api/publicConfig'
 import { cn } from '@/lib/utils'
 import { NAV_LINKS } from './content'
 import { cta } from './styles'
@@ -46,7 +46,7 @@ export function LandingHeader() {
 }
 
 export function LandingFooter() {
-  const contact = contactHref()
+  const contact = useContactHref()
   const year = new Date().getFullYear()
   return (
     <footer className="border-t border-line bg-page">

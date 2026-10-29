@@ -48,6 +48,13 @@ http.interceptors.response.use(
       useAuth.getState().markSuspended(message)
       toast.error('Akun rental ditangguhkan', message, { id: 'tenant-suspended', durationMs: 12000 })
     }
+    // Trial/langganan habis dan pemblokiran menyala (402): tandai rental supaya
+    // banner langsung tampil, dan beri tahu sekali saja.
+    if (status === 402 && (code === 'TRIAL_EXPIRED' || code === 'SUBSCRIPTION_EXPIRED')) {
+      const st = useAuth.getState()
+      if (st.tenant) st.setTenant({ ...st.tenant, access: code === 'TRIAL_EXPIRED' ? 'trial_expired' : 'subscription_expired' })
+      toast.error(code === 'TRIAL_EXPIRED' ? 'Masa coba berakhir' : 'Langganan habis', message, { id: 'tenant-expired', durationMs: 10000 })
+    }
     throw new ApiError(message, status, false, code)
   },
 )

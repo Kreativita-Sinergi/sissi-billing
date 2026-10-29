@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { isPlatformOnly } from '@/store/auth'
-import { afterLoginPath, NAV, navVisible, PLATFORM_HOME } from './nav'
+import { afterLoginPath, NAV, navFor, navVisible, PLATFORM_HOME } from './nav'
+
+const SISSI = ['/admin', '/admin/rental', '/admin/pengumuman', '/admin/tim', '/admin/log', '/admin/pengaturan']
 
 const paths = (isOwner: boolean, isPlatformAdmin: boolean, platformOnly = false) =>
   NAV.filter((n) => navVisible(n, isOwner, isPlatformAdmin, platformOnly)).map((n) => n.path)
@@ -16,15 +18,25 @@ describe('sesi khusus Admin Sissi', () => {
   })
 
   it('menu: hanya Admin Sissi', () => {
-    expect(paths(true, true, true)).toEqual(['/admin'])
+    expect(paths(true, true, true)).toEqual(SISSI)
     // Pemilik rental: semua menu rental, tanpa Admin Sissi.
     const owner = paths(true, false)
     expect(owner).toContain('/')
     expect(owner).toContain('/laporan')
     expect(owner).not.toContain('/admin')
     // Admin yang masih di rental: menu rental + Admin Sissi.
-    expect(paths(true, true)).toEqual([...owner, '/admin'])
+    expect(paths(true, true)).toEqual([...owner, ...SISSI])
     expect(paths(false, false)).not.toContain('/laporan')
+  })
+
+  it('menu aktif untuk alamat admin', () => {
+    expect(navFor('/admin')?.label).toBe('Beranda admin')
+    expect(navFor('/admin/rental')?.path).toBe('/admin/rental')
+    expect(navFor('/admin/rental/7b8c')?.path).toBe('/admin/rental')
+    expect(navFor('/admin/log')?.path).toBe('/admin/log')
+    expect(navFor('/administrasi')).toBeUndefined()
+    expect(navFor('/')?.label).toBe('Beranda')
+    expect(navFor('/monitor')?.path).toBe('/monitor')
   })
 
   it('setelah login: admin selalu ke /admin', () => {
@@ -34,6 +46,7 @@ describe('sesi khusus Admin Sissi', () => {
     }
     expect(afterLoginPath('/admin', true)).toBe('/admin')
     expect(afterLoginPath('/admin?status=trial', true)).toBe('/admin?status=trial')
+    expect(afterLoginPath('/admin/rental/abc', true)).toBe('/admin/rental/abc')
     // Rental: kembali ke halaman semula, jalur luar diabaikan.
     expect(afterLoginPath('/monitor', false)).toBe('/monitor')
     expect(afterLoginPath('/admin', false)).toBe('/admin')

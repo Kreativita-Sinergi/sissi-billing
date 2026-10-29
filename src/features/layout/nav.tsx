@@ -1,4 +1,4 @@
-import { BarChart3, CalendarDays, Coffee, Gamepad2, LayoutDashboard, MonitorPlay, Receipt, Settings, ShieldCheck, ShoppingBag, Smartphone, UserRoundCog, UsersRound, Wallet } from 'lucide-react'
+import { BarChart3, Building2, CalendarDays, Coffee, Gamepad2, Gauge, History, LayoutDashboard, Megaphone, MonitorPlay, Receipt, Settings, ShieldCheck, ShoppingBag, SlidersHorizontal, Smartphone, UserRoundCog, UsersRound, Wallet } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 export interface NavItem {
@@ -9,6 +9,8 @@ export interface NavItem {
   ownerOnly?: boolean
   /** Hanya untuk akun tim Sissi (`user.is_platform_admin`). */
   platformAdminOnly?: boolean
+  /** Hanya aktif bila alamatnya persis sama (mis. /admin, bukan /admin/rental). */
+  exact?: boolean
   /** Tombol fungsi pintas (F1…F8). */
   shortcut?: string
   group: 'Utama' | 'Transaksi' | 'Kelola' | 'Bisnis' | 'Sissi'
@@ -29,7 +31,12 @@ export const NAV: NavItem[] = [
   { path: '/laporan', label: 'Laporan', subtitle: 'Pendapatan, jam ramai, dan performa stasiun', icon: <BarChart3 />, ownerOnly: true, group: 'Bisnis' },
   { path: '/pengguna', label: 'Pengguna', subtitle: 'Akun pemilik dan kasir', icon: <UserRoundCog />, ownerOnly: true, group: 'Bisnis' },
   { path: '/pengaturan', label: 'Pengaturan', subtitle: 'Profil rental, peringatan, dan akun', icon: <Settings />, group: 'Bisnis' },
-  { path: '/admin', label: 'Admin Sissi', subtitle: 'Rental yang terdaftar di Sissi Billing', icon: <ShieldCheck />, platformAdminOnly: true, group: 'Sissi' },
+  { path: '/admin', label: 'Beranda admin', subtitle: 'Ringkasan semua rental Sissi Billing', icon: <Gauge />, platformAdminOnly: true, exact: true, group: 'Sissi' },
+  { path: '/admin/rental', label: 'Rental', subtitle: 'Rental yang terdaftar di Sissi Billing', icon: <Building2 />, platformAdminOnly: true, group: 'Sissi' },
+  { path: '/admin/pengumuman', label: 'Pengumuman', subtitle: 'Pesan untuk semua rental', icon: <Megaphone />, platformAdminOnly: true, group: 'Sissi' },
+  { path: '/admin/tim', label: 'Tim admin', subtitle: 'Akun Admin Sissi', icon: <ShieldCheck />, platformAdminOnly: true, group: 'Sissi' },
+  { path: '/admin/log', label: 'Log aktivitas', subtitle: 'Semua perubahan oleh Admin Sissi', icon: <History />, platformAdminOnly: true, group: 'Sissi' },
+  { path: '/admin/pengaturan', label: 'Pengaturan platform', subtitle: 'Trial, kontak, harga, dan pemblokiran', icon: <SlidersHorizontal />, platformAdminOnly: true, group: 'Sissi' },
 ]
 
 /**
@@ -54,4 +61,12 @@ export function afterLoginPath(ke: string | null | undefined, platformOnly: bool
   return safe
 }
 
-export const navFor = (pathname: string) => NAV.find((n) => (n.path === '/' ? pathname === '/' : pathname.startsWith(n.path)))
+/** Menu untuk alamat ini: yang paling spesifik (/admin/rental/123 → Rental, bukan Beranda admin). */
+export function navFor(pathname: string): NavItem | undefined {
+  let best: NavItem | undefined
+  for (const n of NAV) {
+    const hit = n.path === '/' || n.exact ? pathname === n.path : pathname === n.path || pathname.startsWith(`${n.path}/`)
+    if (hit && (!best || n.path.length > best.path.length)) best = n
+  }
+  return best
+}

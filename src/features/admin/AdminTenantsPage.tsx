@@ -1,7 +1,8 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { AlarmClockOff, Building2, ChevronRight, Clock3, Gamepad2, MessageCircle, PauseCircle, RefreshCw, Search, ShieldCheck, Tv, Wallet } from 'lucide-react'
+import { AlarmClockOff, Building2, ChevronRight, Clock3, Gamepad2, PauseCircle, RefreshCw, Search, ShieldCheck, Tv, Wallet } from 'lucide-react'
 import { motion } from 'motion/react'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { errorMessage } from '@/api/client'
 import { Pill } from '@/components/ui/badges'
 import { Button } from '@/components/ui/button'
@@ -13,16 +14,20 @@ import { useDocumentMeta } from '@/hooks/useDocumentMeta'
 import { Fmt } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import type { AdminTenant, AdminTenantFilter } from '@/types/api'
-import { adminKeys, STATUS_FILTERS, tenantStatus, useAdminTenants, waLink } from './admin'
-import { TenantDetailDialog } from './TenantDetailDialog'
+import { adminKeys, isStatusFilter, STATUS_FILTERS, useAdminTenants } from './admin'
+import { Kpi, StatusPill, WaButton } from './parts'
 
-export default function AdminPage() {
-  useDocumentMeta('Admin Sissi — Sissi Billing')
+export default function AdminTenantsPage() {
+  useDocumentMeta('Rental terdaftar — Admin Sissi')
   const qc = useQueryClient()
-  const [status, setStatus] = useState<AdminTenantFilter>('')
+  const navigate = useNavigate()
+  const [params, setParams] = useSearchParams()
+  const raw = params.get('status')
+  const status: AdminTenantFilter = isStatusFilter(raw) ? raw : ''
+  const setStatus = (v: AdminTenantFilter) => setParams(v ? { status: v } : {}, { replace: true })
   const [searchText, setSearchText] = useState('')
   const [search, setSearch] = useState('')
-  const [openId, setOpenId] = useState<string | null>(null)
+  const open = (id: string) => navigate(`/admin/rental/${id}`)
   const debounce = useRef<ReturnType<typeof setTimeout>>(undefined)
   useEffect(() => () => clearTimeout(debounce.current), [])
 
@@ -39,8 +44,8 @@ export default function AdminPage() {
   return (
     <div className="min-w-0">
       <PageHeader
-        title="Admin Sissi — Rental terdaftar"
-        subtitle="Semua rental yang memakai Sissi Billing. Klik rental untuk mengaktifkan, memperpanjang trial, atau menonaktifkan."
+        title="Rental terdaftar"
+        subtitle="Semua rental yang memakai Sissi Billing. Klik rental untuk mencatat pembayaran, memperpanjang trial, membantu pemilik, atau menonaktifkan."
         actions={
           <Button variant="outline" onClick={() => void qc.invalidateQueries({ queryKey: adminKeys.all })} loading={q.isFetching && !q.isPending}>
             {q.isFetching && !q.isPending ? null : <RefreshCw />} Muat ulang
@@ -49,22 +54,24 @@ export default function AdminPage() {
       />
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
-        <Kpi label="Total rental" value={s?.total} icon={<Building2 />} tone="bg-peach text-primary" className="col-span-2 sm:col-span-1" />
-        <Kpi label="Trial berjalan" value={s?.trial} icon={<Clock3 />} tone="bg-info-light text-info" />
-        <Kpi label="Trial habis" value={s?.trial_expired} icon={<AlarmClockOff />} tone="bg-warning-light text-[#B7791F]" />
-        <Kpi label="Aktif (berlangganan)" value={s?.active} icon={<ShieldCheck />} tone="bg-success-light text-success" />
-        <Kpi label="Nonaktif" value={s?.suspended} icon={<PauseCircle />} tone="bg-danger-light text-danger" />
+        <Kpi label="Total rental" value={num(s?.total)} icon={<Building2 />} tone="bg-peach text-primary" className="col-span-2 sm:col-span-1" />
+        <Kpi label="Trial berjalan" value={num(s?.trial)} icon={<Clock3 />} tone="bg-info-light text-info" />
+        <Kpi label="Trial / langganan habis" value={num(s ? s.trial_expired + (s.subscription_expired ?? 0) : undefined)} icon={<AlarmClockOff />} tone="bg-warning-light text-[#B7791F]" />
+        <Kpi label="Aktif" value={num(s?.active)} hint={s?.subscribed != null ? `${Fmt.number(s.subscribed)} berlangganan` : undefined} icon={<ShieldCheck />} tone="bg-success-light text-success" />
+        <Kpi label="Nonaktif" value={num(s?.suspended)} icon={<PauseCircle />} tone="bg-danger-light text-danger" />
       </div>
 
-      <div className="mt-4 flex flex-col gap-3 lg:flex-row lg:items-center">
-        <div className="min-w-0 lg:max-w-[420px] lg:flex-1">
+      <div className="mt-4 flex flex-col gap-3 min-[1500px]:flex-row min-[1500px]:items-center">
+        <div className="min-w-0 max-w-[520px] min-[1500px]:max-w-[420px] min-[1500px]:flex-1">
           <Input icon={<Search />} placeholder="Cari nama rental, pemilik, email, atau HP…" value={searchText} onChange={(e) => onSearch(e.target.value)} aria-label="Cari rental" />
         </div>
         <div className="flex flex-wrap gap-2" role="group" aria-label="Filter status">
           {STATUS_FILTERS.map((f) => (
             <Chip key={f.value || 'all'} selected={status === f.value} onClick={() => setStatus(f.value)}>
               {f.label}
-              {s ? <span className={cn('tabular rounded-full px-1.5 text-[11.5px]', status === f.value ? 'bg-white/20' : 'bg-surface-alt text-sub')}>{s[f.summaryKey]}</span> : null}
+              {s && f.summaryKey && s[f.summaryKey] != null ? (
+                <span className={cn('tabular rounded-full px-1.5 text-[11.5px]', status === f.value ? 'bg-white/20' : 'bg-surface-alt text-sub')}>{s[f.summaryKey]}</span>
+              ) : null}
             </Chip>
           ))}
         </div>
@@ -90,7 +97,7 @@ export default function AdminPage() {
                   <tr className="bg-peach text-left text-[12.5px] font-extrabold text-sub">
                     <th className="py-3.5 pl-[18px]">Rental</th>
                     <th className="py-3.5">Pemilik & kontak</th>
-                    <th className="w-[170px] py-3.5">Status</th>
+                    <th className="w-[190px] py-3.5">Status</th>
                     <th className="w-[110px] py-3.5">Stasiun · TV</th>
                     <th className="w-[175px] py-3.5">Aktivitas terakhir</th>
                     <th className="w-[140px] py-3.5 text-right">Pendapatan 30 hari</th>
@@ -99,7 +106,7 @@ export default function AdminPage() {
                 </thead>
                 <tbody>
                   {data.items.map((t, i) => (
-                    <TenantRow key={t.id} tenant={t} delay={i} onOpen={() => setOpenId(t.id)} />
+                    <TenantRow key={t.id} tenant={t} delay={i} onOpen={() => open(t.id)} />
                   ))}
                 </tbody>
               </table>
@@ -107,7 +114,7 @@ export default function AdminPage() {
             {/* Layar sempit: kartu. */}
             <ul className="divide-y divide-line md:hidden">
               {data.items.map((t) => (
-                <TenantCard key={t.id} tenant={t} onOpen={() => setOpenId(t.id)} />
+                <TenantCard key={t.id} tenant={t} onOpen={() => open(t.id)} />
               ))}
             </ul>
             <div className="flex items-center justify-end gap-2 border-t border-line px-[18px] py-3 text-[13px] text-sub">
@@ -117,23 +124,11 @@ export default function AdminPage() {
           </div>
         )}
       </Card>
-      <TenantDetailDialog id={openId} onClose={() => setOpenId(null)} />
     </div>
   )
 }
 
-/** Ubin KPI; di layar sempit ikon disembunyikan supaya label tidak terpotong. */
-function Kpi({ label, value, icon, tone, className }: { label: string; value: number | undefined; icon: ReactNode; tone: string; className?: string }) {
-  return (
-    <div className={cn('flex items-center gap-3 rounded-[var(--radius-card)] border border-line bg-white p-3.5 shadow-[var(--shadow-card)] sm:p-4', className)}>
-      <div className={cn('hidden size-10 shrink-0 place-items-center rounded-xl sm:grid [&_svg]:size-5', tone)}>{icon}</div>
-      <div className="min-w-0">
-        <p className="text-[12.5px] leading-tight font-semibold text-sub">{label}</p>
-        <p className="tabular text-[20px] leading-tight font-extrabold">{value == null ? '–' : Fmt.number(value)}</p>
-      </div>
-    </div>
-  )
-}
+const num = (v: number | undefined) => (v == null ? '–' : Fmt.number(v))
 
 function lastActivity(t: AdminTenant) {
   const a = t.activity.last_session_at
@@ -141,32 +136,6 @@ function lastActivity(t: AdminTenant) {
   if (a && (!b || a >= b)) return { at: a, what: 'sesi main' }
   if (b) return { at: b, what: 'login' }
   return null
-}
-
-function StatusPill({ tenant }: { tenant: AdminTenant }) {
-  const st = tenantStatus(tenant)
-  return (
-    <Pill tone={st.tone} dot={tenant.status === 'trial' && !tenant.trial_expired}>
-      {st.label}
-    </Pill>
-  )
-}
-
-function WaButton({ tenant, className }: { tenant: AdminTenant; className?: string }) {
-  const href = waLink(tenant.owner.phone, tenant.owner.name, tenant.name)
-  if (!href) return tenant.owner.phone ? <span className={cn('text-[12.5px] text-sub', className)}>{tenant.owner.phone}</span> : null
-  return (
-    <a
-      href={href}
-      target="_blank"
-      rel="noreferrer"
-      onClick={(e) => e.stopPropagation()}
-      className={cn('inline-flex items-center gap-1 rounded-lg text-[12.5px] font-bold text-success hover:underline', className)}
-      title="Chat WhatsApp pemilik"
-    >
-      <MessageCircle className="size-3.5" /> {tenant.owner.phone}
-    </a>
-  )
 }
 
 function TenantRow({ tenant: t, delay, onOpen }: { tenant: AdminTenant; delay: number; onOpen: () => void }) {
@@ -195,7 +164,8 @@ function TenantRow({ tenant: t, delay, onOpen }: { tenant: AdminTenant; delay: n
       </td>
       <td className="py-3 pr-3">
         <StatusPill tenant={t} />
-        {t.trial_ends_at && t.status !== 'active' ? <p className="mt-1 text-[12px] text-sub">s.d. {Fmt.date(t.trial_ends_at)}</p> : null}
+        {t.plan && (t.access === 'active' || t.access === 'subscription_expired') ? <p className="mt-1 text-[12px] text-sub">Paket {t.plan}</p> : null}
+        {t.trial_ends_at && t.status === 'trial' ? <p className="mt-1 text-[12px] text-sub">s.d. {Fmt.date(t.trial_ends_at)}</p> : null}
       </td>
       <td className="tabular py-3 pr-3">
         <span className="inline-flex items-center gap-1 font-bold"><Gamepad2 className="size-3.5 text-sub" />{t.counts.stations}</span>
