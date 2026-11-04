@@ -1,10 +1,10 @@
-import { ArrowRight, BarChart3, BellRing, BookOpen, Check, CheckCircle2, ChevronDown, Download, ExternalLink, Gamepad2, Globe, Laptop, Lock, MonitorPlay, Settings2, Timer, Tv, Usb, UserPlus, Wifi, XCircle } from 'lucide-react'
+import { ArrowRight, BarChart3, BellRing, BookOpen, Check, CheckCircle2, ChevronDown, Download, ExternalLink, Gamepad2, Laptop, Lock, LogIn, Monitor, MonitorPlay, Server, Settings2, Timer, Tv, UserPlus, Wifi, XCircle } from 'lucide-react'
 import { motion } from 'motion/react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useContactHref, usePublicConfig } from '@/api/publicConfig'
 import { trialDaysOf } from '@/lib/contact'
-import { GUIDE_PDF, TV_APK } from '@/lib/download'
+import { GUIDE_PDF, PC_APP, SERVER_PKG, TV_APK } from '@/lib/download'
 import { cn } from '@/lib/utils'
 import { faqs, GUIDE_STAGES, PROBLEMS, SMALL_FEATURES, SOLUTIONS } from './content'
 import { PairCodeMock, StartSessionMock, TimeUpMock, TvCountdownMock, TvOrderMock } from './mocks'
@@ -198,51 +198,154 @@ export function HowItWorks() {
   )
 }
 
-export function TvAppDownload() {
-  const ways = [
-    { icon: <Globe />, title: 'Langsung dari TV', text: <>Buka browser atau aplikasi <b className="font-bold text-ink">Downloader</b> di TV, ketik <code className="rounded bg-surface-alt px-1.5 py-0.5 font-bold text-ink">{TV_APK.shortUrl}</code>, lalu pasang.</> },
-    { icon: <Usb />, title: 'Lewat flashdisk', text: 'Unduh di PC/HP, salin APK ke flashdisk, colok ke TV, lalu buka dari File Manager.' },
-    { icon: <Lock />, title: 'Izinkan sumber tak dikenal', text: 'Saat pertama memasang, TV meminta izin memasang aplikasi dari luar Play Store — pilih Izinkan.' },
+type AppCard = {
+  id?: string
+  icon: ReactNode
+  platform: string
+  title: string
+  text: string
+  action: ReactNode
+  meta: string
+  steps: ReactNode[]
+  shortUrl?: string
+}
+
+function Code({ children }: { children: ReactNode }) {
+  return <code className="rounded bg-surface-alt px-1.5 py-0.5 font-bold whitespace-nowrap text-ink">{children}</code>
+}
+
+const SMARTSCREEN = 'Bila Windows menampilkan “Windows melindungi PC Anda”, pilih Info selengkapnya → Tetap jalankan.'
+
+/** Semua aplikasi Sissi Billing: TV, PC warnet, kasir web, dan server lokal. */
+export function AppDownloads() {
+  const apps: AppCard[] = [
+    {
+      id: 'aplikasi-tv',
+      icon: <Tv />,
+      platform: 'Android TV · TV box',
+      title: 'Aplikasi TV',
+      text: 'Untuk stasiun PlayStation. Pasang di setiap TV: sisa waktu, layar Waktu Habis di atas game, dan pesan makanan dari remote.',
+      action: (
+        <a href={TV_APK.url} download className={cta('primary', 'md')}>
+          <Download /> Unduh APK ({TV_APK.size})
+        </a>
+      ),
+      meta: `Versi ${TV_APK.version} · ${TV_APK.minAndroid} ke atas`,
+      steps: [
+        <>Di TV buka browser atau aplikasi <b className="font-bold text-ink">Downloader</b>, ketik <Code>{TV_APK.shortUrl}</Code> — atau salin APK lewat flashdisk.</>,
+        'Izinkan pemasangan dari sumber tak dikenal, lalu buka aplikasinya.',
+        'Masukkan kode yang tampil di TV ke kasir: Perangkat → Pasangkan.',
+      ],
+      shortUrl: TV_APK.shortUrl,
+    },
+    {
+      icon: <Monitor />,
+      platform: PC_APP.platform,
+      title: 'Aplikasi PC warnet',
+      text: 'Untuk PC gaming / warnet. PC terkunci saat kosong, timer kecil di pojok saat main, dan terkunci lagi tepat saat waktu habis.',
+      action: (
+        <a href={PC_APP.url} download className={cta('primary', 'md')}>
+          <Download /> Unduh ZIP ({PC_APP.size})
+        </a>
+      ),
+      meta: `Versi ${PC_APP.version} · tanpa instal tambahan`,
+      steps: [
+        <>Ekstrak ke tiap PC, mis. <Code>C:\SissiBilling</Code>, lalu jalankan <Code>sissi_billing_pc.exe</Code> sekali — selanjutnya menyala otomatis.</>,
+        SMARTSCREEN,
+        'Masukkan kode yang tampil di PC ke kasir: Perangkat → Pasangkan.',
+      ],
+      shortUrl: PC_APP.shortUrl,
+    },
+    {
+      icon: <Laptop />,
+      platform: 'Chrome · Edge · HP & tablet',
+      title: 'Kasir',
+      text: 'Monitor stasiun, mulai sesi, kasir F&B, shift, dan laporan. Tidak perlu diunduh — buka dari browser di PC, laptop, tablet, atau HP.',
+      action: (
+        <Link to="/masuk" className={cta('primary', 'md')}>
+          <LogIn /> Buka kasir
+        </Link>
+      ),
+      meta: 'Selalu versi terbaru',
+      steps: [
+        <>Buka <Code>billing.sissi.id</Code> lalu masuk dengan akun rental.</>,
+        <>Di Chrome/Edge pilih menu ⋮ → <b className="font-bold text-ink">Instal Sissi Billing</b> supaya punya ikon sendiri seperti aplikasi.</>,
+      ],
+    },
+    {
+      icon: <Server />,
+      platform: SERVER_PKG.platform,
+      title: 'Server lokal (opsional)',
+      text: 'Agar rental tetap jalan walau internet mati. Dipasang di satu PC di rental; kasir, TV, dan PC tersambung lewat Wi-Fi/LAN, dan data dikirim ke cloud saat internet kembali.',
+      action: (
+        <a href={SERVER_PKG.url} download className={cta('dark', 'md')}>
+          <Download /> Unduh ZIP ({SERVER_PKG.size})
+        </a>
+      ),
+      meta: `Versi ${SERVER_PKG.version} · berisi server + kasir`,
+      steps: [
+        'Instal PostgreSQL 15+ di PC server dan buat database sissi_billing.',
+        <>Ekstrak zip, klik kanan <Code>install.bat</Code> → Run as administrator. {SMARTSCREEN}</>,
+        <>Buka kasir di <Code>http://IP-PC-server:8080</Code>; di TV/PC pilih server tersebut lewat Ganti Server.</>,
+      ],
+      shortUrl: SERVER_PKG.shortUrl,
+    },
   ]
   return (
-    <Section id="aplikasi-tv" labelledBy="tv-title" className="bg-charcoal-deep">
-      <div className="grid items-center gap-10 lg:grid-cols-[1.1fr_1fr]">
-        <Reveal>
-          <p className="text-[13px] font-extrabold tracking-[0.12em] text-primary uppercase">Aplikasi TV</p>
-          <h2 id="tv-title" className="mt-3 text-[30px] leading-tight font-extrabold tracking-tight text-white sm:text-[36px]">Unduh Sissi Billing TV</h2>
-          <p className="mt-3 max-w-xl text-[15.5px] leading-relaxed text-white/75">
-            Pasang di setiap Android TV atau TV box. Setelah dibuka, TV langsung tersambung ke server dan menampilkan kode untuk dipasangkan ke stasiun.
-          </p>
-          <div className="mt-7 flex flex-wrap items-center gap-3">
-            <a href={TV_APK.url} download className={cta('primary', 'lg')}>
-              <Download /> Unduh APK ({TV_APK.size})
-            </a>
-            <span className="text-[13px] font-semibold text-white/60">
-              Versi {TV_APK.version} · {TV_APK.minAndroid} ke atas
-            </span>
-          </div>
-          <p className="mt-4 text-[13px] text-white/55">
-            Alamat pendek untuk diketik di TV: <span className="font-bold text-white">{TV_APK.shortUrl}</span>
-          </p>
-        </Reveal>
-        <ol className="grid gap-3">
-          {ways.map((w, i) => (
-            <li key={w.title}>
-              <Reveal delay={i * 0.07}>
-                <div className="flex gap-4 rounded-[20px] bg-white p-5">
-                  <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-peach text-primary [&_svg]:size-5" aria-hidden>
-                    {w.icon}
+    <Section id="unduh" labelledBy="unduh-title" className="bg-charcoal-deep">
+      <Reveal className="mx-auto max-w-[720px] text-center">
+        <p className="text-[13px] font-extrabold tracking-[0.12em] text-primary uppercase">Unduh</p>
+        <h2 id="unduh-title" className="mt-3 text-[30px] leading-tight font-extrabold tracking-tight text-white sm:text-[36px]">
+          Semua aplikasi Sissi Billing
+        </h2>
+        <p className="mt-3 text-[15.5px] leading-relaxed text-white/75">
+          TV untuk stasiun PlayStation, aplikasi PC untuk warnet, dan kasir dari browser. Server lokal hanya diperlukan bila rental ingin tetap jalan tanpa internet.
+        </p>
+      </Reveal>
+      <ul className="mt-12 grid gap-5 md:grid-cols-2">
+        {apps.map((a, i) => (
+          <li key={a.title} id={a.id} className="scroll-mt-24">
+            <Reveal delay={(i % 2) * 0.07} className="h-full">
+              <article className="flex h-full flex-col rounded-[22px] bg-white p-6 sm:p-7" aria-labelledby={`unduh-${i}`}>
+                <div className="flex items-start gap-4">
+                  <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-peach text-primary [&_svg]:size-6" aria-hidden>
+                    {a.icon}
                   </span>
                   <div className="min-w-0">
-                    <h3 className="text-[15.5px] font-extrabold text-ink">{w.title}</h3>
-                    <p className="mt-1 text-[14px] leading-relaxed text-sub">{w.text}</p>
+                    <h3 id={`unduh-${i}`} className="text-[19px] font-extrabold text-ink">
+                      {a.title}
+                    </h3>
+                    <p className="text-[13px] font-bold text-muted">{a.platform}</p>
                   </div>
                 </div>
-              </Reveal>
-            </li>
-          ))}
-        </ol>
-      </div>
+                <p className="mt-4 text-[14.5px] leading-relaxed text-sub">{a.text}</p>
+                <ol className="mt-4 flex-1 space-y-2">
+                  {a.steps.map((step, n) => (
+                    <li key={n} className="flex gap-2.5 text-[13.5px] leading-relaxed text-sub">
+                      <span className="tabular mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-surface-alt text-[11px] font-extrabold text-ink" aria-hidden>
+                        {n + 1}
+                      </span>
+                      <span className="min-w-0">{step}</span>
+                    </li>
+                  ))}
+                </ol>
+                <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line pt-5">
+                  {a.action}
+                  <span className="text-[12.5px] font-semibold text-muted">
+                    {a.meta}
+                    {a.shortUrl ? (
+                      <>
+                        {' · '}
+                        <span className="font-bold text-ink">{a.shortUrl}</span>
+                      </>
+                    ) : null}
+                  </span>
+                </div>
+              </article>
+            </Reveal>
+          </li>
+        ))}
+      </ul>
     </Section>
   )
 }
@@ -323,13 +426,13 @@ export function Guide() {
 export function Requirements() {
   const items = [
     { icon: <Tv />, title: 'Android TV atau TV box Android', text: 'Satu untuk setiap stasiun. PlayStation tetap tersambung lewat HDMI — tidak perlu dimodifikasi.' },
-    { icon: <Wifi />, title: 'Koneksi internet', text: 'Wi-Fi rental yang biasa dipakai sudah cukup untuk TV dan kasir.' },
+    { icon: <Wifi />, title: 'Wi-Fi rental', text: 'Wi-Fi yang biasa dipakai sudah cukup untuk TV, PC, dan kasir. Internet mati? Pasang server lokal di satu PC.' },
     { icon: <Laptop />, title: 'PC, laptop, atau HP kasir', text: 'Cukup browser seperti Chrome atau Edge. Bisa juga dipasang sebagai aplikasi di Windows.' },
   ]
   return (
     <Section labelledBy="butuh-title">
       <div className="grid items-center gap-10 lg:grid-cols-[1fr_1.4fr]">
-        <Heading id="butuh-title" eyebrow="Yang Anda butuhkan" title="Pakai perangkat yang sudah ada" lead="Tidak ada server yang perlu dipasang di rental. Sissi Billing berjalan online." center={false} />
+        <Heading id="butuh-title" eyebrow="Yang Anda butuhkan" title="Pakai perangkat yang sudah ada" lead="Sissi Billing berjalan online, jadi tidak ada server yang wajib dipasang di rental. Server lokal tersedia bila ingin tetap jalan tanpa internet." center={false} />
         <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-1">
           {items.map((it, i) => (
             <Reveal key={it.title} delay={i * 0.07}>

@@ -10,13 +10,23 @@
       "permanent": false
     },
     {
+      "source": "/pc",
+      "destination": "https://apibilling.sissi.id/download/sissi-billing-pc-windows.zip",
+      "permanent": false
+    },
+    {
+      "source": "/server",
+      "destination": "https://apibilling.sissi.id/download/sissi-billing-server-windows.zip",
+      "permanent": false
+    },
+    {
       "source": "/panduan",
       "destination": "/panduan-sissi-billing.pdf",
       "permanent": false
     },
     {
       "source": "/unduh",
-      "destination": "/#aplikasi-tv",
+      "destination": "/#unduh",
       "permanent": false
     }
   ],

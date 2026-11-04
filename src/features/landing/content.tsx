@@ -7,7 +7,7 @@ import type { ReactNode } from 'react'
 export const NAV_LINKS = [
   { href: '#fitur', label: 'Fitur' },
   { href: '#cara-kerja', label: 'Cara kerja' },
-  { href: '#aplikasi-tv', label: 'Aplikasi TV' },
+  { href: '#unduh', label: 'Unduh' },
   { href: '#panduan', label: 'Panduan' },
   { href: '#harga', label: 'Harga' },
   { href: '#faq', label: 'FAQ' },
@@ -109,6 +109,14 @@ export const faqs = (trialDays: number): { q: string; a: string }[] => [
   {
     q: 'Kasir harus pakai komputer khusus?',
     a: 'Tidak. Sissi Billing berjalan di browser, jadi bisa dibuka dari PC, laptop, tablet, atau HP. Di PC kasir Windows bisa dipasang sebagai aplikasi lewat Chrome atau Edge.',
+  },
+  {
+    q: 'Bisa untuk warnet atau PC gaming?',
+    a: 'Bisa. Pasang aplikasi PC warnet di setiap PC: PC terkunci saat kosong, timer tampil di pojok saat main, dan terkunci lagi saat waktu habis. Satu rental bisa punya stasiun PlayStation dan PC sekaligus dengan tarif, paket, dan laporan yang sama.',
+  },
+  {
+    q: 'Bagaimana kalau internet mati?',
+    a: 'Dengan server lokal di satu PC rental, kasir, TV, dan PC tetap jalan lewat Wi-Fi/LAN tanpa internet, lalu data dikirim ke cloud saat internet kembali. Untuk mati lampu, pasang UPS di PC server dan router; setelah listrik menyala, kasir bisa mengganti waktu main yang hilang.',
   },
   {
     q: 'Bagaimana tarif dihitung?',
