@@ -1,0 +1,89 @@
+name: Build Windows
+
+# Build aplikasi PC warnet di Windows dan siapkan zip yang langsung dipakai:
+# ekstrak ke PC, jalankan sissi_billing_pc.exe.
+#
+# - Setiap push / pull request ke main → zip tersedia di tab Actions (Artifacts).
+# - Tag v* (mis. v1.0.0) → zip juga diterbitkan di halaman Releases.
+# - Jalankan manual (Run workflow) bisa mengisi SERVER_URL bawaan, mis.
+#   http://192.168.1.5:8080 untuk rental dengan server lokal.
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      server_url:
+        description: 'SERVER_URL bawaan (kosong = https://apibilling.sissi.id)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.47.4
+          cache: true
+
+      - name: Pasang dependensi
+        run: flutter pub get
+
+      - name: Analisis & tes
+        run: |
+          flutter analyze
+          flutter test
+
+      - name: Build rilis
+        shell: pwsh
+        env:
+          SERVER_URL: ${{ github.event.inputs.server_url }}
+        run: |
+          $defines = @()
+          if ($env:SERVER_URL) { $defines += "--dart-define=SERVER_URL=$env:SERVER_URL" }
+          flutter build windows --release @defines
+
+      - name: Sertakan Visual C++ runtime
+        shell: pwsh
+        # PC Windows yang baru diinstal sering belum punya runtime ini; tanpa
+        # DLL di bawah, .exe Flutter langsung gagal dibuka.
+        run: |
+          $out = "build/windows/x64/runner/Release"
+          foreach ($dll in 'msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll') {
+            Copy-Item "$env:WINDIR\System32\$dll" $out
+          }
+
+      - name: Buat zip
+        id: zip
+        shell: pwsh
+        run: |
+          $version = (Select-String -Path pubspec.yaml -Pattern '^version:\s*([^+\s]+)').Matches[0].Groups[1].Value
+          $name = "sissi-billing-pc-$version-windows-x64"
+          if ($env:GITHUB_REF_TYPE -ne 'tag') { $name = "$name-$($env:GITHUB_SHA.Substring(0,7))" }
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Copy-Item -Recurse build/windows/x64/runner/Release "dist/$name"
+          Compress-Archive -Path "dist/$name" -DestinationPath "dist/$name.zip"
+          "name=$name" >> $env:GITHUB_OUTPUT
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.zip.outputs.name }}
+          path: dist/${{ steps.zip.outputs.name }}.zip
+          retention-days: 30
+
+      - name: Terbitkan di Releases
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/${{ steps.zip.outputs.name }}.zip
+          generate_release_notes: true
