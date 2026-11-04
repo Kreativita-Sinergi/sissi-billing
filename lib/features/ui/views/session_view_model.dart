@@ -20,8 +20,12 @@ class SessionFigures {
       final grace = Duration(
         minutes: (view.device?.pcOfflineGraceMinutes ?? 10).clamp(0, 240),
       );
-      offlineLockIn = grace.inSeconds - now.difference(since).inSeconds;
-      if (offlineLockIn < 0) offlineLockIn = 0;
+      // Dibatasi 0…masa tenggang: kontak terakhir bisa tercatat sedikit
+      // "setelah" detak jam UI (jam bergeser), jangan tampil melebihi tenggang.
+      offlineLockIn = (grace.inSeconds - now.difference(since).inSeconds).clamp(
+        0,
+        grace.inSeconds,
+      );
     }
 
     return SessionFigures._(
