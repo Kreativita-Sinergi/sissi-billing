@@ -13,6 +13,7 @@ export const qk = {
   products: ['products'] as const,
   ratePlans: ['rate-plans'] as const,
   devices: ['devices'] as const,
+  outages: ['outages'] as const,
   calls: ['calls'] as const,
   members: ['members'] as const,
   member: (id: string) => ['members', id] as const,

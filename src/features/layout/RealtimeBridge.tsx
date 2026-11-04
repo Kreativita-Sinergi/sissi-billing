@@ -63,6 +63,14 @@ export function RealtimeBridge() {
           case 'device.updated':
             void qc.invalidateQueries({ queryKey: qk.devices })
             break
+          case 'outage.detected':
+            playSound('warning')
+            toast.warning('Server sempat mati', 'Sesi yang berjalan dijeda. Putuskan apakah waktunya diganti.')
+            void qc.invalidateQueries({ queryKey: qk.outages })
+            break
+          case 'outage.resolved':
+            void qc.invalidateQueries({ queryKey: qk.outages })
+            break
         }
       }),
     [qc],

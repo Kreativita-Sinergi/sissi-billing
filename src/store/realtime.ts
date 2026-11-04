@@ -15,6 +15,8 @@ export type RealtimeEvent =
   | { type: 'booking.updated' }
   | { type: 'member.updated' }
   | { type: 'device.updated'; device: Device }
+  | { type: 'outage.detected' }
+  | { type: 'outage.resolved' }
 
 type Listener = (e: RealtimeEvent) => void
 
@@ -92,6 +94,8 @@ export const useRealtime = create<RealtimeState>()((set, get) => {
       case 'shift.updated':
       case 'booking.updated':
       case 'member.updated':
+      case 'outage.detected':
+      case 'outage.resolved':
         emit({ type: msg.type })
         break
       case 'device.updated':

@@ -16,6 +16,7 @@ import { isOccupied, useRealtime } from '@/store/realtime'
 import { AnnouncementBanner } from './AnnouncementBanner'
 import { CallsBell } from './CallsBell'
 import { MirrorBanner } from './MirrorBanner'
+import { OutageBanner } from './OutageBanner'
 import { BottomTabs, MenuButton, NavDrawer, TABLET_BELOW } from './TabletNav'
 import { TenantBanner } from './TenantBanner'
 import { NAV, navFor, navVisible, type NavItem } from './nav'
@@ -81,6 +82,7 @@ export function AppLayout() {
       <div className="flex min-w-0 flex-1 flex-col">
         <TenantBanner />
         {!platformOnly ? <MirrorBanner /> : null}
+        {!platformOnly ? <OutageBanner /> : null}
         {!platformOnly ? <AnnouncementBanner /> : null}
         <TopBar onMenu={tablet ? () => setDrawer(true) : undefined} />
         <main className="thin-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain">

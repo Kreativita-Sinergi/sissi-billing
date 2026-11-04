@@ -699,3 +699,26 @@ export interface AuditFilter {
   page?: number
   limit?: number
 }
+
+/** Server sempat mati (mati lampu): sesi berjalan dijeda otomatis sampai kasir memutuskan. */
+export interface OutageSession {
+  session_id: string
+  station_id: string
+  station_name: string
+  billing_mode: 'open' | 'package'
+  customer_name: string
+  /** Masih dijeda otomatis (belum dilanjutkan sendiri dari monitor). */
+  held: boolean
+}
+
+export interface Outage {
+  id: string
+  started_at: string
+  ended_at: string
+  minutes: number
+  status: 'pending' | 'compensated' | 'charged'
+  resolved_by: string
+  resolved_at: string | null
+  held_count: number
+  sessions: OutageSession[]
+}

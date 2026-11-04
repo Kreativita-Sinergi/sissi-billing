@@ -1,29 +1,6 @@
 import * as RD from '@radix-ui/react-dialog'
 import { useQuery } from '@tanstack/react-query'
-import {
-  AlarmClock,
-  AlertTriangle,
-  ArrowLeftRight,
-  Coffee,
-  Gamepad2,
-  Info,
-  Lock,
-  MessageSquare,
-  Monitor,
-  MoreVertical,
-  Power,
-  RotateCcw,
-  Pause,
-  Play,
-  ScanEye,
-  Square,
-  TimerReset,
-  Trash2,
-  Tv,
-  Unlink,
-  Wallet,
-  X,
-} from 'lucide-react'
+import { AlarmClock, AlertTriangle, ArrowLeftRight, Coffee, Gamepad2, Info, Lock, MessageSquare, Monitor, MoreVertical, Pause, Play, Power, RotateCcw, ScanEye, Square, TimerReset, Trash2, Tv, Unlink, Wallet, X, Zap } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import type { ReactNode } from 'react'
 import { api } from '@/api/client'
@@ -364,6 +341,7 @@ const EVENT_VISUAL: Record<string, { icon: ReactNode; color: string }> = {
   order_removed: { icon: <X />, color: 'var(--color-muted)' },
   paid: { icon: <Wallet />, color: 'var(--color-success)' },
   cancel: { icon: <Trash2 />, color: 'var(--color-danger)' },
+  outage: { icon: <Zap />, color: 'var(--color-warning)' },
 }
 
 function Timeline({ events }: { events: SessionEvent[] }) {
