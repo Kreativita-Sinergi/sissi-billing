@@ -712,3 +712,26 @@ type AuditEntryResponse struct {
 	Detail     any        `json:"detail"`
 	CreatedAt  time.Time  `json:"created_at"`
 }
+
+// OutageResponse: kejadian server mati yang menjeda sesi berjalan.
+type OutageResponse struct {
+	Id         uuid.UUID               `json:"id"`
+	StartedAt  time.Time               `json:"started_at"`
+	EndedAt    time.Time               `json:"ended_at"`
+	Minutes    int                     `json:"minutes"`
+	Status     string                  `json:"status"`
+	ResolvedBy string                  `json:"resolved_by"`
+	ResolvedAt *time.Time              `json:"resolved_at"`
+	HeldCount  int                     `json:"held_count"`
+	Sessions   []OutageSessionResponse `json:"sessions"`
+}
+
+type OutageSessionResponse struct {
+	SessionId    uuid.UUID `json:"session_id"`
+	StationId    uuid.UUID `json:"station_id"`
+	StationName  string    `json:"station_name"`
+	BillingMode  string    `json:"billing_mode"`
+	CustomerName string    `json:"customer_name"`
+	// Held: masih dijeda otomatis (belum dilanjutkan kasir satu per satu).
+	Held bool `json:"held"`
+}

@@ -78,10 +78,15 @@ func NewRouter(workerCtx context.Context, db *pgxpool.Pool, version, httpPort st
 		sessionService, realtimeService)
 	reportService := service.NewReportService(reportRepo, sessionRepo, deviceRepo, stationService, hub)
 	syncService := service.NewSyncService(txManager, repository.NewSyncRepository(db), tenantRepo, realtimeService)
+	outageService := service.NewOutageService(txManager, repository.NewOutageRepository(db), sessionRepo, realtimeService)
 	adminService := service.NewAdminService(txManager, platformAdminRepo, platformRepo, platformService, tenantRepo, userRepo, deviceRepo, hub)
 
 	hub.OnDeviceStatus = deviceService.OnStatus
 
+	// Server sempat mati (mati lampu)? Jeda sesi yang berjalan SEBELUM timer
+	// jalan, lalu kasir memilih apakah waktunya diganti.
+	outageService.DetectOnStartup(workerCtx)
+	go outageService.RunHeartbeat(workerCtx)
 	service.StartScheduler(workerCtx, sessionService, bookingService)
 	// Pengirim sinkron cloud: diam saja kecuali server lokal ini disambungkan.
 	if os.Getenv("DISABLE_SYNC_WORKER") != "true" {
@@ -111,6 +116,7 @@ func NewRouter(workerCtx context.Context, db *pgxpool.Pool, version, httpPort st
 	adminController := controller.NewAdminController(adminService)
 	platformController := controller.NewPlatformController(platformService)
 	syncController := controller.NewSyncController(syncService)
+	outageController := controller.NewOutageController(outageService)
 
 	r := gin.New()
 	// Di belakang nginx: percayai X-Forwarded-For hanya dari proxy yang
@@ -176,6 +182,10 @@ func NewRouter(workerCtx context.Context, db *pgxpool.Pool, version, httpPort st
 	auth.POST("/sessions/:id/orders", sessionController.AddOrder)
 	auth.DELETE("/sessions/:id/orders/:orderId", sessionController.RemoveOrder)
 	auth.POST("/sessions/:id/checkout", sessionController.Checkout)
+
+	// Server sempat mati: kasir memutuskan apakah waktu yang hilang diganti.
+	auth.GET("/outages", outageController.Pending)
+	auth.POST("/outages/:id/resolve", outageController.Resolve)
 
 	auth.GET("/transactions", transactionController.List)
 	auth.GET("/transactions/:id", transactionController.Detail)

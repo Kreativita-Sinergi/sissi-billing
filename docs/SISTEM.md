@@ -91,14 +91,29 @@ memperpanjang `tenants.paid_until` dari `max(sekarang, paid_until)`. Migrasi `00
    Chrome/Edge (server menyajikan web kasir, lihat `WEB_DIR`), lalu menu ⋮ →
    *Instal Sissi Billing*. Login `admin / admin123` — langsung diminta password
    baru. Buka **Shift** tiap awal jaga.
-4. **Setiap TV** — pasang APK `sissi-billing-tv`, buka, pilih server yang
-   ditemukan, lalu di PC kasir buka **Perangkat TV → Pasangkan** dan masukkan
-   kode yang tampil di TV. Berikan izin *Tampilkan di atas aplikasi lain*.
+4. **Setiap TV** — pasang APK `sissi-billing-tv`. TV langsung memakai server
+   internet; untuk server lokal tekan **Ganti Server** di layar pairing, lalu pilih
+   server yang ditemukan di LAN (atau ketik IP-nya). Di kasir buka **Perangkat →
+   Pasangkan** dan masukkan kode yang tampil di TV. Berikan izin *Tampilkan di atas
+   aplikasi lain*.
+5. **Setiap PC warnet** — unduh zip `sissi-billing-pc` dari GitHub Actions /
+   Releases, ekstrak, jalankan `sissi_billing_pc.exe`. Ctrl+Shift+F12 + PIN →
+   alamat server `http://<IP-PC-server>:8080`, lalu pasangkan seperti TV.
 
 TV dan PC harus berada di jaringan lokal yang sama — **atau** semuanya memakai
 server internet: kasir dibuka di `https://billing.sissi.id` (web di Vercel, otomatis
-memakai API `apibilling.sissi.id`); di TV pilih **Ketik** lalu ketik `apibilling.sissi.id`. Pastikan IP PC server tetap
+memakai API `apibilling.sissi.id`). Pastikan IP PC server tetap
 (atur DHCP reservation di router) supaya TV selalu menemukan server.
+
+### Internet putus & mati lampu
+
+- **Internet putus** (listrik & LAN normal): semua tetap jalan lewat server lokal.
+  Bila *Sinkron Cloud* aktif, perubahan menumpuk di antrean dan dikirim ke cloud
+  begitu internet kembali.
+- **Mati lampu**: pasang **UPS untuk PC server dan router**. Begitu server menyala
+  lagi setelah mati lebih dari 2 menit, sesi yang tadi berjalan **dijeda otomatis
+  sejak server mati** dan kasir melihat pita *Server sempat mati* dengan pilihan
+  **Ganti waktu** (waktu mati tidak dihitung) atau **Tetap dihitung**.
 
 ## Pengembangan cepat (macOS/Linux)
 

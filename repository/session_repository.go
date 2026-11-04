@@ -35,6 +35,9 @@ type SessionRepository interface {
 	AddPause(ctx context.Context, sessionID uuid.UUID, at time.Time) error
 	// ResumePause menutup jeda yang masih terbuka.
 	ResumePause(ctx context.Context, sessionID uuid.UUID, at time.Time) error
+	// DeleteOpenPause menghapus jeda yang masih terbuka, seolah tidak pernah
+	// dijeda (dipakai saat waktu server mati tetap dihitung).
+	DeleteOpenPause(ctx context.Context, sessionID uuid.UUID) error
 	FindPauses(context.Context, []uuid.UUID) (map[uuid.UUID][]entity.SessionPause, error)
 
 	AddEvent(context.Context, entity.SessionEvent) error
@@ -300,6 +303,16 @@ func (c *sessionConnection) ResumePause(ctx context.Context, sessionID uuid.UUID
 	}
 	_, err = conn(ctx, c.db).Exec(ctx, `UPDATE session_pauses SET resumed_at=$2
 		WHERE session_id=$1 AND tenant_id=$3 AND resumed_at IS NULL`, sessionID, at, tid)
+	return err
+}
+
+func (c *sessionConnection) DeleteOpenPause(ctx context.Context, sessionID uuid.UUID) error {
+	tid, err := tenantID(ctx)
+	if err != nil {
+		return err
+	}
+	_, err = conn(ctx, c.db).Exec(ctx, `DELETE FROM session_pauses
+		WHERE session_id=$1 AND tenant_id=$2 AND resumed_at IS NULL`, sessionID, tid)
 	return err
 }
 

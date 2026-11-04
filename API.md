@@ -169,6 +169,23 @@ Antarserver (tanpa login, header `X-Sync-Key`): `POST /sync/ping` → `{tenant_n
 `POST /sync/push {changes: [{seq, table, op: upsert|delete|reset, row_id, row}]}` → `{accepted: [seq], skipped,
 tenant_name}`. Perubahan yang relasinya belum ada di cloud tidak masuk `accepted` dan dikirim ulang.
 
+## Server sempat mati (mati lampu)
+
+Server menulis detak ke database tiap 20 detik. Saat menyala lagi dan detak terakhir sudah **lebih dari
+2 menit** lalu (mati lampu, PC server dimatikan, Windows restart lama), sebelum timer jalan server
+**menjeda otomatis** setiap sesi yang sedang berjalan terhitung sejak detak terakhir, lalu mencatatnya
+sebagai satu kejadian per rental. Restart singkat (update) tidak menjeda apa pun. Perangkat (TV/PC)
+menampilkan sesi dijeda sampai kasir memutuskan:
+
+| Method | Path | Keterangan |
+| --- | --- | --- |
+| GET | `/outages` | Kejadian yang menunggu keputusan: `[{id, started_at, ended_at, minutes, status: pending, held_count, sessions: [{session_id, station_id, station_name, billing_mode, customer_name, held}]}]`. Kejadian yang semua sesinya sudah dilanjutkan / dihentikan kasir satu per satu tidak ikut. |
+| POST | `/outages/:id/resolve` | `{compensate: true}` → **waktu diganti**: jeda dilanjutkan, waktu sejak server mati sampai keputusan tidak dihitung (paket tidak terpotong, argo tidak bertambah). `{compensate: false}` → **tetap dihitung**: jeda otomatis dihapus seolah tidak pernah dijeda; paket yang jatahnya habis selama mati langsung berakhir tepat saat jatahnya habis. 409 bila sudah diputuskan. |
+
+Hanya sesi yang masih dalam jeda otomatis yang diubah. Sesi yang sudah dilanjutkan sendiri (`/resume`)
+dihitung "diganti". Kejadian dicatat di linimasa sesi (`type: outage`). Rental mirror di cloud tidak ikut
+dijeda. WebSocket monitor: `outage.detected` `{sessions}` dan `outage.resolved` `{id, status}`.
+
 ## Monitor kasir (Windows)
 
 Login: `POST /auth/login {username, password}` → `{token, user, must_change_password, tenant}`. `username` boleh username
@@ -248,6 +265,7 @@ Pesan WebSocket ke monitor (hanya kejadian milik rental akun yang tersambung):
 | `booking.updated` | `BookingResponse` |
 | `member.updated` | `MemberResponse` (setelah isi ulang) |
 | `shift.updated` | shift dibuka/ditutup — muat ulang `/shifts/current` |
+| `outage.detected` / `outage.resolved` | server sempat mati — muat ulang `/outages` |
 
 ## Admin Sissi (lintas rental)
 
