@@ -4,7 +4,8 @@ import { api, errorMessage, list } from '@/api/client'
 import { qk } from '@/api/hooks'
 import { toast } from '@/components/ui/toast'
 import { useRealtime } from '@/store/realtime'
-import type { Device, DeviceCall } from '@/types/api'
+import { confirm } from '@/components/ui/confirm-store'
+import type { Device, DeviceCall, PcCommand } from '@/types/api'
 
 export const isPaired = (d: Device) => d.station_id != null
 
@@ -35,6 +36,38 @@ export function useDeviceRun() {
       }
     },
     [qc],
+  )
+}
+
+/** Ringkasan spesifikasi PC, mis. "Intel i5 · 16 GB · RTX 3060". */
+export function specsSummary(d: Device) {
+  const s = d.specs
+  if (!s) return '-'
+  const parts = [s.cpu, s.ram_gb ? `${Math.round(s.ram_gb)} GB` : '', s.gpu].filter(Boolean)
+  return parts.length ? parts.join(' · ') : '-'
+}
+
+const COMMAND_TEXT: Record<PcCommand, { title: string; message: string; ok: string; danger?: boolean }> = {
+  lock: { title: 'Kunci', message: 'Layar PC langsung terkunci. Sesi yang berjalan tetap dihitung.', ok: 'PC dikunci' },
+  unlock: { title: 'Buka', message: 'PC terbuka TANPA sesi dan tanpa tagihan — hanya untuk perawatan. Kunci lagi setelah selesai.', ok: 'PC dibuka untuk perawatan' },
+  logoff: { title: 'Keluarkan akun', message: 'Semua aplikasi di PC ditutup dan akun Windows keluar.', ok: 'Akun Windows sedang keluar', danger: true },
+  restart: { title: 'Restart', message: 'Pekerjaan yang belum disimpan di PC akan hilang.', ok: 'PC sedang dinyalakan ulang', danger: true },
+  shutdown: { title: 'Matikan', message: 'PC dimatikan. Nyalakan lagi dengan tombol power.', ok: 'PC sedang dimatikan', danger: true },
+}
+
+/** Kirim perintah jarak jauh ke PC warnet (dengan konfirmasi). */
+export function usePcCommand(d: Pick<Device, 'id' | 'name'>) {
+  const run = useDeviceRun()
+  return useCallback(
+    async (command: PcCommand) => {
+      const t = COMMAND_TEXT[command]
+      if (command !== 'lock') {
+        const ok = await confirm({ title: `${t.title} ${d.name}?`, message: t.message, confirmLabel: t.title, danger: t.danger })
+        if (!ok) return false
+      }
+      return run(() => api.post(`/devices/${d.id}/command`, { command }), t.ok)
+    },
+    [d.id, d.name, run],
   )
 }
 

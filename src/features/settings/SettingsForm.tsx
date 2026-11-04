@@ -42,6 +42,7 @@ export function SettingsForm({ setting, enabled }: { setting: Settings; enabled:
   const [tax, setTax] = useState(setting.tax_percent === 0 ? '' : String(setting.tax_percent).replace('.', ','))
   const [warn, setWarn] = useState(setting.warn_before_minutes)
   const [hold, setHold] = useState(Math.min(60, Math.max(5, setting.booking_hold_minutes || 15)))
+  const [grace, setGrace] = useState(setting.pc_offline_grace_minutes ?? 10)
   const [saving, setSaving] = useState(false)
 
   const taxValue = Number(tax.replace(',', '.')) || 0
@@ -54,6 +55,7 @@ export function SettingsForm({ setting, enabled }: { setting: Settings; enabled:
     receipt_footer: footer.trim(),
     idle_message: idle.trim(),
     booking_hold_minutes: hold,
+    pc_offline_grace_minutes: grace,
   }
   const dirty =
     body.business_name !== setting.business_name ||
@@ -63,7 +65,8 @@ export function SettingsForm({ setting, enabled }: { setting: Settings; enabled:
     taxValue !== setting.tax_percent ||
     body.receipt_footer !== setting.receipt_footer ||
     body.idle_message !== setting.idle_message ||
-    hold !== setting.booking_hold_minutes
+    hold !== setting.booking_hold_minutes ||
+    grace !== (setting.pc_offline_grace_minutes ?? 10)
 
   const save = async () => {
     if (!body.business_name) return toast.error('Gagal', 'Nama rental wajib diisi')
@@ -71,7 +74,7 @@ export function SettingsForm({ setting, enabled }: { setting: Settings; enabled:
     try {
       const s = await api.put<Settings>('/settings', body)
       qc.setQueryData(qk.settings, s)
-      toast.success('Pengaturan disimpan', 'TV ikut diperbarui otomatis.')
+      toast.success('Pengaturan disimpan', 'TV dan PC ikut diperbarui otomatis.')
     } catch (e) {
       toast.error('Gagal', errorMessage(e))
     } finally {
@@ -104,7 +107,17 @@ export function SettingsForm({ setting, enabled }: { setting: Settings; enabled:
         <Field label="Masa tunggu booking" hint={`Booking dilepas otomatis bila pemesan belum datang ${hold} menit setelah jam mulai`}>
           <MinuteSlider value={hold} min={5} max={60} step={5} onChange={setHold} disabled={!enabled} />
         </Field>
-        <Field label="Pesan layar tunggu TV" hint="Tampil di TV saat stasiun kosong">
+        <Field
+          label="PC warnet tetap terbuka saat offline"
+          hint={
+            grace === 0
+              ? 'PC argo langsung terkunci begitu koneksi ke server putus'
+              : `Bila koneksi ke server putus, PC argo tetap bisa dipakai ${grace} menit. Paket tetap terkunci tepat saat habis.`
+          }
+        >
+          <MinuteSlider value={grace} min={0} max={60} step={5} onChange={setGrace} disabled={!enabled} />
+        </Field>
+        <Field label="Pesan layar tunggu" hint="Tampil di TV dan layar kunci PC saat stasiun kosong">
           <Textarea rows={2} value={idle} onChange={(e) => setIdle(e.target.value)} />
         </Field>
         <div className="grid grid-cols-[160px_1fr] gap-3">

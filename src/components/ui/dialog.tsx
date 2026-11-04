@@ -44,7 +44,7 @@ export function Dialog({
           onEscapeKeyDown={(e) => !closable && e.preventDefault()}
           onPointerDownOutside={(e) => !closable && e.preventDefault()}
           style={{ maxWidth: width }}
-          className="fixed top-1/2 left-1/2 z-50 flex max-h-[88vh] w-[calc(100vw-32px)] -translate-x-1/2 -translate-y-1/2 flex-col rounded-[22px] bg-white shadow-[var(--shadow-pop)] outline-none"
+          className="fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[92dvh] w-full flex-col rounded-t-[22px] bg-white pb-[env(safe-area-inset-bottom)] shadow-[var(--shadow-pop)] outline-none sm:inset-x-auto sm:top-1/2 sm:bottom-auto sm:left-1/2 sm:max-h-[88vh] sm:w-[calc(100vw-32px)] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-[22px] sm:pb-0"
         >
           <div className="flex items-start gap-3 px-6 pt-6 pb-4">
             {icon ? <div className={cn('grid size-11 shrink-0 place-items-center rounded-xl [&_svg]:size-5', toneClass)}>{icon}</div> : null}

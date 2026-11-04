@@ -55,6 +55,12 @@ http.interceptors.response.use(
       if (st.tenant) st.setTenant({ ...st.tenant, access: code === 'TRIAL_EXPIRED' ? 'trial_expired' : 'subscription_expired' })
       toast.error(code === 'TRIAL_EXPIRED' ? 'Masa coba berakhir' : 'Langganan habis', message, { id: 'tenant-expired', durationMs: 10000 })
     }
+    // Rental di cloud yang menyalin server lokal: hanya bisa dipantau.
+    if (code === 'MIRROR_READ_ONLY') {
+      const st = useAuth.getState()
+      if (st.tenant && st.tenant.sync_mode !== 'mirror') st.setTenant({ ...st.tenant, sync_mode: 'mirror' })
+      toast.error('Mode pantau', message, { id: 'mirror-read-only', durationMs: 8000 })
+    }
     throw new ApiError(message, status, false, code)
   },
 )

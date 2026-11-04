@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
 import { Field, Input } from '@/components/ui/input'
 import { Chip } from '@/components/ui/misc'
+import { deviceNoun, stationKind } from '@/lib/stationKind'
 import { sortStations, useRealtime } from '@/store/realtime'
 import type { Device } from '@/types/api'
 import { useDeviceRun } from './deviceUtils'
@@ -24,9 +25,13 @@ export function PairDialog(props: Props) {
 }
 
 function PairBody({ onOpenChange, code, device }: Props) {
-  const stations = sortStations(useRealtime((s) => s.stations))
+  const all = sortStations(useRealtime((s) => s.stations))
   const run = useDeviceRun()
   const editing = !!device
+  // Perangkat yang sudah terpasang hanya bisa pindah ke stasiun sejenis; untuk
+  // kode baru, server yang menolak bila jenisnya tidak cocok.
+  const stations = device ? all.filter((s) => stationKind(s) === (device.kind === 'pc' ? 'pc' : 'console')) : all
+  const noun = device ? (device.kind === 'pc' ? 'PC' : 'TV') : 'perangkat'
   const [pairCode, setPairCode] = useState(code ?? '')
   const [name, setName] = useState(device?.name ?? '')
   const [station, setStation] = useState<string | null>(device?.station_id ?? null)
@@ -39,7 +44,7 @@ function PairBody({ onOpenChange, code, device }: Props) {
     setLoading(true)
     const ok = editing
       ? await run(() => api.put(`/devices/${device.id}`, { name: name.trim(), station_id: station }), 'Perangkat diperbarui')
-      : await run(() => api.post('/devices/pair', { pair_code: pairCode, station_id: station, name: name.trim() }), 'TV berhasil dipasangkan 🎉')
+      : await run(() => api.post('/devices/pair', { pair_code: pairCode, station_id: station, name: name.trim() }), 'Perangkat berhasil dipasangkan 🎉')
     setLoading(false)
     if (ok) onOpenChange(false)
   }
@@ -48,8 +53,8 @@ function PairBody({ onOpenChange, code, device }: Props) {
     <Dialog
       open
       onOpenChange={onOpenChange}
-      title={editing ? `Ubah ${device.name}` : 'Pasangkan TV'}
-      subtitle={editing ? undefined : 'Kode 6 digit tampil di layar TV yang belum dipasangkan'}
+      title={editing ? `Ubah ${device.name}` : 'Pasangkan TV / PC'}
+      subtitle={editing ? undefined : 'Kode 6 digit tampil di layar TV atau layar kunci PC yang belum dipasangkan'}
       icon={<Link2 />}
       actions={
         <>
@@ -88,13 +93,13 @@ function PairBody({ onOpenChange, code, device }: Props) {
                   if (!name || stations.some((x) => x.name === name)) setName(s.name)
                 }}
               >
-                {s.device == null || s.device.id === device?.id ? s.name : `${s.name} · ganti TV`}
+                {s.device == null || s.device.id === device?.id ? s.name : `${s.name} · ganti ${deviceNoun(stationKind(s))}`}
               </Chip>
             ))}
             {stations.length === 0 ? <p className="text-[13px] text-sub">Belum ada stasiun. Tambahkan dulu di Stasiun & Tarif.</p> : null}
           </div>
         </div>
-        <Field label="Nama TV" hint="Tampil di monitor dan di layar TV">
+        <Field label={`Nama ${noun}`} hint={`Tampil di monitor dan di layar ${noun}`}>
           <Input value={name} onChange={(e) => setName(e.target.value)} />
         </Field>
         <button type="submit" className="hidden" />

@@ -1,11 +1,12 @@
-import { Link2, RefreshCw, Tv } from 'lucide-react'
+import { Link2, Monitor, RefreshCw, Tv } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useState } from 'react'
 import { errorMessage } from '@/api/client'
 import { useDevices } from '@/api/hooks'
 import { Button } from '@/components/ui/button'
-import { PageHeader } from '@/components/ui/misc'
+import { PageHeader, Segmented } from '@/components/ui/misc'
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states'
+import { isPcDevice } from '@/lib/stationKind'
 import type { Device } from '@/types/api'
 import { CallsHistory } from './CallsHistory'
 import { DeviceCard, HowTo, PendingCard } from './DeviceCards'
@@ -21,8 +22,11 @@ export default function DevicesPage() {
   const [pair, setPair] = useState<PairState>(null)
   const [hdmi, setHdmi] = useState<Device | null>(null)
   const [message, setMessage] = useState<Device | null>(null)
+  const [kind, setKind] = useState<'all' | 'tv' | 'pc'>('all')
 
-  const devices = q.data ?? []
+  const everything = q.data ?? []
+  const hasPc = everything.some(isPcDevice)
+  const devices = everything.filter((d) => kind === 'all' || (kind === 'pc') === isPcDevice(d))
   const pending = devices.filter((d) => !isPaired(d)).sort((a, b) => Number(b.online) - Number(a.online))
   const paired = devices.filter(isPaired).sort((a, b) => a.station_name.localeCompare(b.station_name, 'id', { numeric: true }))
   const online = paired.filter((d) => d.online).length
@@ -30,15 +34,26 @@ export default function DevicesPage() {
   return (
     <div className="@container">
       <PageHeader
-        title="Perangkat TV"
-        subtitle="Pasang aplikasi Sissi Billing TV di setiap Android TV, lalu pasangkan dengan kode yang muncul di layarnya."
+        title="Perangkat TV & PC"
+        subtitle="Pasang aplikasi Sissi Billing di setiap Android TV dan PC warnet, lalu pasangkan dengan kode yang muncul di layarnya."
         actions={
           <>
+            {hasPc ? (
+              <Segmented<'all' | 'tv' | 'pc'>
+                value={kind}
+                onChange={setKind}
+                options={[
+                  { value: 'all', label: 'Semua' },
+                  { value: 'tv', label: 'TV', icon: <Tv /> },
+                  { value: 'pc', label: 'PC', icon: <Monitor /> },
+                ]}
+              />
+            ) : null}
             <Button variant="outline" onClick={() => void q.refetch()} disabled={q.isFetching}>
               <RefreshCw className={q.isFetching ? 'animate-spin' : undefined} /> Muat ulang
             </Button>
             <Button onClick={() => setPair({})}>
-              <Link2 /> Pasangkan TV
+              <Link2 /> Pasangkan
             </Button>
           </>
         }
@@ -50,7 +65,7 @@ export default function DevicesPage() {
         ) : q.isError && !q.data ? (
           <ErrorState message={errorMessage(q.error)} onRetry={() => void q.refetch()} />
         ) : devices.length === 0 ? (
-          <EmptyState icon={<Tv />} title="Belum ada TV terdaftar" message="Buka aplikasi Sissi Billing TV di Android TV. TV akan muncul di sini dengan kode pairing." />
+          <EmptyState icon={<Tv />} title="Belum ada perangkat terdaftar" message="Buka aplikasi Sissi Billing di Android TV atau PC warnet. Perangkat akan muncul di sini dengan kode pairing." />
         ) : (
           <>
             {pending.length ? (
@@ -69,7 +84,7 @@ export default function DevicesPage() {
                 {paired.length ? <span className="text-[12.5px] font-semibold text-sub">· {online} online</span> : null}
               </h2>
               {paired.length === 0 ? (
-                <p className="rounded-2xl border border-dashed border-line-strong p-6 text-center text-[13.5px] text-sub">Belum ada TV yang dipasangkan ke stasiun.</p>
+                <p className="rounded-2xl border border-dashed border-line-strong p-6 text-center text-[13.5px] text-sub">Belum ada perangkat yang dipasangkan ke stasiun.</p>
               ) : (
                 <div className="grid grid-cols-[repeat(auto-fill,minmax(320px,1fr))] gap-4">
                   {paired.map((d, i) => (

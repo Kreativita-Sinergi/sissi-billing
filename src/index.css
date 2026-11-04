@@ -66,6 +66,18 @@
   :focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 }
 
+/* Tablet: laci menu meluncur dari kiri. */
+@keyframes drawer-in {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(0); }
+}
+.drawer-in { animation: drawer-in 0.22s cubic-bezier(0.22, 1, 0.36, 1); }
+
+/* Tablet/HP: tombol & baris interaktif minimal 44 px untuk jari. */
+@media (pointer: coarse) {
+  button, [role='button'], a { touch-action: manipulation; }
+}
+
 /* Scrollbar tipis supaya panel padat tidak terasa berat. */
 .thin-scroll { scrollbar-width: thin; scrollbar-color: var(--color-line-strong) transparent; }
 

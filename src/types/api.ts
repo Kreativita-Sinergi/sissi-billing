@@ -50,6 +50,8 @@ export interface Tenant {
   days_left: number | null
   /** Tenant internal tim Sissi (bukan rental): akunnya hanya memakai Admin Sissi. */
   is_platform?: boolean
+  /** none = biasa · mirror = salinan read-only dari server di rental (lihat Sinkron cloud). */
+  sync_mode?: 'none' | 'mirror'
   /** Langganan berlaku sampai (null = belum pernah bayar / tanpa batas). */
   paid_until?: string | null
   /** Nama paket langganan, mis. "Bulanan". */
@@ -87,6 +89,8 @@ export interface Settings {
   receipt_footer: string
   idle_message: string
   booking_hold_minutes: number
+  /** Lama PC warnet tetap terbuka (sesi argo) saat koneksi ke server putus. */
+  pc_offline_grace_minutes: number
   /** Gambar QRIS statis sudah di-upload (ambil lewat GET /settings/qris). */
   has_qris: boolean
   qris_updated_at: string | null
@@ -142,8 +146,14 @@ export interface Product {
   sold_today: number
 }
 
+/** console = PlayStation + Android TV · pc = PC warnet. */
+export type StationKind = 'console' | 'pc'
+export type DeviceKind = 'tv' | 'pc'
+
 export interface DeviceBrief {
   id: string
+  /** Tidak ada pada server lama (= tv). */
+  kind?: DeviceKind
   name: string
   online: boolean
   last_seen_at: string | null
@@ -216,6 +226,8 @@ export interface Station {
   id: string
   code: string
   name: string
+  /** Tidak ada pada server lama (= console). */
+  kind?: StationKind
   console_type: string
   rate_plan_id: string
   rate_plan_name: string
@@ -238,8 +250,21 @@ export interface HdmiInput {
   label: string
 }
 
+export interface DeviceSpecs {
+  hostname: string
+  os: string
+  cpu: string
+  ram_gb: number
+  gpu: string
+  mac: string
+}
+
+export type PcCommand = 'lock' | 'unlock' | 'restart' | 'shutdown' | 'logoff'
+
 export interface Device {
   id: string
+  kind?: DeviceKind
+  specs?: DeviceSpecs
   name: string
   pair_code: string | null
   station_id: string | null

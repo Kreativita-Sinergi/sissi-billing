@@ -1,4 +1,4 @@
-import { CalendarDays, Clock3, Gamepad2, MoreHorizontal, Pause, Percent, Play, Plus, Square, Tag, TimerReset, Tv, Unlink, Wallet, WifiOff, Wrench } from 'lucide-react'
+import { CalendarDays, Clock3, Gamepad2, Monitor, MoreHorizontal, Pause, Percent, Play, Plus, Square, Tag, TimerReset, Tv, Unlink, Wallet, WifiOff, Wrench } from 'lucide-react'
 import { motion } from 'motion/react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
@@ -7,6 +7,7 @@ import { Tooltip } from '@/components/ui/misc'
 import { useNow } from '@/hooks/useNow'
 import { isPackage, livePlayedSeconds, liveRemainingSeconds, liveTotal, sessionProgress } from '@/lib/clock'
 import { Fmt } from '@/lib/format'
+import { deviceNoun, isPcStation, stationKind } from '@/lib/stationKind'
 import { cn } from '@/lib/utils'
 import type { RentalPackage, Session, Station } from '@/types/api'
 import { sessionActions } from './actions'
@@ -38,7 +39,7 @@ function useLive(session: Session, warnSeconds: number) {
 
 function deviceTip(s: Station) {
   const d = s.device
-  if (!d) return 'Belum ada TV yang dipasangkan'
+  if (!d) return `Belum ada ${deviceNoun(stationKind(s))} yang dipasangkan`
   if (d.online) return `${d.name} online`
   return `${d.name} offline${d.last_seen_at ? ` · terakhir ${Fmt.ago(d.last_seen_at)}` : ''}`
 }
@@ -53,7 +54,7 @@ function DeviceBadge({ station }: { station: Station }) {
           !d ? 'bg-surface-alt text-muted' : d.online ? 'bg-success-light text-success' : 'bg-danger-light text-danger',
         )}
       >
-        {!d ? <Unlink /> : d.online ? <Tv /> : <WifiOff />}
+        {!d ? <Unlink /> : !d.online ? <WifiOff /> : isPcStation(station) ? <Monitor /> : <Tv />}
       </span>
     </Tooltip>
   )
@@ -66,7 +67,10 @@ function idleState(s: Station): 'maintenance' | 'no-tv' | 'offline' | 'ready' {
   return s.device.online ? 'ready' : 'offline'
 }
 
-const IDLE_LABEL = { maintenance: 'Sedang perawatan', 'no-tv': 'Belum ada TV', offline: 'TV offline', ready: 'Siap dimainkan' } as const
+const idleLabel = (s: Station, state: ReturnType<typeof idleState>) => {
+  const noun = deviceNoun(stationKind(s))
+  return { maintenance: 'Sedang perawatan', 'no-tv': `Belum ada ${noun}`, offline: `${noun} offline`, ready: isPcStation(s) ? 'Siap dipakai' : 'Siap dimainkan' }[state]
+}
 
 // ── Kartu ───────────────────────────────────────────────────────────────────
 
@@ -145,15 +149,15 @@ function IdleBody({ station: s }: { station: Station }) {
         animate={muted ? undefined : { scale: [1, 1.05, 1] }}
         transition={{ duration: 3.2, repeat: Infinity, ease: 'easeInOut' }}
       >
-        {maintenance ? <Wrench className="size-9" /> : state === 'no-tv' ? <Unlink className="size-9" /> : state === 'offline' ? <WifiOff className="size-9" /> : <Gamepad2 className="size-9" />}
+        {maintenance ? <Wrench className="size-9" /> : state === 'no-tv' ? <Unlink className="size-9" /> : state === 'offline' ? <WifiOff className="size-9" /> : isPcStation(s) ? <Monitor className="size-9" /> : <Gamepad2 className="size-9" />}
       </motion.div>
-      <p className={cn('mt-3.5 text-[15px] font-extrabold', state === 'offline' && 'text-danger', state === 'no-tv' && 'text-sub')}>{IDLE_LABEL[state]}</p>
+      <p className={cn('mt-3.5 text-[15px] font-extrabold', state === 'offline' && 'text-danger', state === 'no-tv' && 'text-sub')}>{idleLabel(s, state)}</p>
       {state === 'no-tv' ? (
         <Link to="/perangkat" onClick={(e) => e.stopPropagation()} className="mt-1 text-[12.5px] font-bold text-primary hover:underline">
-          Pasangkan TV di Perangkat TV →
+          Pasangkan {deviceNoun(stationKind(s))} di Perangkat →
         </Link>
       ) : state === 'offline' ? (
-        <p className="mt-1 text-[12.5px] text-sub">Nyalakan TV & cek Wi-Fi-nya{s.device?.last_seen_at ? ` · terakhir ${Fmt.ago(s.device.last_seen_at)}` : ''}</p>
+        <p className="mt-1 text-[12.5px] text-sub">{isPcStation(s) ? 'Nyalakan PC & cek kabel LAN-nya' : 'Nyalakan TV & cek Wi-Fi-nya'}{s.device?.last_seen_at ? ` · terakhir ${Fmt.ago(s.device.last_seen_at)}` : ''}</p>
       ) : special ? (
         <motion.div className="mt-1 flex items-center gap-1.5" animate={{ scale: [1, 1.04, 1] }} transition={{ duration: 2.4, repeat: Infinity, ease: 'easeInOut' }}>
           <Pill tone="purple" icon={<Percent />}>{s.active_rate_name}</Pill>
@@ -329,7 +333,7 @@ export function StationRow({ station: s, warnSeconds, quickPackages }: { station
           </>
         ) : (
           <p className={cn('truncate text-[13.5px] font-semibold', s.next_booking ? 'text-info' : 'text-ink')}>
-            {s.next_booking ? `Booking ${Fmt.time(s.next_booking.start_at)} · ${s.next_booking.customer_name}` : IDLE_LABEL[idleState(s)]}
+            {s.next_booking ? `Booking ${Fmt.time(s.next_booking.start_at)} · ${s.next_booking.customer_name}` : idleLabel(s, idleState(s))}
           </p>
         )}
       </div>

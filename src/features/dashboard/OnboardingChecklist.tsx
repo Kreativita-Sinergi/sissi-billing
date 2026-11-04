@@ -85,10 +85,10 @@ function ChecklistBody({ onHide, scope }: { onHide: () => void; scope: string })
     },
     {
       key: 'tv',
-      title: 'Pasangkan TV',
-      detail: 'Pasang aplikasi Sissi TV di Android TV, lalu masukkan kode 6 digit dari layar TV.',
+      title: 'Pasangkan TV / PC',
+      detail: 'Pasang aplikasi Sissi di Android TV atau PC warnet, lalu masukkan kode 6 digit dari layarnya.',
       path: '/perangkat',
-      cta: 'Perangkat TV',
+      cta: 'Perangkat',
       icon: <Tv />,
       done: (devices.data ?? []).some((d) => d.station_id != null || d.paired_at != null),
     },

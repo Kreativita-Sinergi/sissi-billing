@@ -15,6 +15,8 @@ import { useAuth, useIsOwner, useIsPlatformAdmin, useIsPlatformOnly } from '@/st
 import { isOccupied, useRealtime } from '@/store/realtime'
 import { AnnouncementBanner } from './AnnouncementBanner'
 import { CallsBell } from './CallsBell'
+import { MirrorBanner } from './MirrorBanner'
+import { BottomTabs, MenuButton, NavDrawer, TABLET_BELOW } from './TabletNav'
 import { TenantBanner } from './TenantBanner'
 import { NAV, navFor, navVisible, type NavItem } from './nav'
 
@@ -55,6 +57,9 @@ export function AppLayout() {
   const [pref, setPref] = useState(() => localStorage.getItem(COLLAPSE_KEY) === '1')
   const collapsed = pref || w < 1180
   const dense = h < 820
+  // Tablet potret / HP: sidebar jadi laci, menu utama di bawah.
+  const tablet = w < TABLET_BELOW
+  const [drawer, setDrawer] = useState(false)
   useShortcuts(isOwner, !platformOnly)
 
   const toggle = () => {
@@ -66,16 +71,24 @@ export function AppLayout() {
 
   return (
     <div className="flex h-full">
-      <Sidebar collapsed={collapsed} dense={dense} onToggle={toggle} canToggle={w >= 1180} />
+      {tablet ? (
+        <NavDrawer open={drawer} onOpenChange={setDrawer}>
+          <Sidebar collapsed={false} dense={false} onToggle={toggle} canToggle={false} />
+        </NavDrawer>
+      ) : (
+        <Sidebar collapsed={collapsed} dense={dense} onToggle={toggle} canToggle={w >= 1180} />
+      )}
       <div className="flex min-w-0 flex-1 flex-col">
         <TenantBanner />
+        {!platformOnly ? <MirrorBanner /> : null}
         {!platformOnly ? <AnnouncementBanner /> : null}
-        <TopBar />
-        <main className="thin-scroll min-h-0 flex-1 overflow-y-auto">
+        <TopBar onMenu={tablet ? () => setDrawer(true) : undefined} />
+        <main className="thin-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain">
           <div className="mx-auto max-w-[1600px] p-4 sm:p-7">
             <Outlet />
           </div>
         </main>
+        {tablet ? <BottomTabs onMore={() => setDrawer(true)} platformOnly={platformOnly} /> : null}
       </div>
       <ChangePasswordDialog open={mustChange} onOpenChange={() => {}} forced />
     </div>
@@ -229,7 +242,7 @@ function NavRow({ item, collapsed, dense, badge }: { item: NavItem; collapsed: b
   )
 }
 
-function TopBar() {
+function TopBar({ onMenu }: { onMenu?: () => void }) {
   const { pathname } = useLocation()
   const item = navFor(pathname)
   // Sesi khusus Admin Sissi: tanpa shift, status real-time, dan panggilan TV.
@@ -243,6 +256,7 @@ function TopBar() {
   const pad = (n: number) => String(n).padStart(2, '0')
   return (
     <header className="flex h-[72px] shrink-0 items-center gap-2 border-b border-line bg-white px-4 sm:gap-3 sm:px-7">
+      {onMenu ? <MenuButton onClick={onMenu} /> : null}
       <div className="min-w-0 flex-1">
         <p className="truncate text-[12.5px] font-semibold text-sub">{Fmt.dayLong(now)}</p>
         <p className="truncate text-[17px] font-extrabold">{item?.label ?? ''}</p>

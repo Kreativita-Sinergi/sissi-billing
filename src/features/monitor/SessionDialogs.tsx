@@ -15,6 +15,7 @@ import { toast } from '@/components/ui/toast'
 import { useNow } from '@/hooks/useNow'
 import { liveRemainingSeconds } from '@/lib/clock'
 import { Fmt } from '@/lib/format'
+import { stationKind } from '@/lib/stationKind'
 import { cn } from '@/lib/utils'
 import { sortStations, useRealtime } from '@/store/realtime'
 import type { Product, Station } from '@/types/api'
@@ -440,7 +441,8 @@ function Step({ onClick, icon, label }: { onClick?: () => void; icon: ReactNode;
 
 export function MoveSessionDialog({ station: s, onClose, onMoved }: DialogProps & { onMoved: (target: Station) => void }) {
   const stations = useRealtime((st) => st.stations)
-  const targets = sortStations(stations).filter((t) => t.id !== s.id && t.status === 'idle')
+  // Sesi hanya bisa dipindah ke stasiun sejenis (PlayStation ↔ PlayStation, PC ↔ PC).
+  const targets = sortStations(stations).filter((t) => t.id !== s.id && t.status === 'idle' && stationKind(t) === stationKind(s))
   const [moving, setMoving] = useState<string | null>(null)
   const move = async (t: Station) => {
     setMoving(t.id)

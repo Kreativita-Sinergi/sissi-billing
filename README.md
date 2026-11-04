@@ -1,8 +1,8 @@
 # Sissi Billing — Kasir Web
 
 Kasir & monitor rental PlayStation **Sissi Billing**, dibuka dari browser mana pun
-dan bisa dipasang sebagai aplikasi (PWA) di PC kasir Windows. Menggantikan kasir
-Flutter (`sissi-billing-app`).
+dan bisa dipasang sebagai aplikasi (PWA) di PC kasir Windows atau tablet. Ini
+satu-satunya aplikasi kasir (kasir Flutter lama sudah dihapus).
 
 Stack sama dengan loka-kasir-web: Vite · React 19 · TypeScript · Tailwind 4 ·
 TanStack Query · zustand · motion · recharts · lucide-react · Radix UI.

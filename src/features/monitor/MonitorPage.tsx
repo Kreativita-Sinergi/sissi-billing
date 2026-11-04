@@ -1,4 +1,4 @@
-import { ChevronRight, Gamepad2, LayoutGrid, PauseCircle, PlayCircle, RefreshCw, Rows3, Tv, Wallet, Banknote } from 'lucide-react'
+import { ChevronRight, Gamepad2, LayoutGrid, Monitor, PauseCircle, PlayCircle, RefreshCw, Rows3, Tv, Wallet, Banknote } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
@@ -9,6 +9,7 @@ import { EmptyState, LoadingState } from '@/components/ui/states'
 import { useNow } from '@/hooks/useNow'
 import { liveTotal } from '@/lib/clock'
 import { Fmt } from '@/lib/format'
+import { kindsOf, matchesKind, type KindFilter } from '@/lib/stationKind'
 import { cn } from '@/lib/utils'
 import { useIsOwner } from '@/store/auth'
 import { isOccupied, sortStations, useRealtime } from '@/store/realtime'
@@ -28,6 +29,13 @@ export default function MonitorPage() {
   const warnSeconds = (useSettings().data?.warn_before_minutes ?? 5) * 60
   const packages = usePackages().data
   const [filter, setFilter] = useState<MonitorFilter>('all')
+  const [kind, setKind] = useState<KindFilter>(() => (localStorage.getItem(KIND_KEY) as KindFilter | null) ?? 'all')
+  const kinds = kindsOf(all)
+  const effectiveKind: KindFilter = kinds.mixed ? kind : 'all'
+  const pickKind = (k: KindFilter) => {
+    setKind(k)
+    localStorage.setItem(KIND_KEY, k)
+  }
   const [mode, setMode] = useState<ViewMode>(loadViewMode)
   const height = useWindowHeight()
   const compact = mode === 'list' || (mode === 'auto' && height < COMPACT_BELOW)
@@ -43,7 +51,8 @@ export default function MonitorPage() {
     setParams({}, { replace: true })
   }, [linked, stationsMap, setParams])
 
-  const stations = all.filter((s) => matchesFilter(s, filter))
+  const ofKind = all.filter((s) => matchesKind(s, effectiveKind))
+  const stations = ofKind.filter((s) => matchesFilter(s, filter))
   const quickFor = (s: Station) => packagesFor(packages ?? [], s.console_type).slice(0, 2)
 
   const setView = (v: 'cards' | 'list') => {
@@ -76,11 +85,22 @@ export default function MonitorPage() {
     <div className={compact ? '-mt-2' : undefined}>
       {compact ? null : <PageHeader title="Monitor Stasiun" subtitle="Klik kartu untuk detail. Semua perubahan tersinkron real-time dengan TV." actions={toolbar} />}
 
-      <SummaryStrip stations={all} compact={compact} />
+      <SummaryStrip stations={ofKind} compact={compact} />
 
       <div className={cn('flex flex-wrap items-center gap-2', compact ? 'my-3' : 'my-[18px]')}>
+        {kinds.mixed ? (
+          <Segmented<KindFilter>
+            value={effectiveKind}
+            onChange={pickKind}
+            options={[
+              { value: 'all', label: 'Semua' },
+              { value: 'console', label: 'PlayStation', icon: <Gamepad2 /> },
+              { value: 'pc', label: 'PC', icon: <Monitor /> },
+            ]}
+          />
+        ) : null}
         {FILTERS.map((f) => {
-          const n = all.filter((s) => matchesFilter(s, f.value)).length
+          const n = ofKind.filter((s) => matchesFilter(s, f.value)).length
           const on = filter === f.value
           return (
             <button
@@ -134,6 +154,8 @@ export default function MonitorPage() {
   )
 }
 
+const KIND_KEY = 'sissi.monitor_kind'
+
 function NoStations() {
   const navigate = useNavigate()
   const isOwner = useIsOwner()
@@ -144,7 +166,7 @@ function NoStations() {
         title="Belum ada stasiun"
         message={
           isOwner
-            ? 'Tambahkan stasiun pertama (satu TV & konsol) di Stasiun & Tarif. Tarif dan paket awal sudah siap dipakai, lalu pasangkan TV-nya di Perangkat TV.'
+            ? 'Tambahkan stasiun pertama (TV + konsol, atau PC warnet) di Stasiun & Tarif. Tarif dan paket awal sudah siap dipakai, lalu pasangkan TV / PC-nya di Perangkat.'
             : 'Minta pemilik rental menambahkan stasiun di menu Stasiun & Tarif.'
         }
         action={
@@ -165,6 +187,8 @@ function SummaryStrip({ stations, compact }: { stations: Station[]; compact: boo
   const busy = stations.filter(isOccupied).length
   const devices = stations.filter((s) => s.device != null)
   const online = devices.filter((s) => s.device?.online).length
+  const k = kindsOf(stations)
+  const deviceLabel = k.pc && !k.console ? 'PC online' : k.pc ? 'TV & PC online' : 'TV online'
   return (
     <div className={cn('grid gap-3', compact ? 'grid-cols-[repeat(auto-fill,minmax(140px,1fr))]' : 'grid-cols-[repeat(auto-fill,minmax(168px,1fr))]')}>
       <MiniStat label="Terpakai" value={`${busy} / ${usable}`} icon={<Gamepad2 />} color="var(--color-primary)" progress={usable === 0 ? 0 : busy / usable} compact={compact} />
@@ -173,9 +197,9 @@ function SummaryStrip({ stations, compact }: { stations: Station[]; compact: boo
       <MiniStat label="Menunggu bayar" value={String(ended)} icon={<Wallet />} color="var(--color-danger)" compact={compact} />
       <RunningBill stations={stations} compact={compact} />
       <MiniStat
-        label="TV online"
+        label={deviceLabel}
         value={`${online} / ${devices.length}`}
-        icon={<Tv />}
+        icon={k.pc && !k.console ? <Monitor /> : <Tv />}
         color={online === devices.length ? 'var(--color-success)' : 'var(--color-danger)'}
         compact={compact}
       />

@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { Trash2, Tv } from 'lucide-react'
+import { Monitor, Trash2, Tv } from 'lucide-react'
 import { useState } from 'react'
 import { api, errorMessage } from '@/api/client'
 import { qk, useRatePlans } from '@/api/hooks'
@@ -9,9 +9,10 @@ import { Dialog } from '@/components/ui/dialog'
 import { Field, Input } from '@/components/ui/input'
 import { toast } from '@/components/ui/toast'
 import { Fmt } from '@/lib/format'
+import { CLASSES, deviceNoun, KIND_LABEL, stationKind } from '@/lib/stationKind'
 import { useRealtime } from '@/store/realtime'
-import type { Station } from '@/types/api'
-import { CONSOLE_TYPES, toInt } from './catalog'
+import type { Station, StationKind } from '@/types/api'
+import { toInt } from './catalog'
 import { ChoiceChips, FieldGroup, SelectBox, SwitchRow } from './parts'
 
 interface Props {
@@ -19,13 +20,15 @@ interface Props {
   onClose: () => void
   /** null = stasiun baru. */
   station: Station | null
+  /** Jenis bawaan untuk stasiun baru. */
+  defaultKind?: StationKind
 }
 
 export function StationDialog(props: Props) {
   return props.open ? <StationBody {...props} /> : null
 }
 
-function StationBody({ onClose, station }: Props) {
+function StationBody({ onClose, station, defaultKind = 'console' }: Props) {
   const qc = useQueryClient()
   const plans = useRatePlans().data ?? []
   const count = useRealtime((s) => Object.keys(s.stations).length)
@@ -33,7 +36,10 @@ function StationBody({ onClose, station }: Props) {
   const [name, setName] = useState(station?.name ?? '')
   const [note, setNote] = useState(station?.note ?? '')
   const [order, setOrder] = useState(String(station?.sort_order ?? count + 1))
-  const [console_, setConsole] = useState(station?.console_type ?? 'PS4')
+  const [kind, setKind] = useState<StationKind>(station ? stationKind(station) : defaultKind)
+  const [console_, setConsole] = useState(station?.console_type ?? CLASSES[defaultKind][kind === 'pc' ? 0 : 1])
+  // Jenis tidak bisa diganti selama perangkatnya masih terpasang (server menolak).
+  const kindLocked = !!station?.device
   const [plan, setPlan] = useState<string>(station?.rate_plan_id ?? '')
   const [active, setActive] = useState(station?.is_active ?? true)
   const [saving, setSaving] = useState(false)
@@ -57,7 +63,7 @@ function StationBody({ onClose, station }: Props) {
     if (!planId) return setError('Buat tarif per jam terlebih dahulu.')
     setSaving(true)
     setError(null)
-    const body = { code: code.trim(), name: name.trim(), console_type: console_, rate_plan_id: planId, sort_order: toInt(order) ?? 0, is_active: active, note: note.trim() }
+    const body = { code: code.trim(), name: name.trim(), kind, console_type: console_, rate_plan_id: planId, sort_order: toInt(order) ?? 0, is_active: active, note: note.trim() }
     try {
       if (station) await api.put<Station>(`/stations/${station.id}`, body)
       else await api.post<Station>('/stations', body)
@@ -71,7 +77,7 @@ function StationBody({ onClose, station }: Props) {
 
   const remove = async () => {
     if (!station) return
-    const ok = await confirm({ title: `Hapus ${station.name}?`, message: 'Riwayat transaksinya tetap tersimpan. TV yang terpasang akan dilepas.', confirmLabel: 'Hapus', danger: true })
+    const ok = await confirm({ title: `Hapus ${station.name}?`, message: `Riwayat transaksinya tetap tersimpan. ${deviceNoun(kind)} yang terpasang akan dilepas.`, confirmLabel: 'Hapus', danger: true })
     if (!ok) return
     setSaving(true)
     try {
@@ -89,8 +95,8 @@ function StationBody({ onClose, station }: Props) {
       open
       onOpenChange={(o) => !o && onClose()}
       title={editing ? `Ubah ${station.name}` : 'Stasiun baru'}
-      subtitle={editing ? `${station.code} · ${station.console_type}` : 'Satu stasiun = satu TV + konsol.'}
-      icon={<Tv />}
+      subtitle={editing ? `${station.code} · ${KIND_LABEL[kind]} · ${station.console_type}` : 'Satu stasiun = satu TV + konsol, atau satu PC warnet.'}
+      icon={kind === 'pc' ? <Monitor /> : <Tv />}
       closable={!saving}
       actions={
         <>
@@ -108,14 +114,33 @@ function StationBody({ onClose, station }: Props) {
       <form className="space-y-4 pb-2" onSubmit={(e) => (e.preventDefault(), void save())}>
         <div className="grid grid-cols-[130px_1fr] gap-3">
           <Field label="Kode">
-            <Input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="TV09" autoFocus={!editing} maxLength={12} />
+            <Input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder={kind === 'pc' ? 'PC09' : 'TV09'} autoFocus={!editing} maxLength={12} />
           </Field>
           <Field label="Nama">
-            <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="TV 09" />
+            <Input value={name} onChange={(e) => setName(e.target.value)} placeholder={kind === 'pc' ? 'PC 09' : 'TV 09'} />
           </Field>
         </div>
-        <FieldGroup label="Jenis konsol">
-          <ChoiceChips value={console_} onChange={setConsole} options={CONSOLE_TYPES.map((c) => ({ value: c, label: c }))} />
+        <FieldGroup label="Jenis stasiun">
+          <ChoiceChips
+            value={kind}
+            onChange={(k) => {
+              if (kindLocked) return toast.error('Tidak bisa diganti', `Lepas dulu ${deviceNoun(kind)} yang terpasang di Perangkat.`)
+              setKind(k)
+              setConsole(CLASSES[k][0])
+            }}
+            options={[
+              { value: 'console' as StationKind, label: 'PlayStation / konsol' },
+              { value: 'pc' as StationKind, label: 'PC warnet' },
+            ]}
+          />
+        </FieldGroup>
+        <FieldGroup label={kind === 'pc' ? 'Kelas PC' : 'Jenis konsol'}>
+          <ChoiceChips
+            value={console_}
+            onChange={setConsole}
+            options={[...new Set([...CLASSES[kind], console_])].map((c) => ({ value: c, label: c }))}
+          />
+          <Input className="mt-2" value={console_} onChange={(e) => setConsole(e.target.value)} placeholder="atau ketik kelas sendiri" maxLength={40} />
         </FieldGroup>
         <Field label="Tarif per jam" hint={plans.length === 0 ? 'Belum ada tarif — tambahkan di tab Tarif per jam.' : undefined}>
           <SelectBox value={planId} onChange={(e) => setPlan(e.target.value)}>

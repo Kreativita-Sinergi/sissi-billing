@@ -1,8 +1,10 @@
+import { CLASSES } from '@/lib/stationKind'
 import type { RateRule } from '@/types/api'
 
 // Helper bersama halaman Stasiun & Tarif dan Produk F&B (padanan Flutter).
 
-export const CONSOLE_TYPES = ['PS5', 'PS4', 'PS3', 'Xbox', 'Nintendo Switch', 'PC']
+/** Kelas stasiun untuk tarif & paket: konsol lalu kelas PC warnet. */
+export const CONSOLE_TYPES = [...CLASSES.console, ...CLASSES.pc]
 export const PRODUCT_CATEGORIES = ['Makanan', 'Minuman', 'Snack', 'Lainnya']
 export const DAY_NAMES = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min']
 

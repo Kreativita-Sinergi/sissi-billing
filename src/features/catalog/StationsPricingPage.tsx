@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { Gamepad2, Lock, Package, Pencil, Percent, Plus, Sparkles, Tv, Wallet } from 'lucide-react'
+import { Gamepad2, Lock, Monitor, Package, Pencil, Percent, Plus, Sparkles, Tv, Wallet } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useState, type ReactNode } from 'react'
 import { errorMessage } from '@/api/client'
@@ -11,6 +11,7 @@ import { PageHeader, Segmented } from '@/components/ui/misc'
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states'
 import { Fmt } from '@/lib/format'
 import { statusLabel, statusTone } from '@/lib/labels'
+import { isPcStation } from '@/lib/stationKind'
 import { cn } from '@/lib/utils'
 import { useIsOwner } from '@/store/auth'
 import { sortStations, useRealtime } from '@/store/realtime'
@@ -48,7 +49,7 @@ export default function StationsPricingPage() {
     <>
       <PageHeader
         title="Stasiun & Tarif"
-        subtitle={owner ? 'Atur stasiun PlayStation, tarif per jam, dan paket waktu.' : 'Hanya pemilik yang bisa mengubah data ini.'}
+        subtitle={owner ? 'Atur stasiun PlayStation & PC warnet, tarif per jam, dan paket waktu.' : 'Hanya pemilik yang bisa mengubah data ini.'}
         actions={
           owner ? (
             <Button onClick={add}>
@@ -124,6 +125,7 @@ function StationsTab({ owner, onEdit }: { owner: boolean; onEdit: (s: Station) =
                 <div className="flex items-center gap-2">
                   <p className="truncate text-[15px] font-extrabold">{s.name}</p>
                   <ConsoleChip type={s.console_type} />
+                  {isPcStation(s) ? <Pill tone="neutral" icon={<Monitor />}>PC</Pill> : null}
                 </div>
                 <p className="mt-0.5 truncate text-[12.5px] text-sub">
                   {s.rate_plan_name} · <span className="font-bold text-ink">{Fmt.rupiah(s.price_per_hour)}/jam</span>

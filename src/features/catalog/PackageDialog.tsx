@@ -97,7 +97,7 @@ function PackageBody({ onClose, pkg }: Props) {
           <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="3 Jam Hemat" autoFocus={!pkg} />
         </Field>
         <FieldGroup label="Berlaku untuk">
-          <ChoiceChips value={console_} onChange={setConsole} options={[{ value: '', label: 'Semua konsol' }, ...CONSOLE_TYPES.map((c) => ({ value: c, label: c }))]} />
+          <ChoiceChips value={console_} onChange={setConsole} options={[{ value: '', label: 'Semua stasiun' }, ...CONSOLE_TYPES.map((c) => ({ value: c, label: c }))]} />
         </FieldGroup>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Durasi (menit)" hint={mins > 0 ? Fmt.minutes(mins) : undefined}>

@@ -7,8 +7,12 @@ import {
   Coffee,
   Gamepad2,
   Info,
+  Lock,
   MessageSquare,
+  Monitor,
   MoreVertical,
+  Power,
+  RotateCcw,
   Pause,
   Play,
   ScanEye,
@@ -28,6 +32,8 @@ import { Pill } from '@/components/ui/badges'
 import { Button } from '@/components/ui/button'
 import { Menu } from '@/components/ui/menu'
 import { Spinner } from '@/components/ui/states'
+import { usePcCommand } from '@/features/devices/deviceUtils'
+import { deviceNoun, isPcStation, stationKind } from '@/lib/stationKind'
 import { useNow } from '@/hooks/useNow'
 import { isPackage, livePlayedSeconds, liveRemainingSeconds, liveTotal, sessionProgress } from '@/lib/clock'
 import { Fmt } from '@/lib/format'
@@ -107,6 +113,9 @@ function Panel({ stationId, onClose }: { stationId: string; onClose: () => void 
 function Header({ station: s, onClose }: { station: Station; onClose: () => void }) {
   const open = useMonitorUi((st) => st.open)
   const d = s.device
+  const pc = isPcStation(s)
+  const noun = deviceNoun(stationKind(s))
+  const command = usePcCommand({ id: d?.id ?? '', name: d?.name ?? s.name })
   return (
     <div className="flex items-start gap-2 px-[22px] pt-[22px] pb-4">
       <div className="min-w-0 flex-1">
@@ -117,24 +126,27 @@ function Header({ station: s, onClose }: { station: Station; onClose: () => void
         <div className="mt-1.5 flex flex-wrap items-center gap-2">
           <StatusPill status={s.status} />
           {d ? (
-            <Pill tone={d.online ? 'success' : 'danger'} icon={<Tv />}>
+            <Pill tone={d.online ? 'success' : 'danger'} icon={pc ? <Monitor /> : <Tv />}>
               {d.name} {d.online ? 'online' : 'offline'}
             </Pill>
           ) : (
-            <Pill icon={<Unlink />}>Belum ada TV</Pill>
+            <Pill icon={<Unlink />}>Belum ada {noun}</Pill>
           )}
         </div>
       </div>
       {d ? (
         <Menu
           trigger={
-            <button className="rounded-lg p-2 text-sub hover:bg-surface-alt" aria-label="Aksi TV">
+            <button className="rounded-lg p-2 text-sub hover:bg-surface-alt" aria-label={`Aksi ${noun}`}>
               <MoreVertical className="size-5" />
             </button>
           }
           items={[
-            { label: d.online ? 'Kirim pesan ke TV' : 'Kirim pesan ke TV (TV offline)', icon: <MessageSquare />, disabled: !d.online, onSelect: () => open('message', s.id) },
-            { label: 'Kenali TV (kedipkan layar)', icon: <ScanEye />, disabled: !d.online, onSelect: () => void sessionActions.identify(d.id) },
+            { label: d.online ? `Kirim pesan ke ${noun}` : `Kirim pesan ke ${noun} (${noun} offline)`, icon: <MessageSquare />, disabled: !d.online, onSelect: () => open('message', s.id) },
+            { label: `Kenali ${noun} (kedipkan layar)`, icon: <ScanEye />, disabled: !d.online, onSelect: () => void sessionActions.identify(d.id) },
+            pc && { label: 'Kunci layar PC', icon: <Lock />, disabled: !d.online, onSelect: () => void command('lock') },
+            pc && { label: 'Restart PC', icon: <RotateCcw />, disabled: !d.online, onSelect: () => void command('restart') },
+            pc && { label: 'Matikan PC', icon: <Power />, danger: true, disabled: !d.online, onSelect: () => void command('shutdown') },
           ]}
         />
       ) : null}
@@ -152,9 +164,9 @@ function IdleDetail({ station: s }: { station: Station }) {
   return (
     <div>
       <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="flex items-center gap-4 rounded-[20px] bg-gradient-to-br from-primary to-primary-dark p-5 text-white">
-        <Gamepad2 className="size-10 shrink-0" />
+        {isPcStation(s) ? <Monitor className="size-10 shrink-0" /> : <Gamepad2 className="size-10 shrink-0" />}
         <div className="min-w-0">
-          <p className="text-[18px] font-extrabold">{maintenance ? 'Sedang perawatan' : 'Siap dimainkan'}</p>
+          <p className="text-[18px] font-extrabold">{maintenance ? 'Sedang perawatan' : isPcStation(s) ? 'Siap dipakai' : 'Siap dimainkan'}</p>
           <p className="text-white/90">
             {s.rate_plan_name} · {Fmt.rupiah(s.price_per_hour)}/jam
           </p>
@@ -170,7 +182,7 @@ function IdleDetail({ station: s }: { station: Station }) {
         </div>
       ) : null}
       <p className="mt-5 mb-2.5 font-extrabold">Paket tersedia</p>
-      {packages.length === 0 ? <p className="text-[13.5px] text-sub">Belum ada paket untuk konsol ini.</p> : null}
+      {packages.length === 0 ? <p className="text-[13.5px] text-sub">Belum ada paket untuk {isPcStation(s) ? 'kelas PC' : 'konsol'} ini.</p> : null}
       {packages.map((p) => (
         <div key={p.id} className="mb-2 flex items-center gap-3.5 rounded-xl border border-line bg-white px-3.5 py-3">
           <span className="min-w-0 flex-1 truncate font-bold">{p.name}</span>

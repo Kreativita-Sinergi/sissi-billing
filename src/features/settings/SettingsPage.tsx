@@ -17,6 +17,7 @@ import { playSound, setSoundEnabled, soundEnabled, type AppSound } from '@/lib/s
 import { useAuth, useIsOwner } from '@/store/auth'
 import { useRealtime } from '@/store/realtime'
 import { ChangePasswordDialog } from './ChangePasswordDialog'
+import { CloudSyncCard } from './CloudSyncCard'
 import { QrisCard } from './QrisCard'
 import { SettingsForm } from './SettingsForm'
 
@@ -38,6 +39,11 @@ export default function SettingsPage() {
             <SettingsForm key={q.data.updated_at} setting={q.data} enabled={owner} />
           </motion.div>
           <div className="space-y-[18px] @4xl:col-span-2">
+            {owner ? (
+              <motion.div {...rise(0.04)}>
+                <CloudSyncCard />
+              </motion.div>
+            ) : null}
             <motion.div {...rise(0.06)}>
               <QrisCard />
             </motion.div>
@@ -162,7 +168,7 @@ function ServerCard() {
           {connected ? 'Live' : 'Terputus'}
         </Pill>
       </div>
-      <p className="mt-3 text-[13.5px] leading-relaxed text-white/80">Sissi Billing 1.0 — billing rental PlayStation dengan kontrol Android TV real-time.</p>
+      <p className="mt-3 text-[13.5px] leading-relaxed text-white/80">Sissi Billing 1.0 — billing rental PlayStation & PC warnet dengan kontrol TV dan PC real-time.</p>
       <div className="mt-4 space-y-1.5 rounded-xl bg-white/[0.06] p-3 text-[12.5px]">
         <div className="flex items-center gap-2">
           <Server className="size-4 text-primary" />
