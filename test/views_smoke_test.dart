@@ -169,7 +169,12 @@ void main() {
       const Size(340, 96),
       device(session: session(mode: BillingMode.open)),
     );
-    expect(find.textContaining('Offline · kunci 10:00'), findsOneWidget);
+    // Hitung mundur memakai jam sungguhan: di mesin lambat (CI) bisa sudah
+    // lewat beberapa detik sejak `now` diambil.
+    expect(
+      find.textContaining(RegExp(r'Offline · kunci (10:00|09:[45]\d)')),
+      findsOneWidget,
+    );
   });
 
   testWidgets('timer mini argo online + pesan', (t) async {
