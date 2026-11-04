@@ -32,7 +32,8 @@ daftar ulang (kode pairing baru), ganti PIN, keluar aplikasi.
 aplikasi di Windows (`.github/workflows/build-windows.yml`). Buka tab **Actions**
 → run terbaru → **Artifacts** → unduh `sissi-billing-pc-…-windows-x64.zip`.
 Tag `v*` (mis. `git tag v1.0.0 && git push --tags`) juga menerbitkan zip-nya di
-**Releases**. Zip sudah berisi runtime Visual C++, jadi tidak perlu instal apa pun.
+**Releases**. Untuk unduhan publik di landing page (**billing.sissi.id/pc**), jalankan
+`./scripts/publish_windows.sh` (mengambil build sukses terbaru dan mengunggahnya). Zip sudah berisi runtime Visual C++, jadi tidak perlu instal apa pun.
 Untuk build dengan server lokal bawaan: **Actions → Build Windows → Run workflow**,
 isi `server_url` (mis. `http://192.168.1.5:8080`).
 
