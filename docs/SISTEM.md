@@ -1,26 +1,27 @@
 # Sissi Billing
 
-Sistem billing rental PlayStation: satu server, satu aplikasi kasir/monitor di PC
-Windows, dan satu aplikasi di setiap Android TV. Stack mengikuti Loka Kasir —
-Go (Gin + pgx, **tanpa GORM**) dan Flutter (Riverpod, GoRouter, Dio + Retrofit,
-Freezed).
+Sistem billing rental PlayStation & PC: satu server, kasir/monitor berbasis web
+(PC kasir, laptop, atau tablet), satu aplikasi di setiap Android TV, dan satu
+aplikasi di setiap PC warnet. Stack: Go (Gin + pgx, **tanpa GORM**), React (web
+kasir), dan Flutter (Riverpod, Dio + Retrofit, Freezed) untuk TV & PC.
 
 ```
 ┌──────────────────────────┐     REST + WebSocket     ┌───────────────────────────┐
-│ sissi-billing-app        │ ───────────────────────► │ sissi-billing-service     │
-│ Flutter · PC kasir (Win) │ ◄─── station.updated ─── │ Go · Gin · pgx · Postgres │
+│ sissi-billing-web        │ ───────────────────────► │ sissi-billing-service     │
+│ React · kasir (browser)  │ ◄─── station.updated ─── │ Go · Gin · pgx · Postgres │
 └──────────────────────────┘                          │  • scheduler 2 dtk        │
 ┌──────────────────────────┐  REST + WebSocket + UDP  │  • hub WebSocket          │
-│ sissi-billing-tv (× N)   │ ───────────────────────► │  • discovery UDP :47900   │
-│ Flutter · Android TV     │ ◄── state/warning/timeup │                           │
+│ sissi-billing-tv / -pc   │ ───────────────────────► │  • discovery UDP :47900   │
+│ Flutter · TV & PC (× N)  │ ◄── state/warning/timeup │                           │
 └──────────────────────────┘                          └───────────────────────────┘
 ```
 
 | Folder | Isi |
 | --- | --- |
 | [`sissi-billing-service`](sissi-billing-service) | Server API. Layer `routes → middleware → controller → service → repository`, SQL murni lewat pgx, migrasi tertanam, seeder, data demo. Kontrak lengkap di [`API.md`](sissi-billing-service/API.md). |
-| [`sissi-billing-app`](sissi-billing-app) | Aplikasi monitor & kasir untuk Windows (juga jalan di web untuk pratinjau). |
+| [`sissi-billing-web`](sissi-billing-web) | Kasir & monitor web (PWA): browser PC kasir, laptop, atau tablet. |
 | [`sissi-billing-tv`](sissi-billing-tv) | Aplikasi Android TV: layar tunggu, hitung mundur, pesan makanan, panggil kasir, kunci layar saat waktu habis. |
+| [`sissi-billing-pc`](sissi-billing-pc) | Aplikasi PC warnet (Windows): layar kunci, timer di pojok, perintah jarak jauh dari kasir. |
 
 ## Multi-tenant (SaaS)
 
@@ -86,10 +87,10 @@ memperpanjang `tenants.paid_until` dari `max(sekarang, paid_until)`. Migrasi `00
    `JWT_SECRET`, lalu klik kanan `install.bat` → *Run as administrator*: firewall
    (TCP 8080, UDP 47900) dibuka, server menyala otomatis tiap Windows login, dan
    database di-backup harian. Migrasi & data awal dibuat otomatis.
-3. **Aplikasi kasir** — `flutter build windows` di mesin Windows, jalankan
-   `sissi_billing.exe`, isi alamat server (mis. `127.0.0.1:8080`), login
-   `admin / admin123` — aplikasi langsung meminta password baru. Buka **Shift** tiap
-   awal jaga.
+3. **Kasir** — di PC kasir atau tablet buka `http://<IP-PC-server>:8080` di
+   Chrome/Edge (server menyajikan web kasir, lihat `WEB_DIR`), lalu menu ⋮ →
+   *Instal Sissi Billing*. Login `admin / admin123` — langsung diminta password
+   baru. Buka **Shift** tiap awal jaga.
 4. **Setiap TV** — pasang APK `sissi-billing-tv`, buka, pilih server yang
    ditemukan, lalu di PC kasir buka **Perangkat TV → Pasangkan** dan masukkan
    kode yang tampil di TV. Berikan izin *Tampilkan di atas aplikasi lain*.
@@ -106,6 +107,7 @@ cd sissi-billing-service && cp .env.example .env   # sesuaikan DB_USER
 createdb sissi_billing && go run .                  # server di :8080
 go run ./cmd/seed-demo                              # opsional: riwayat 14 hari
 
-cd ../sissi-billing-app && flutter run -d chrome     # atau -d windows di Windows
+cd ../sissi-billing-web && npm install && npm run dev  # kasir di http://localhost:5173
 cd ../sissi-billing-tv && flutter run                # ke Android TV / emulator TV
+cd ../sissi-billing-pc && flutter run -d windows     # PC warnet (di Windows)
 ```

@@ -156,7 +156,8 @@ func (c *sessionConnection) FindHistory(ctx context.Context, from, to time.Time,
 
 func (c *sessionConnection) TenantsWithRunningPackages(ctx context.Context) ([]uuid.UUID, error) {
 	rows, err := conn(ctx, c.db).Query(ctx, `SELECT DISTINCT tenant_id FROM sessions
-		WHERE status='running' AND billing_mode='package'`)
+		WHERE status='running' AND billing_mode='package'
+		AND tenant_id NOT IN (SELECT id FROM tenants WHERE sync_mode='mirror')`)
 	if err != nil {
 		return nil, err
 	}

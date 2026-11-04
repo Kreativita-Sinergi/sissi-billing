@@ -38,6 +38,8 @@ type TenantResponse struct {
 	Plan      string     `json:"plan"`
 	// Access: trial · trial_expired · active · subscription_expired · suspended.
 	Access string `json:"access"`
+	// SyncMode: none · mirror (rental di cloud yang hanya memantau server lokal; read-only).
+	SyncMode string `json:"sync_mode"`
 }
 
 type LoginResponse struct {
@@ -56,17 +58,18 @@ type MeResponse struct {
 }
 
 type SettingResponse struct {
-	BusinessName       string     `json:"business_name"`
-	Address            string     `json:"address"`
-	Phone              string     `json:"phone"`
-	WarnBeforeMinutes  int        `json:"warn_before_minutes"`
-	TaxPercent         float64    `json:"tax_percent"`
-	ReceiptFooter      string     `json:"receipt_footer"`
-	IdleMessage        string     `json:"idle_message"`
-	BookingHoldMinutes int        `json:"booking_hold_minutes"`
-	HasQris            bool       `json:"has_qris"`
-	QrisUpdatedAt      *time.Time `json:"qris_updated_at"`
-	UpdatedAt          time.Time  `json:"updated_at"`
+	BusinessName          string     `json:"business_name"`
+	Address               string     `json:"address"`
+	Phone                 string     `json:"phone"`
+	WarnBeforeMinutes     int        `json:"warn_before_minutes"`
+	TaxPercent            float64    `json:"tax_percent"`
+	ReceiptFooter         string     `json:"receipt_footer"`
+	IdleMessage           string     `json:"idle_message"`
+	BookingHoldMinutes    int        `json:"booking_hold_minutes"`
+	PcOfflineGraceMinutes int        `json:"pc_offline_grace_minutes"`
+	HasQris               bool       `json:"has_qris"`
+	QrisUpdatedAt         *time.Time `json:"qris_updated_at"`
+	UpdatedAt             time.Time  `json:"updated_at"`
 }
 
 type QrisResponse struct {
@@ -108,6 +111,7 @@ type ProductResponse struct {
 
 type DeviceBrief struct {
 	Id         uuid.UUID  `json:"id"`
+	Kind       string     `json:"kind"`
 	Name       string     `json:"name"`
 	Online     bool       `json:"online"`
 	LastSeenAt *time.Time `json:"last_seen_at"`
@@ -171,6 +175,7 @@ type StationResponse struct {
 	Id           uuid.UUID `json:"id"`
 	Code         string    `json:"code"`
 	Name         string    `json:"name"`
+	Kind         string    `json:"kind"`
 	ConsoleType  string    `json:"console_type"`
 	RatePlanId   uuid.UUID `json:"rate_plan_id"`
 	RatePlanName string    `json:"rate_plan_name"`
@@ -190,6 +195,8 @@ type StationResponse struct {
 
 type DeviceResponse struct {
 	Id          uuid.UUID           `json:"id"`
+	Kind        string              `json:"kind"`
+	Specs       DeviceSpecsResponse `json:"specs"`
 	Name        string              `json:"name"`
 	PairCode    *string             `json:"pair_code"`
 	StationId   *uuid.UUID          `json:"station_id"`
@@ -205,6 +212,15 @@ type DeviceResponse struct {
 	CreatedAt   time.Time           `json:"created_at"`
 }
 
+type DeviceSpecsResponse struct {
+	Hostname string  `json:"hostname"`
+	Os       string  `json:"os"`
+	Cpu      string  `json:"cpu"`
+	RamGb    float64 `json:"ram_gb"`
+	Gpu      string  `json:"gpu"`
+	Mac      string  `json:"mac"`
+}
+
 type HdmiInputResponse struct {
 	Id    string `json:"id"`
 	Label string `json:"label"`
@@ -218,18 +234,21 @@ type DeviceRegisterResponse struct {
 
 // DeviceStateResponse adalah semua yang perlu ditampilkan layar TV.
 type DeviceStateResponse struct {
-	DeviceId          uuid.UUID         `json:"device_id"`
-	DeviceName        string            `json:"device_name"`
-	Paired            bool              `json:"paired"`
-	PairCode          *string           `json:"pair_code"`
-	BusinessName      string            `json:"business_name"`
-	IdleMessage       string            `json:"idle_message"`
-	WarnBeforeMinutes int               `json:"warn_before_minutes"`
-	HdmiInputId       string            `json:"hdmi_input_id"`
-	Station           *StationResponse  `json:"station"`
-	Packages          []PackageResponse `json:"packages"`
-	Products          []ProductResponse `json:"products"`
-	ServerTime        time.Time         `json:"server_time"`
+	DeviceId   uuid.UUID `json:"device_id"`
+	DeviceKind string    `json:"device_kind"`
+	// PcOfflineGraceMinutes: hanya bermakna untuk PC warnet (lihat API.md).
+	PcOfflineGraceMinutes int               `json:"pc_offline_grace_minutes"`
+	DeviceName            string            `json:"device_name"`
+	Paired                bool              `json:"paired"`
+	PairCode              *string           `json:"pair_code"`
+	BusinessName          string            `json:"business_name"`
+	IdleMessage           string            `json:"idle_message"`
+	WarnBeforeMinutes     int               `json:"warn_before_minutes"`
+	HdmiInputId           string            `json:"hdmi_input_id"`
+	Station               *StationResponse  `json:"station"`
+	Packages              []PackageResponse `json:"packages"`
+	Products              []ProductResponse `json:"products"`
+	ServerTime            time.Time         `json:"server_time"`
 }
 
 type DeviceCallResponse struct {

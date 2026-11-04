@@ -33,6 +33,12 @@ type httpEnv struct {
 
 func newHTTPEnv(t *testing.T) *httpEnv {
 	t.Helper()
+	return newHTTPEnvDB(t, "sissi_billing_test_routes")
+}
+
+// newHTTPEnvDB: router sungguhan di atas database tes dbName (dikosongkan dulu).
+func newHTTPEnvDB(t *testing.T, dbName string) *httpEnv {
+	t.Helper()
 	ctx := context.Background()
 	base := os.Getenv("TEST_PG_DSN")
 	if base == "" {
@@ -43,15 +49,15 @@ func newHTTPEnv(t *testing.T) *httpEnv {
 		t.Skipf("PostgreSQL tidak tersedia: %v", err)
 	}
 	var exists bool
-	_ = admin.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM pg_database WHERE datname='sissi_billing_test_routes')`).Scan(&exists)
+	_ = admin.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM pg_database WHERE datname=$1)`, dbName).Scan(&exists)
 	if !exists {
-		if _, err := admin.Exec(ctx, `CREATE DATABASE sissi_billing_test_routes`); err != nil {
+		if _, err := admin.Exec(ctx, `CREATE DATABASE `+pgx.Identifier{dbName}.Sanitize()); err != nil {
 			t.Skipf("tidak bisa membuat database tes: %v", err)
 		}
 	}
 	_ = admin.Close(ctx)
 
-	pool, err := pgxpool.New(ctx, base+" dbname=sissi_billing_test_routes")
+	pool, err := pgxpool.New(ctx, base+" dbname="+dbName)
 	if err != nil {
 		t.Skipf("PostgreSQL tidak tersedia: %v", err)
 	}
@@ -61,7 +67,9 @@ func newHTTPEnv(t *testing.T) *httpEnv {
 	}
 	if _, err := pool.Exec(ctx, `TRUNCATE tenants, users, settings, rate_plans, packages, stations, devices, sessions, session_events,
 		products, session_orders, transactions, transaction_items, device_calls, counters, shifts,
-		members, member_ledger, bookings, rate_rules, session_pauses, platform_announcements CASCADE`); err != nil {
+		members, member_ledger, bookings, rate_rules, session_pauses, platform_announcements, sync_outbox, sync_links CASCADE;
+		UPDATE sync_config SET enabled=FALSE, tenant_id=NULL, cloud_url='', sync_key='', last_push_at=NULL, last_error='',
+			last_error_at=NULL, pushed_total=0`); err != nil {
 		t.Fatal(err)
 	}
 	// Pengaturan platform kembali ke bawaan migrasi.
@@ -69,6 +77,7 @@ func newHTTPEnv(t *testing.T) *httpEnv {
 		t.Fatal(err)
 	}
 	t.Setenv("DISABLE_DISCOVERY", "true")
+	t.Setenv("DISABLE_SYNC_WORKER", "true")
 	t.Setenv("WEB_DIR", "")
 	t.Setenv("TRIAL_ENFORCE", "")
 	t.Setenv("TRIAL_DAYS", "")
@@ -89,7 +98,8 @@ type apiResp struct {
 	Message string          `json:"message"`
 	Data    json.RawMessage `json:"data"`
 	Error   *struct {
-		Code string `json:"code"`
+		Code    string `json:"code"`
+		Details any    `json:"details"`
 	} `json:"error"`
 }
 
@@ -120,7 +130,11 @@ func (e *httpEnv) ok(method, path, token string, body any, into any) {
 	e.t.Helper()
 	code, res := e.do(method, path, token, body, "")
 	if code/100 != 2 || !res.Status {
-		e.t.Fatalf("%s %s: HTTP %d %s", method, path, code, res.Message)
+		var detail any
+		if res.Error != nil {
+			detail = res.Error.Details
+		}
+		e.t.Fatalf("%s %s: HTTP %d %s (%v)", method, path, code, res.Message, detail)
 	}
 	if into != nil {
 		if err := json.Unmarshal(res.Data, into); err != nil {

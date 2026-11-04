@@ -10,7 +10,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-const deviceColumns = `id, tenant_id, name, token_hash, pair_code, station_id, model, app_version, ip_address, hdmi_inputs, hdmi_input_id, last_seen_at, paired_at, created_at, updated_at`
+const deviceColumns = `id, kind, specs, tenant_id, name, token_hash, pair_code, station_id, model, app_version, ip_address, hdmi_inputs, hdmi_input_id, last_seen_at, paired_at, created_at, updated_at`
 
 // DeviceRepository. Ada dua kelompok method:
 //
@@ -32,6 +32,8 @@ type DeviceRepository interface {
 	// SetOwnHdmiInputs: daftar input yang dilaporkan TV; clearChoice
 	// mengosongkan pilihan kasir yang sudah tidak ada di TV.
 	SetOwnHdmiInputs(ctx context.Context, id uuid.UUID, inputs []entity.HdmiInput, clearChoice bool) (entity.Device, error)
+	// SetOwnSpecs: spesifikasi yang dilaporkan PC warnet sendiri.
+	SetOwnSpecs(ctx context.Context, id uuid.UUID, specs entity.DeviceSpecs) (entity.Device, error)
 
 	// ── Kasir (tenant dari ctx) ──
 	FindById(context.Context, uuid.UUID) (entity.Device, error)
@@ -61,7 +63,7 @@ type deviceConnection struct{ db *pgxpool.Pool }
 func NewDeviceRepository(db *pgxpool.Pool) DeviceRepository { return &deviceConnection{db: db} }
 
 func scanDevice(row pgx.Row) (d entity.Device, err error) {
-	err = row.Scan(&d.Id, &d.TenantId, &d.Name, &d.TokenHash, &d.PairCode, &d.StationId, &d.Model, &d.AppVersion, &d.IpAddress,
+	err = row.Scan(&d.Id, &d.Kind, &d.Specs, &d.TenantId, &d.Name, &d.TokenHash, &d.PairCode, &d.StationId, &d.Model, &d.AppVersion, &d.IpAddress,
 		&d.HdmiInputs, &d.HdmiInputId, &d.LastSeenAt, &d.PairedAt, &d.CreatedAt, &d.UpdatedAt)
 	if d.HdmiInputs == nil {
 		d.HdmiInputs = []entity.HdmiInput{}
@@ -88,8 +90,8 @@ func collectDevices(rows pgx.Rows, err error) ([]entity.Device, error) {
 // ── TV sendiri ───────────────────────────────────────────────────────────
 
 func (c *deviceConnection) Create(ctx context.Context, d entity.Device) (entity.Device, error) {
-	return scanDevice(conn(ctx, c.db).QueryRow(ctx, `INSERT INTO devices (name, token_hash, pair_code, model, app_version, ip_address, last_seen_at)
-		VALUES ($1,$2,$3,$4,$5,$6,NOW()) RETURNING `+deviceColumns, d.Name, d.TokenHash, d.PairCode, d.Model, d.AppVersion, d.IpAddress))
+	return scanDevice(conn(ctx, c.db).QueryRow(ctx, `INSERT INTO devices (name, token_hash, pair_code, model, app_version, ip_address, last_seen_at, kind, specs)
+		VALUES ($1,$2,$3,$4,$5,$6,NOW(),$7,$8) RETURNING `+deviceColumns, d.Name, d.TokenHash, d.PairCode, d.Model, d.AppVersion, d.IpAddress, d.Kind, d.Specs))
 }
 
 func (c *deviceConnection) FindByTokenHash(ctx context.Context, hash string) (entity.Device, error) {
@@ -121,6 +123,11 @@ func (c *deviceConnection) SetOwnHdmiInputs(ctx context.Context, id uuid.UUID, i
 	return scanDevice(conn(ctx, c.db).QueryRow(ctx, `UPDATE devices SET hdmi_inputs=$1,
 		hdmi_input_id=CASE WHEN $3 THEN '' ELSE hdmi_input_id END, updated_at=NOW()
 		WHERE id=$2 RETURNING `+deviceColumns, inputs, id, clearChoice))
+}
+
+func (c *deviceConnection) SetOwnSpecs(ctx context.Context, id uuid.UUID, specs entity.DeviceSpecs) (entity.Device, error) {
+	return scanDevice(conn(ctx, c.db).QueryRow(ctx, `UPDATE devices SET specs=$1, updated_at=NOW()
+		WHERE id=$2 RETURNING `+deviceColumns, specs, id))
 }
 
 // ── Kasir (tenant dari ctx) ──────────────────────────────────────────────

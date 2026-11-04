@@ -11,7 +11,10 @@ type Setting struct {
 	ReceiptFooter      string
 	IdleMessage        string
 	BookingHoldMinutes int
-	HasQris            bool
-	QrisUpdatedAt      *time.Time
-	UpdatedAt          time.Time
+	// PcOfflineGraceMinutes: lama PC warnet tetap terbuka (sesi argo) saat
+	// koneksi ke server putus.
+	PcOfflineGraceMinutes int
+	HasQris               bool
+	QrisUpdatedAt         *time.Time
+	UpdatedAt             time.Time
 }

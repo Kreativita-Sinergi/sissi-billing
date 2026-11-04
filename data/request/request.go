@@ -45,6 +45,8 @@ type SettingRequest struct {
 	IdleMessage       string  `json:"idle_message"`
 	// 0 = pakai default 15 menit.
 	BookingHoldMinutes int `json:"booking_hold_minutes" binding:"min=0,max=240"`
+	// Lama PC warnet tetap terbuka (sesi argo) saat koneksi putus. nil = tidak diubah.
+	PcOfflineGraceMinutes *int `json:"pc_offline_grace_minutes" binding:"omitempty,min=0,max=240"`
 }
 
 type RatePlanRequest struct {
@@ -65,8 +67,10 @@ type PackageRequest struct {
 }
 
 type StationRequest struct {
-	Code        string    `json:"code" binding:"required"`
-	Name        string    `json:"name" binding:"required"`
+	Code string `json:"code" binding:"required"`
+	Name string `json:"name" binding:"required"`
+	// Kind: console (bawaan) atau pc.
+	Kind        string    `json:"kind" binding:"omitempty,oneof=console pc"`
 	ConsoleType string    `json:"console_type" binding:"required"`
 	RatePlanId  uuid.UUID `json:"rate_plan_id" binding:"required"`
 	SortOrder   int       `json:"sort_order"`
@@ -175,6 +179,24 @@ type DeviceMessageRequest struct {
 type DeviceRegisterRequest struct {
 	Model      string `json:"model"`
 	AppVersion string `json:"app_version"`
+	// Kind: tv (bawaan, aplikasi Android TV) atau pc (aplikasi PC warnet).
+	Kind  string              `json:"kind" binding:"omitempty,oneof=tv pc"`
+	Specs *DeviceSpecsRequest `json:"specs"`
+}
+
+// DeviceSpecsRequest: spesifikasi yang dilaporkan aplikasi PC warnet.
+type DeviceSpecsRequest struct {
+	Hostname string  `json:"hostname" binding:"max=100"`
+	Os       string  `json:"os" binding:"max=120"`
+	Cpu      string  `json:"cpu" binding:"max=160"`
+	RamGb    float64 `json:"ram_gb" binding:"min=0,max=4096"`
+	Gpu      string  `json:"gpu" binding:"max=160"`
+	Mac      string  `json:"mac" binding:"max=40"`
+}
+
+// PcCommandRequest: perintah jarak jauh dari kasir ke PC warnet.
+type PcCommandRequest struct {
+	Command string `json:"command" binding:"required,oneof=lock unlock restart shutdown logoff"`
 }
 
 type DeviceCallRequest struct {

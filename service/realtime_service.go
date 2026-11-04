@@ -42,6 +42,8 @@ const (
 	neutralBusinessName = "Sissi Billing"
 	neutralIdleMessage  = "Masukkan kode pairing di aplikasi kasir"
 	neutralWarnMinutes  = 5
+	// PC yang belum dipasangkan tidak punya sesi; nilai ini hanya pengisi.
+	neutralPcGraceMinutes = 10
 )
 
 // RealtimeService mendorong perubahan ke monitor kasir dan ke TV. Semua
@@ -142,7 +144,7 @@ func (s *realtimeService) PushDeviceState(ctx context.Context, device entity.Dev
 // pemanggil). TV yang belum dipasangkan mendapat pengaturan netral.
 func (s *realtimeService) DeviceState(ctx context.Context, device entity.Device) (response.DeviceStateResponse, error) {
 	state := response.DeviceStateResponse{
-		DeviceId: device.Id, DeviceName: device.Name, Paired: device.TenantId != nil && device.StationId != nil, PairCode: device.PairCode,
+		DeviceId: device.Id, DeviceKind: device.Kind, PcOfflineGraceMinutes: neutralPcGraceMinutes, DeviceName: device.Name, Paired: device.TenantId != nil && device.StationId != nil, PairCode: device.PairCode,
 		BusinessName: neutralBusinessName, IdleMessage: neutralIdleMessage, WarnBeforeMinutes: neutralWarnMinutes,
 		HdmiInputId: device.HdmiInputId,
 		Packages:    []response.PackageResponse{}, Products: []response.ProductResponse{}, ServerTime: time.Now(),
@@ -156,6 +158,7 @@ func (s *realtimeService) DeviceState(ctx context.Context, device entity.Device)
 		return response.DeviceStateResponse{}, err
 	}
 	state.BusinessName, state.IdleMessage, state.WarnBeforeMinutes = setting.BusinessName, setting.IdleMessage, setting.WarnBeforeMinutes
+	state.PcOfflineGraceMinutes = setting.PcOfflineGraceMinutes
 	if device.StationId == nil {
 		return state, nil
 	}

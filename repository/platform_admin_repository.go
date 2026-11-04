@@ -146,7 +146,7 @@ const tenantOverviewQuery = `SELECT ` + tenantColumns + `,
 
 func scanTenantOverview(row pgx.Row) (o entity.TenantOverview, err error) {
 	t := &o.Tenant
-	err = row.Scan(&t.Id, &t.Name, &t.Status, &t.TrialEndsAt, &t.Phone, &t.Kind, &t.PaidUntil, &t.Plan, &t.CreatedAt, &t.UpdatedAt,
+	err = row.Scan(&t.Id, &t.Name, &t.Status, &t.TrialEndsAt, &t.Phone, &t.Kind, &t.PaidUntil, &t.Plan, &t.CreatedAt, &t.UpdatedAt, &t.SyncMode,
 		&o.OwnerName, &o.OwnerUsername, &o.ContactPhone,
 		&o.Stations, &o.Devices, &o.Users, &o.LastLoginAt,
 		&o.LastSessionAt, &o.Sessions30d, &o.Revenue30d)

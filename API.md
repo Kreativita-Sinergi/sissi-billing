@@ -115,6 +115,60 @@ Pesan WebSocket ke TV (`{"type": ..., "data": ...}`):
 (hitung mundur dari `remaining_seconds`). Hitung waktu lokal dari selisih `server_time` agar jam TV yang
 melenceng tidak berpengaruh: `played = played_seconds + (now - server_time)` saat `status == running`.
 
+## PC warnet
+
+Satu rental bisa punya stasiun PlayStation dan PC warnet sekaligus. Billing (argo/paket, tambah
+waktu, jeda, F&B, member, booking, shift, laporan) sama persis; yang berbeda hanya jenisnya:
+
+- `StationResponse.kind`: `console` (PlayStation + Android TV, bawaan) · `pc` (PC warnet).
+  `POST/PUT /stations` menerima `kind` (kosong = `console`). `console_type` tetap dipakai sebagai
+  kelas tarif/paket, mis. `PC Reguler` / `PC VIP`.
+- Aplikasi PC memakai rute `/device/*` yang sama dengan TV, dengan `POST /device/register`
+  `{model, app_version, kind: "pc", specs?: {hostname, os, cpu, ram_gb, gpu, mac}}`.
+  Tanpa `kind` = `tv` (APK TV lama tetap jalan).
+- `PUT /device/specs` (header `X-Device-Token`, khusus PC): spesifikasi terbaru, dikirim setiap tersambung.
+- TV hanya bisa dipasangkan ke stasiun `console`, PC hanya ke stasiun `pc` (400). Sesi tidak bisa
+  dipindah antarjenis. Jenis stasiun tidak bisa diganti selama masih ada perangkat terpasang (409).
+- `DeviceResponse` / `DeviceBrief` membawa `kind`; `DeviceResponse.specs` berisi spesifikasi PC.
+- `DeviceStateResponse.device_kind` dan `pc_offline_grace_minutes` (dari `settings`, 0–240, bawaan 10):
+  bila koneksi ke server putus, PC tetap menghitung sendiri dari potret terakhir. Sesi **paket** terkunci
+  tepat saat jatahnya habis; sesi **argo** tetap terbuka paling lama `pc_offline_grace_minutes` sejak
+  koneksi terakhir, lalu terkunci sampai server terjangkau lagi.
+- `POST /devices/:id/command` (kasir) `{command: lock|unlock|restart|shutdown|logoff}` → pesan WS
+  `command` `{command, from}` ke PC. 400 bila perangkatnya TV, 409 bila PC offline. `unlock` hanya
+  untuk perawatan (tanpa sesi = tanpa tagihan).
+- `POST /devices/:id/test-input` hanya untuk TV (400 untuk PC).
+
+## Sinkron cloud (hybrid: server lokal + internet)
+
+Rental bisa memasang server di PC kasir (jalan tanpa internet) **dan** tetap memantau dari mana saja
+lewat server cloud. Arah data satu jalur: **lokal → cloud**. Server lokal adalah sumber kebenaran; di
+cloud rental itu menjadi **mirror** yang hanya bisa dibaca, jadi tidak pernah ada dua versi data.
+
+1. Di **cloud** (mis. `https://billing.sissi.id`), pemilik login lalu `POST /sync/key` 👑 → `{sync_key}`
+   (sekali tampil; membuat kunci baru membatalkan kunci lama).
+2. Di **server lokal**, pemilik `POST /sync/connect` 👑 `{cloud_url, sync_key}`. Server mengecek kunci
+   (`/sync/ping`), lalu mengantrekan salinan penuh. Selanjutnya setiap perubahan dicatat trigger database
+   ke `sync_outbox` dan dikirim worker tiap ±3 detik (500 perubahan per kiriman). Bila internet putus,
+   antrean menumpuk dengan aman dan dikirim begitu tersambung (jeda coba ulang naik sampai 1 menit).
+3. `GET /sync/status` 👑 → `{local: {enabled, cloud_url, pending, pushed_total, last_push_at, last_error,
+   last_error_at, online}, cloud: {linked, mirror, created_at, created_by, last_push_at, last_ip, pushed_total}}`.
+   `POST /sync/resync` 👑 (lokal) kirim ulang salinan penuh · `POST /sync/disconnect` 👑 (lokal) berhenti &
+   kosongkan antrean · `POST /sync/unlink` 👑 (cloud) hapus kunci, rental kembali bisa diubah di cloud.
+
+Yang disalin: pengaturan (tanpa gambar QRIS), tarif & aturannya, paket, produk, stasiun, member & mutasi
+saldo, shift, sesi (+ linimasa, pesanan, jeda), transaksi & itemnya, booking. **Tidak** disalin: akun
+pengguna (cloud punya akunnya sendiri; `created_by`, `cashier_id`, `shifts.user_id` dikosongkan, nama kasir
+tetap ada), perangkat TV/PC, panggilan, penomoran.
+
+Di rental mirror (`tenant.sync_mode = "mirror"`), semua perubahan data ditolak **409**
+`error.code = "MIRROR_READ_ONLY"`, kecuali ganti password dan `/sync/key`, `/sync/unlink`. Scheduler cloud
+tidak menghentikan sesi / booking rental mirror (yang menghentikan adalah server lokal).
+
+Antarserver (tanpa login, header `X-Sync-Key`): `POST /sync/ping` → `{tenant_name}`;
+`POST /sync/push {changes: [{seq, table, op: upsert|delete|reset, row_id, row}]}` → `{accepted: [seq], skipped,
+tenant_name}`. Perubahan yang relasinya belum ada di cloud tidak masuk `accepted` dan dikirim ulang.
+
 ## Monitor kasir (Windows)
 
 Login: `POST /auth/login {username, password}` → `{token, user, must_change_password, tenant}`. `username` boleh username

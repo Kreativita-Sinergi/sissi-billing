@@ -26,6 +26,8 @@ type DeviceService interface {
 	Call(ctx context.Context, device entity.Device, in request.DeviceCallRequest) (response.DeviceCallResponse, error)
 	Touch(ctx context.Context, device entity.Device, ip, model, appVersion string)
 	ReportInputs(ctx context.Context, device entity.Device, in request.DeviceInputsRequest) error
+	// ReportSpecs: spesifikasi yang dilaporkan PC warnet (tidak berlaku untuk TV).
+	ReportSpecs(ctx context.Context, device entity.Device, in request.DeviceSpecsRequest) error
 
 	// Untuk monitor kasir.
 	List(ctx context.Context) ([]response.DeviceResponse, error)
@@ -38,6 +40,8 @@ type DeviceService interface {
 	Message(ctx context.Context, actor helper.Actor, id uuid.UUID, text string) error
 	Calls(ctx context.Context, status string) ([]response.DeviceCallResponse, error)
 	CloseCall(ctx context.Context, actor helper.Actor, id uuid.UUID) (response.DeviceCallResponse, error)
+	// Command mengirim perintah jarak jauh (kunci/buka/restart/matikan/logoff) ke PC warnet.
+	Command(ctx context.Context, actor helper.Actor, id uuid.UUID, command string) error
 
 	// OnStatus dipasang ke Hub: TV tersambung/terputus.
 	OnStatus(deviceID uuid.UUID, online bool)
@@ -74,7 +78,16 @@ func (s *deviceService) newPairCode(ctx context.Context) string { return newPair
 func (s *deviceService) Register(ctx context.Context, in request.DeviceRegisterRequest, ip string) (response.DeviceRegisterResponse, error) {
 	token := helper.RandomToken(32)
 	code := s.newPairCode(ctx)
+	kind := in.Kind
+	if kind == "" {
+		kind = entity.DeviceKindTV
+	}
+	var specs entity.DeviceSpecs
+	if in.Specs != nil && kind == entity.DeviceKindPC {
+		specs = specsFrom(*in.Specs)
+	}
 	d, err := s.devices.Create(ctx, entity.Device{
+		Kind: kind, Specs: specs,
 		Name: strings.TrimSpace(in.Model), TokenHash: helper.HashToken(token), PairCode: &code,
 		Model: in.Model, AppVersion: in.AppVersion, IpAddress: ip,
 	})
@@ -166,7 +179,7 @@ func (s *deviceService) callPayload(ctx context.Context, in request.DeviceCallRe
 
 func (s *deviceService) view(ctx context.Context, d entity.Device, names map[uuid.UUID]string) response.DeviceResponse {
 	out := response.DeviceResponse{
-		Id: d.Id, Name: d.Name, PairCode: d.PairCode, StationId: d.StationId, Model: d.Model, AppVersion: d.AppVersion,
+		Id: d.Id, Kind: d.Kind, Specs: response.DeviceSpecsResponse(d.Specs), Name: d.Name, PairCode: d.PairCode, StationId: d.StationId, Model: d.Model, AppVersion: d.AppVersion,
 		IpAddress: d.IpAddress, HdmiInputId: d.HdmiInputId, HdmiInputs: make([]response.HdmiInputResponse, 0, len(d.HdmiInputs)),
 		Online: s.hub.IsOnline(d.Id), LastSeenAt: d.LastSeenAt, PairedAt: d.PairedAt, CreatedAt: d.CreatedAt,
 	}
@@ -215,6 +228,9 @@ func (s *deviceService) Pair(ctx context.Context, in request.PairDeviceRequest) 
 	if err != nil {
 		return response.DeviceResponse{}, helper.NewNotFound("Stasiun tidak ditemukan")
 	}
+	if err := checkKindMatch(d, station); err != nil {
+		return response.DeviceResponse{}, err
+	}
 	name := strings.TrimSpace(in.Name)
 	if name == "" {
 		name = station.Name
@@ -240,8 +256,12 @@ func (s *deviceService) Update(ctx context.Context, id uuid.UUID, in request.Upd
 		return response.DeviceResponse{}, helper.NewNotFound("Perangkat tidak ditemukan")
 	}
 	if in.StationId != nil {
-		if _, err := s.stations.FindById(ctx, *in.StationId); err != nil {
+		station, err := s.stations.FindById(ctx, *in.StationId)
+		if err != nil {
 			return response.DeviceResponse{}, helper.NewNotFound("Stasiun tidak ditemukan")
+		}
+		if err := checkKindMatch(before, station); err != nil {
+			return response.DeviceResponse{}, err
 		}
 	}
 	name := strings.TrimSpace(in.Name)
@@ -330,7 +350,7 @@ func (s *deviceService) Identify(ctx context.Context, id uuid.UUID) error {
 		return helper.NewNotFound("Perangkat tidak ditemukan")
 	}
 	if !s.realtime.Device(d.Id, DeviceEventIdentify, map[string]any{"name": d.Name}) {
-		return helper.NewConflict("TV sedang offline")
+		return helper.NewConflict(offlineMessage(d.Kind))
 	}
 	return nil
 }
@@ -369,6 +389,9 @@ func (s *deviceService) TestHdmiInput(ctx context.Context, id uuid.UUID, inputID
 	if err != nil {
 		return helper.NewNotFound("Perangkat tidak ditemukan")
 	}
+	if d.Kind != entity.DeviceKindTV {
+		return helper.NewBadRequest("Input HDMI hanya ada di TV")
+	}
 	if inputID == "" {
 		inputID = d.HdmiInputId
 	} else if !hasInput(d.HdmiInputs, inputID) {
@@ -385,11 +408,12 @@ func hasInput(inputs []entity.HdmiInput, id string) bool {
 }
 
 func (s *deviceService) Message(ctx context.Context, actor helper.Actor, id uuid.UUID, text string) error {
-	if _, err := s.devices.FindById(ctx, id); err != nil {
+	d, err := s.devices.FindById(ctx, id)
+	if err != nil {
 		return helper.NewNotFound("Perangkat tidak ditemukan")
 	}
 	if !s.realtime.Device(id, DeviceEventMessage, map[string]any{"text": strings.TrimSpace(text), "from": actor.Name}) {
-		return helper.NewConflict("TV sedang offline")
+		return helper.NewConflict(offlineMessage(d.Kind))
 	}
 	return nil
 }

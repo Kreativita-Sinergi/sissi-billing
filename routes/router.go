@@ -77,11 +77,16 @@ func NewRouter(workerCtx context.Context, db *pgxpool.Pool, version, httpPort st
 	bookingService := service.NewBookingService(txManager, bookingRepo, stationRepo, memberRepo, pricingRepo, settingRepo,
 		sessionService, realtimeService)
 	reportService := service.NewReportService(reportRepo, sessionRepo, deviceRepo, stationService, hub)
+	syncService := service.NewSyncService(txManager, repository.NewSyncRepository(db), tenantRepo, realtimeService)
 	adminService := service.NewAdminService(txManager, platformAdminRepo, platformRepo, platformService, tenantRepo, userRepo, deviceRepo, hub)
 
 	hub.OnDeviceStatus = deviceService.OnStatus
 
 	service.StartScheduler(workerCtx, sessionService, bookingService)
+	// Pengirim sinkron cloud: diam saja kecuali server lokal ini disambungkan.
+	if os.Getenv("DISABLE_SYNC_WORKER") != "true" {
+		go syncService.Run(workerCtx)
+	}
 	// Discovery UDP hanya berguna di jaringan lokal (instalasi satu rental =
 	// tenant bawaan); matikan di server internet.
 	if os.Getenv("DISABLE_DISCOVERY") != "true" {
@@ -105,6 +110,7 @@ func NewRouter(workerCtx context.Context, db *pgxpool.Pool, version, httpPort st
 	memberBookingController := controller.NewMemberBookingController(memberService, bookingService, catalogService)
 	adminController := controller.NewAdminController(adminService)
 	platformController := controller.NewPlatformController(platformService)
+	syncController := controller.NewSyncController(syncService)
 
 	r := gin.New()
 	// Di belakang nginx: percayai X-Forwarded-For hanya dari proxy yang
@@ -134,12 +140,17 @@ func NewRouter(workerCtx context.Context, db *pgxpool.Pool, version, httpPort st
 	// Halaman depan (Vercel): kontak, catatan harga, lama trial.
 	api.GET("/public/config", platformController.PublicConfig)
 
+	// ── Sinkron antarserver (server lokal → cloud, header X-Sync-Key) ────
+	api.POST("/sync/ping", syncController.Ping)
+	api.POST("/sync/push", syncController.Push)
+
 	// ── Aplikasi Android TV ──────────────────────────────────────────────
 	api.POST("/device/register", deviceController.Register)
 	device := api.Group("/device", middleware.AuthorizeDevice(deviceService, tenantService))
 	device.GET("/state", deviceController.State)
 	device.POST("/call", deviceController.Call)
 	device.PUT("/inputs", deviceController.ReportInputs)
+	device.PUT("/specs", deviceController.ReportSpecs)
 	device.GET("/ws", deviceController.DeviceSocket)
 
 	// ── Monitor kasir (Windows) ──────────────────────────────────────────
@@ -183,6 +194,7 @@ func NewRouter(workerCtx context.Context, db *pgxpool.Pool, version, httpPort st
 	auth.POST("/devices/:id/identify", deviceController.Identify)
 	auth.POST("/devices/:id/test-input", deviceController.TestHdmiInput)
 	auth.POST("/devices/:id/message", deviceController.Message)
+	auth.POST("/devices/:id/command", deviceController.Command)
 	auth.GET("/calls", deviceController.Calls)
 	auth.POST("/calls/:id/done", deviceController.CloseCall)
 	auth.POST("/calls/:id/approve", shiftController.ApproveCall)
@@ -231,6 +243,13 @@ func NewRouter(workerCtx context.Context, db *pgxpool.Pool, version, httpPort st
 
 	owner.DELETE("/members/:id", memberBookingController.DeleteMember)
 	owner.POST("/members/:id/adjust", memberBookingController.Adjust)
+
+	owner.GET("/sync/status", syncController.Status)
+	owner.POST("/sync/key", syncController.CreateKey)
+	owner.POST("/sync/unlink", syncController.Unlink)
+	owner.POST("/sync/connect", syncController.Connect)
+	owner.POST("/sync/disconnect", syncController.Disconnect)
+	owner.POST("/sync/resync", syncController.Resync)
 
 	owner.PUT("/settings", catalogController.SaveSetting)
 	owner.PUT("/settings/qris", catalogController.SaveQris)

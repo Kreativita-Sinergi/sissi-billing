@@ -43,8 +43,29 @@ func expiryAllows(c *gin.Context) bool {
 	return pathAllowedWhenExpired[c.FullPath()]
 }
 
+// Rental "mirror" di cloud adalah salinan dari server lokal di rental: hanya
+// boleh dibaca. Pengecualian: akun sendiri & mengatur/memutus sinkron.
+var pathAllowedForMirror = map[string]bool{
+	"/api/v1/auth/change-password": true,
+	"/api/v1/sync/key":             true,
+	"/api/v1/sync/unlink":          true,
+	"/api/v1/device/inputs":        true,
+	"/api/v1/device/specs":         true,
+}
+
+// CodeMirrorReadOnly: perubahan data ditolak di rental mirror.
+const CodeMirrorReadOnly = "MIRROR_READ_ONLY"
+
+var errMirrorReadOnly = &helper.AppError{
+	Status: http.StatusConflict, Code: CodeMirrorReadOnly,
+	Message: "Data rental ini disalin dari server di rental (mode pantau). Ubah data lewat kasir di rental.",
+}
+
 // checkTenant: nil bila request boleh lanjut untuk rental ini.
 func checkTenant(c *gin.Context, tenants service.TenantService, tenant entity.Tenant) error {
+	if tenant.SyncMode == entity.SyncModeMirror && !expiryAllows(c) && !pathAllowedForMirror[c.FullPath()] {
+		return errMirrorReadOnly
+	}
 	err := tenants.CheckAccess(c.Request.Context(), tenant, time.Now())
 	if err != nil && service.IsExpiryError(err) && expiryAllows(c) {
 		return nil

@@ -428,6 +428,9 @@ func (s *sessionService) Move(ctx context.Context, actor helper.Actor, id uuid.U
 		if !target.IsActive {
 			return helper.NewConflict("Stasiun tujuan sedang dalam perawatan")
 		}
+		if from.Kind != "" && target.Kind != from.Kind {
+			return helper.NewBadRequest("Sesi hanya bisa dipindah ke stasiun sejenis (PlayStation ke PlayStation, PC ke PC)")
+		}
 		sess.StationId = target.Id
 		sess, err = s.sessions.Save(ctx, sess)
 		if repository.IsUniqueViolation(err) {

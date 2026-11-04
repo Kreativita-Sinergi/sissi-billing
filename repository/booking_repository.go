@@ -181,7 +181,8 @@ func (c *bookingConnection) LockStation(ctx context.Context, stationID uuid.UUID
 }
 
 func (c *bookingConnection) TenantsWithOverdueBookings(ctx context.Context, now time.Time) ([]uuid.UUID, error) {
-	rows, err := conn(ctx, c.db).Query(ctx, `SELECT DISTINCT tenant_id FROM bookings WHERE status='booked' AND start_at < $1`, now)
+	rows, err := conn(ctx, c.db).Query(ctx, `SELECT DISTINCT tenant_id FROM bookings WHERE status='booked' AND start_at < $1
+		AND tenant_id NOT IN (SELECT id FROM tenants WHERE sync_mode='mirror')`, now)
 	if err != nil {
 		return nil, err
 	}

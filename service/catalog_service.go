@@ -61,10 +61,18 @@ func (s *catalogService) GetSetting(ctx context.Context) (response.SettingRespon
 }
 
 func (s *catalogService) SaveSetting(ctx context.Context, in request.SettingRequest) (response.SettingResponse, error) {
+	// Kasir lama tidak mengirim pc_offline_grace_minutes: pertahankan nilai tersimpan.
+	grace := 10
+	if in.PcOfflineGraceMinutes != nil {
+		grace = *in.PcOfflineGraceMinutes
+	} else if current, err := s.settings.Get(ctx); err == nil {
+		grace = current.PcOfflineGraceMinutes
+	}
 	st, err := s.settings.Save(ctx, entity.Setting{
 		BusinessName: strings.TrimSpace(in.BusinessName), Address: in.Address, Phone: in.Phone,
 		WarnBeforeMinutes: in.WarnBeforeMinutes, TaxPercent: in.TaxPercent,
 		ReceiptFooter: in.ReceiptFooter, IdleMessage: in.IdleMessage, BookingHoldMinutes: in.BookingHoldMinutes,
+		PcOfflineGraceMinutes: grace,
 	})
 	if err != nil {
 		return response.SettingResponse{}, err

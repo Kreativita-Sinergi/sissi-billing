@@ -22,7 +22,7 @@ func User(u entity.User) response.UserResponse {
 }
 
 func Tenant(t entity.Tenant, now time.Time) response.TenantResponse {
-	out := response.TenantResponse{Id: t.Id, Name: t.Name, Status: t.Status, IsPlatform: t.IsPlatform(), Access: t.Access(now)}
+	out := response.TenantResponse{Id: t.Id, Name: t.Name, Status: t.Status, IsPlatform: t.IsPlatform(), Access: t.Access(now), SyncMode: t.SyncMode}
 	// Tenant platform bukan rental: tidak punya masa uji coba / langganan.
 	if !out.IsPlatform {
 		out.TrialEndsAt, out.DaysLeft = t.TrialEndsAt, t.DaysLeft(now)
@@ -36,7 +36,7 @@ func Setting(s entity.Setting) response.SettingResponse {
 		BusinessName: s.BusinessName, Address: s.Address, Phone: s.Phone,
 		WarnBeforeMinutes: s.WarnBeforeMinutes, TaxPercent: s.TaxPercent,
 		ReceiptFooter: s.ReceiptFooter, IdleMessage: s.IdleMessage, BookingHoldMinutes: s.BookingHoldMinutes,
-		HasQris: s.HasQris, QrisUpdatedAt: s.QrisUpdatedAt, UpdatedAt: s.UpdatedAt,
+		PcOfflineGraceMinutes: s.PcOfflineGraceMinutes, HasQris: s.HasQris, QrisUpdatedAt: s.QrisUpdatedAt, UpdatedAt: s.UpdatedAt,
 	}
 }
 

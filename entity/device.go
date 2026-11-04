@@ -6,8 +6,44 @@ import (
 	"github.com/google/uuid"
 )
 
+// Jenis perangkat klien.
+const (
+	DeviceKindTV = "tv"
+	DeviceKindPC = "pc"
+)
+
+// StationKindFor: jenis stasiun yang boleh dipegang perangkat jenis ini.
+func StationKindFor(deviceKind string) string {
+	if deviceKind == DeviceKindPC {
+		return StationKindPC
+	}
+	return StationKindConsole
+}
+
+// Perintah jarak jauh untuk PC warnet.
+const (
+	PcCommandLock     = "lock"
+	PcCommandUnlock   = "unlock"
+	PcCommandRestart  = "restart"
+	PcCommandShutdown = "shutdown"
+	PcCommandLogoff   = "logoff"
+)
+
+// DeviceSpecs dilaporkan aplikasi PC sendiri.
+type DeviceSpecs struct {
+	Hostname string  `json:"hostname,omitempty"`
+	Os       string  `json:"os,omitempty"`
+	Cpu      string  `json:"cpu,omitempty"`
+	RamGb    float64 `json:"ram_gb,omitempty"`
+	Gpu      string  `json:"gpu,omitempty"`
+	Mac      string  `json:"mac,omitempty"`
+}
+
 type Device struct {
 	Id uuid.UUID
+	// Kind: DeviceKindTV atau DeviceKindPC.
+	Kind  string
+	Specs DeviceSpecs
 	// TenantId nil = TV belum dipasangkan ke rental mana pun.
 	TenantId   *uuid.UUID
 	Name       string

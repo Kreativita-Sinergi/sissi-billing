@@ -47,8 +47,12 @@ func (s *stationService) entityFrom(ctx context.Context, in request.StationReque
 	if _, err := s.pricing.FindRatePlan(ctx, in.RatePlanId); err != nil {
 		return entity.Station{}, helper.NewBadRequest("Tarif yang dipilih tidak ditemukan")
 	}
+	kind := in.Kind
+	if kind == "" {
+		kind = entity.StationKindConsole
+	}
 	return entity.Station{
-		Code: strings.ToUpper(strings.TrimSpace(in.Code)), Name: strings.TrimSpace(in.Name),
+		Code: strings.ToUpper(strings.TrimSpace(in.Code)), Name: strings.TrimSpace(in.Name), Kind: kind,
 		ConsoleType: strings.TrimSpace(in.ConsoleType), RatePlanId: in.RatePlanId, SortOrder: in.SortOrder,
 		IsActive: in.IsActive == nil || *in.IsActive, Note: in.Note,
 	}, nil
@@ -75,6 +79,10 @@ func (s *stationService) Update(ctx context.Context, id uuid.UUID, in request.St
 		return response.StationResponse{}, err
 	}
 	st.Id = id
+	if d, err := s.devices.FindByStation(ctx, id); err == nil && entity.StationKindFor(d.Kind) != st.Kind {
+		return response.StationResponse{}, helper.NewConflict("Stasiun ini masih dipegang " + DeviceKindLabel(d.Kind) +
+			" \"" + d.Name + "\". Lepas dulu perangkatnya sebelum mengganti jenis stasiun.")
+	}
 	_, err = s.stations.Update(ctx, st)
 	if repository.IsUniqueViolation(err) {
 		return response.StationResponse{}, helper.NewConflict("Kode stasiun sudah dipakai")
@@ -214,7 +222,7 @@ func (s *stationService) buildViews(ctx context.Context, stations []entity.Stati
 		planID := st.RatePlanId
 		price, rateName := pb.currentPrice(&planID, plan.PricePerHour, now)
 		view := response.StationResponse{
-			Id: st.Id, Code: st.Code, Name: st.Name, ConsoleType: st.ConsoleType, RatePlanId: st.RatePlanId,
+			Id: st.Id, Code: st.Code, Name: st.Name, Kind: st.Kind, ConsoleType: st.ConsoleType, RatePlanId: st.RatePlanId,
 			RatePlanName: plan.Name, PricePerHour: price, BasePricePerHour: plan.PricePerHour, ActiveRateName: rateName,
 			SortOrder: st.SortOrder, IsActive: st.IsActive, Note: st.Note, Status: StationIdle, ServerTime: now,
 		}
@@ -227,7 +235,7 @@ func (s *stationService) buildViews(ctx context.Context, stations []entity.Stati
 			view.Status = StationMaintenance
 		}
 		if d, ok := deviceByStation[st.Id]; ok {
-			view.Device = &response.DeviceBrief{Id: d.Id, Name: d.Name, Online: s.hub.IsOnline(d.Id), LastSeenAt: d.LastSeenAt}
+			view.Device = &response.DeviceBrief{Id: d.Id, Kind: d.Kind, Name: d.Name, Online: s.hub.IsOnline(d.Id), LastSeenAt: d.LastSeenAt}
 		}
 		if sess, ok := sessionByStation[st.Id]; ok {
 			sv := buildSessionView(sess, orders[sess.Id], now, pb)

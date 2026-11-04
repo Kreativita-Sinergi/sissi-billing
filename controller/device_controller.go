@@ -26,12 +26,14 @@ type DeviceController interface {
 	Message(ctx *gin.Context)
 	Calls(ctx *gin.Context)
 	CloseCall(ctx *gin.Context)
+	Command(ctx *gin.Context)
 	AdminSocket(ctx *gin.Context)
 
 	// Aplikasi TV
 	Register(ctx *gin.Context)
 	State(ctx *gin.Context)
 	ReportInputs(ctx *gin.Context)
+	ReportSpecs(ctx *gin.Context)
 	Call(ctx *gin.Context)
 	DeviceSocket(ctx *gin.Context)
 }
@@ -51,7 +53,7 @@ func (c *deviceController) List(ctx *gin.Context) {
 }
 
 func (c *deviceController) Pair(ctx *gin.Context) {
-	handleBody(ctx, http.StatusOK, "TV berhasil dipasangkan", func(in request.PairDeviceRequest) (response.DeviceResponse, error) {
+	handleBody(ctx, http.StatusOK, "Perangkat berhasil dipasangkan", func(in request.PairDeviceRequest) (response.DeviceResponse, error) {
 		return c.devices.Pair(ctx.Request.Context(), in)
 	})
 }
@@ -73,7 +75,7 @@ func (c *deviceController) Delete(ctx *gin.Context) {
 }
 
 func (c *deviceController) Identify(ctx *gin.Context) {
-	handleDelete(ctx, "Layar TV sedang berkedip", func(id uuid.UUID) error { return c.devices.Identify(ctx.Request.Context(), id) })
+	handleDelete(ctx, "Layar perangkat sedang berkedip", func(id uuid.UUID) error { return c.devices.Identify(ctx.Request.Context(), id) })
 }
 
 func (c *deviceController) TestHdmiInput(ctx *gin.Context) {
@@ -88,8 +90,40 @@ func (c *deviceController) ReportInputs(ctx *gin.Context) {
 	})
 }
 
+func (c *deviceController) ReportSpecs(ctx *gin.Context) {
+	handleBody(ctx, http.StatusOK, "Spesifikasi tersimpan", func(in request.DeviceSpecsRequest) (any, error) {
+		return nil, c.devices.ReportSpecs(ctx.Request.Context(), currentDevice(ctx), in)
+	})
+}
+
+var pcCommandMessages = map[string]string{
+	entity.PcCommandLock:     "PC dikunci",
+	entity.PcCommandUnlock:   "PC dibuka untuk perawatan",
+	entity.PcCommandRestart:  "PC sedang dinyalakan ulang",
+	entity.PcCommandShutdown: "PC sedang dimatikan",
+	entity.PcCommandLogoff:   "Akun Windows PC sedang keluar",
+}
+
+func (c *deviceController) Command(ctx *gin.Context) {
+	id, err := uuid.Parse(ctx.Param("id"))
+	if err != nil {
+		helper.RespondError(ctx, helper.NewBadRequest("ID tidak valid"), "id")
+		return
+	}
+	var in request.PcCommandRequest
+	if err := ctx.ShouldBindJSON(&in); err != nil {
+		helper.RespondError(ctx, helper.NewBadRequest("Perintah tidak dikenal"), "command")
+		return
+	}
+	if err := c.devices.Command(ctx.Request.Context(), helper.GetActor(ctx), id, in.Command); err != nil {
+		helper.RespondError(ctx, err, "")
+		return
+	}
+	ctx.JSON(http.StatusOK, helper.BuildResponse(true, pcCommandMessages[in.Command], nil))
+}
+
 func (c *deviceController) Message(ctx *gin.Context) {
-	handleIDBody(ctx, "Pesan terkirim ke TV", func(id uuid.UUID, in request.DeviceMessageRequest) (any, error) {
+	handleIDBody(ctx, "Pesan terkirim", func(id uuid.UUID, in request.DeviceMessageRequest) (any, error) {
 		return nil, c.devices.Message(ctx.Request.Context(), helper.GetActor(ctx), id, in.Text)
 	})
 }
@@ -119,7 +153,7 @@ func (c *deviceController) AdminSocket(ctx *gin.Context) {
 }
 
 func (c *deviceController) Register(ctx *gin.Context) {
-	handleBody(ctx, http.StatusCreated, "TV terdaftar", func(in request.DeviceRegisterRequest) (response.DeviceRegisterResponse, error) {
+	handleBody(ctx, http.StatusCreated, "Perangkat terdaftar", func(in request.DeviceRegisterRequest) (response.DeviceRegisterResponse, error) {
 		return c.devices.Register(ctx.Request.Context(), in, ctx.ClientIP())
 	})
 }

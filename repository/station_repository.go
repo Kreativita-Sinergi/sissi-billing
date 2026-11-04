@@ -10,7 +10,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-const stationColumns = `id, code, name, console_type, rate_plan_id, sort_order, is_active, note, created_at, updated_at`
+const stationColumns = `id, code, name, kind, console_type, rate_plan_id, sort_order, is_active, note, created_at, updated_at`
 
 // StationRepository: semua method disaring tenant di ctx.
 type StationRepository interface {
@@ -26,7 +26,7 @@ type stationConnection struct{ db *pgxpool.Pool }
 func NewStationRepository(db *pgxpool.Pool) StationRepository { return &stationConnection{db: db} }
 
 func scanStation(row pgx.Row) (s entity.Station, err error) {
-	err = row.Scan(&s.Id, &s.Code, &s.Name, &s.ConsoleType, &s.RatePlanId, &s.SortOrder, &s.IsActive, &s.Note, &s.CreatedAt, &s.UpdatedAt)
+	err = row.Scan(&s.Id, &s.Code, &s.Name, &s.Kind, &s.ConsoleType, &s.RatePlanId, &s.SortOrder, &s.IsActive, &s.Note, &s.CreatedAt, &s.UpdatedAt)
 	return
 }
 
@@ -35,8 +35,8 @@ func (c *stationConnection) Create(ctx context.Context, s entity.Station) (entit
 	if err != nil {
 		return entity.Station{}, err
 	}
-	return scanStation(conn(ctx, c.db).QueryRow(ctx, `INSERT INTO stations (tenant_id, code, name, console_type, rate_plan_id, sort_order, is_active, note)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING `+stationColumns, tid, s.Code, s.Name, s.ConsoleType, s.RatePlanId, s.SortOrder, s.IsActive, s.Note))
+	return scanStation(conn(ctx, c.db).QueryRow(ctx, `INSERT INTO stations (tenant_id, code, name, console_type, rate_plan_id, sort_order, is_active, note, kind)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING `+stationColumns, tid, s.Code, s.Name, s.ConsoleType, s.RatePlanId, s.SortOrder, s.IsActive, s.Note, s.Kind))
 }
 
 func (c *stationConnection) Update(ctx context.Context, s entity.Station) (entity.Station, error) {
@@ -45,8 +45,8 @@ func (c *stationConnection) Update(ctx context.Context, s entity.Station) (entit
 		return entity.Station{}, err
 	}
 	return scanStation(conn(ctx, c.db).QueryRow(ctx, `UPDATE stations SET code=$1, name=$2, console_type=$3, rate_plan_id=$4,
-		sort_order=$5, is_active=$6, note=$7, updated_at=NOW() WHERE id=$8 AND tenant_id=$9 AND deleted_at IS NULL RETURNING `+stationColumns,
-		s.Code, s.Name, s.ConsoleType, s.RatePlanId, s.SortOrder, s.IsActive, s.Note, s.Id, tid))
+		sort_order=$5, is_active=$6, note=$7, kind=$10, updated_at=NOW() WHERE id=$8 AND tenant_id=$9 AND deleted_at IS NULL RETURNING `+stationColumns,
+		s.Code, s.Name, s.ConsoleType, s.RatePlanId, s.SortOrder, s.IsActive, s.Note, s.Id, tid, s.Kind))
 }
 
 // Delete menghapus (lunak) stasiun. TV yang terpasang harus sudah dilepas

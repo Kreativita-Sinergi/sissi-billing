@@ -37,6 +37,8 @@ type Tenant struct {
 	Phone       string
 	// Kind: TenantKindRental atau TenantKindPlatform.
 	Kind string
+	// SyncMode: SyncModeNone atau SyncModeMirror (salinan read-only dari server lokal).
+	SyncMode string
 	// PaidUntil: akhir masa langganan yang sudah dibayar (nil = belum pernah
 	// berlangganan). Plan: nama paket bebas, mis. "Bulanan".
 	PaidUntil *time.Time
