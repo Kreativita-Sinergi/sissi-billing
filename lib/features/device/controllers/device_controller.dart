@@ -85,6 +85,38 @@ class DeviceController extends _$DeviceController {
     _pollTimer = Timer.periodic(AppConfig.pollInterval, (_) => _poll(gen));
   }
 
+  /// Simpan server baru lalu mulai ulang. Token server lama tidak berlaku,
+  /// jadi TV mendaftar ulang dan menampilkan kode pairing baru.
+  Future<void> connectTo(String serverUrl) async {
+    if (_store.serverUrl != serverUrl) {
+      await _store.setToken(null);
+      state = state.copyWith(device: null, receivedAt: null, pairCode: null);
+    }
+    await _store.setServerUrl(serverUrl);
+    state = state.copyWith(setupError: null);
+    await boot();
+  }
+
+  /// Buka layar pilih server ("Ganti Server"). Koneksi dihentikan selama
+  /// layar ini terbuka supaya percobaan ulang tidak memindahkan layar.
+  void openSetup() {
+    _generation++;
+    _stopLink();
+    state = state.copyWith(phase: AppPhase.setup);
+  }
+
+  /// Kembali dari layar pilih server tanpa mengganti server.
+  Future<void> cancelSetup() async {
+    final device = state.device;
+    state = state.copyWith(
+      setupError: null,
+      phase: device == null
+          ? AppPhase.booting
+          : (device.paired ? AppPhase.ready : AppPhase.pairing),
+    );
+    await boot();
+  }
+
   /// Tarik state sekarang (mis. saat aplikasi kembali ke depan).
   Future<void> refresh() => _poll(_generation);
 

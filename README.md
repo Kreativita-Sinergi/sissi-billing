@@ -5,16 +5,34 @@ menjalankan aplikasi ini; TV tersambung ke PlayStation lewat HDMI, dan aplikasi
 menampilkan status stasiun, sisa waktu, tagihan berjalan, serta tombol untuk
 memanggil kasir, memesan makanan, dan menambah waktu.
 
-Server (Go) harus sudah berjalan di jaringan lokal — lihat
+TV memakai server internet `https://apibilling.sissi.id` secara bawaan, atau
+server lokal (Go) yang berjalan di PC rental — lihat
 `../sissi-billing-service/API.md`.
 
 ## Alur di TV
 
 1. **Izin** — layar pertama setelah dipasang: izinkan *tampil di atas aplikasi lain*
-   (dilewati bila dipasang dengan `scripts/install_tv.sh`). Server sudah pasti
-   `https://apibilling.sissi.id` (tertanam di aplikasi; tidak ada pilihan server).
+   (dilewati bila dipasang dengan `scripts/install_tv.sh`). TV langsung memakai
+   server internet `https://apibilling.sissi.id` — tidak perlu memilih apa pun.
    Bila server belum terjangkau, TV menampilkan "Menghubungkan ke server…" dan
-   mencoba ulang sendiri. Build untuk server lain:
+   mencoba ulang sendiri.
+
+   **Server lokal (LAN, tetap jalan tanpa internet).** Di layar pairing atau
+   layar "Menghubungkan ke server…", tekan **Ganti Server**. Layar *Pilih Server*
+   berisi:
+   - **Server internet (bawaan)** — `apibilling.sissi.id`;
+   - **Server lokal di jaringan ini** — ditemukan otomatis lewat broadcast UDP
+     (port 47900) ke PC server di Wi-Fi/LAN yang sama; **Cari Ulang** untuk
+     mencari lagi;
+   - **Alamat manual** — ketik IP dengan tombol angka remote / papan angka di
+     layar (mis. `192.168.1.5`, port bawaan 8080), atau **Ketik** untuk keyboard
+     layar (nama domain).
+
+   Semua bisa dipilih dengan D-pad; **Kembali** membatalkan. Server yang dipilih
+   tersimpan dan dipakai lagi setelah TV dinyalakan ulang. Ganti server = TV
+   mendaftar ulang dan menampilkan kode pairing baru (pasangkan lagi di kasir
+   server tersebut). Pastikan IP PC server tetap (DHCP reservation di router).
+   Build dengan server bawaan lain:
    `flutter build apk --dart-define=SERVER_URL=http://192.168.1.5:8080`.
 2. **Pasangkan** — TV mendaftar otomatis (`POST /device/register`) lalu
    menampilkan **kode 6 digit**. Di PC kasir buka **Sissi Billing → Perangkat TV →
@@ -41,7 +59,7 @@ Saat PlayStation dimainkan, input HDMI berada di depan aplikasi. Agar layar
 *Tampilkan di atas aplikasi lain* (`SYSTEM_ALERT_WINDOW`).
 
 Izin ini diminta di **langkah pertama** saat aplikasi baru dipasang, sebelum
-memilih server. Tekan **Buka Pengaturan**, pilih **Sissi Billing**, aktifkan
+pairing. Tekan **Buka Pengaturan**, pilih **Sissi Billing**, aktifkan
 izinnya, lalu tekan Kembali — aplikasi mendeteksinya dan lanjut sendiri.
 Android tidak bisa memberi izin ini otomatis saat APK dipasang dari flashdisk/file
 manager; kalau dipasang dengan `./scripts/install_tv.sh`, izinnya langsung
@@ -91,7 +109,7 @@ lib/
   core/       config, network (Dio/Retrofit), platform (MethodChannel sissi/tv), storage, theme, utils
   shared/     widget TV (TvFocusable, TvButton, TvCanvas, latar animasi), motion
   features/
-    setup/    layar "menghubungkan ke server" (server tetap, tanpa pilihan)
+    setup/    layar "menghubungkan ke server" & pilih server (internet / LAN via UDP / manual)
     device/   model state, API, WebSocket, DeviceController, hitungan waktu
     pairing/  layar kode pasang
     station/  idle, perawatan, bermain, waktu habis

@@ -6,6 +6,7 @@ import 'package:sissi_billing_tv/features/device/controllers/device_controller.d
 import 'package:sissi_billing_tv/features/device/models/device_view_state.dart';
 import 'package:sissi_billing_tv/features/pairing/views/screens/pairing_screen.dart';
 import 'package:sissi_billing_tv/features/setup/views/screens/connect_screen.dart';
+import 'package:sissi_billing_tv/features/setup/views/screens/setup_screen.dart';
 import 'package:sissi_billing_tv/features/station/views/screens/station_screen.dart';
 import 'package:sissi_billing_tv/features/system/controllers/system_controller.dart';
 import 'package:sissi_billing_tv/features/system/views/screens/permission_screen.dart';
@@ -17,12 +18,14 @@ abstract final class AppRoutes {
   static const splash = '/';
   static const permission = '/permission';
   static const connecting = '/connecting';
+  static const setup = '/setup';
   static const pairing = '/pairing';
   static const station = '/station';
 
   static String forPhase(AppPhase phase) => switch (phase) {
     AppPhase.booting => splash,
     AppPhase.connecting => connecting,
+    AppPhase.setup => setup,
     AppPhase.pairing => pairing,
     AppPhase.ready => station,
   };
@@ -76,6 +79,10 @@ GoRouter router(Ref ref) {
       GoRoute(
         path: AppRoutes.connecting,
         pageBuilder: (_, s) => fade(s, const ConnectScreen()),
+      ),
+      GoRoute(
+        path: AppRoutes.setup,
+        pageBuilder: (_, s) => fade(s, const SetupScreen()),
       ),
       GoRoute(
         path: AppRoutes.pairing,

@@ -16,12 +16,10 @@ class LocalStore {
 
   String? get serverUrl => _prefs.getString(_kServer);
 
-  /// Pakai [url] sebagai server. Bila berbeda dari yang tersimpan (mis. TV
-  /// dulu dipasangkan ke server lokal), token lama dibuang supaya TV
-  /// mendaftar ulang dan menampilkan kode pairing baru.
-  Future<void> pinServer(String url) async {
-    if (serverUrl == url) return;
-    await _prefs.remove(_kToken);
+  /// Pakai [url] hanya bila belum ada server tersimpan (TV baru dipasang).
+  /// Server yang pernah dipilih (lokal atau internet) tidak ditimpa.
+  Future<void> useDefaultServer(String url) async {
+    if (serverUrl != null) return;
     await _prefs.setString(_kServer, url);
   }
 

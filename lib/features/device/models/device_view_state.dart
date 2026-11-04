@@ -6,7 +6,8 @@ part 'device_view_state.freezed.dart';
 
 /// Layar mana yang harus tampil.
 /// `connecting` = server belum terjangkau (TV terus mencoba ulang).
-enum AppPhase { booting, connecting, pairing, ready }
+/// `setup` = pilih server (dibuka manual lewat "Ganti Server").
+enum AppPhase { booting, connecting, setup, pairing, ready }
 
 /// Status koneksi realtime ke server.
 enum LinkStatus { connecting, online, offline }

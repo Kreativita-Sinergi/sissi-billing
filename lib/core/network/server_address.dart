@@ -46,3 +46,10 @@ String displayServer(String serverUrl) {
   if (uri.scheme == 'https' && uri.port == 443) return uri.host;
   return '${uri.host}:${uri.port}';
 }
+
+/// URL server bawaan (internet) yang sudah dinormalkan.
+String get defaultServerUrl => normalizeServerUrl(AppConfig.serverUrl)!;
+
+/// Apakah [serverUrl] adalah server bawaan (internet).
+bool isDefaultServer(String serverUrl) =>
+    normalizeServerUrl(serverUrl) == defaultServerUrl;

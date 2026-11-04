@@ -10,9 +10,8 @@ import 'package:sissi_billing_tv/shared/widgets/animated_backdrop.dart';
 import 'package:sissi_billing_tv/shared/widgets/brand_logo.dart';
 import 'package:sissi_billing_tv/shared/widgets/tv_button.dart';
 
-/// Server belum terjangkau (internet putus / server mati). Tidak ada yang
-/// perlu dipilih — servernya sudah pasti — jadi TV cukup menunggu sambil
-/// mencoba ulang sendiri setiap beberapa detik.
+/// Server belum terjangkau (internet putus / server lokal mati). TV menunggu
+/// sambil mencoba ulang sendiri; **Ganti Server** membuka pilihan server.
 class ConnectScreen extends ConsumerWidget {
   const ConnectScreen({super.key});
 
@@ -22,6 +21,7 @@ class ConnectScreen extends ConsumerWidget {
     final server = view.serverUrl == null
         ? '-'
         : displayServer(view.serverUrl!);
+    final cloud = view.serverUrl == null || isDefaultServer(view.serverUrl!);
     final calm = Motion.reduced(context);
 
     Widget icon = Container(
@@ -75,18 +75,33 @@ class ConnectScreen extends ConsumerWidget {
               ),
               const SizedBox(height: 12),
               Text(
-                'Pastikan TV tersambung ke internet. TV mencoba lagi otomatis.',
+                cloud
+                    ? 'Pastikan TV tersambung ke internet. TV mencoba lagi otomatis.'
+                    : 'Pastikan PC server menyala dan TV di Wi-Fi/LAN yang sama. '
+                          'TV mencoba lagi otomatis.',
                 textAlign: TextAlign.center,
                 style: AppText.body.copyWith(color: AppColors.textFaint),
               ),
               const SizedBox(height: 40),
-              TvButton(
-                label: 'Coba sekarang',
-                icon: Icons.refresh_rounded,
-                primary: true,
-                autofocus: true,
-                onPressed: () =>
-                    ref.read(deviceControllerProvider.notifier).boot(),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TvButton(
+                    label: 'Coba sekarang',
+                    icon: Icons.refresh_rounded,
+                    primary: true,
+                    autofocus: true,
+                    onPressed: () =>
+                        ref.read(deviceControllerProvider.notifier).boot(),
+                  ),
+                  const SizedBox(width: 24),
+                  TvButton(
+                    label: 'Ganti Server',
+                    icon: Icons.settings_ethernet_rounded,
+                    onPressed: () =>
+                        ref.read(deviceControllerProvider.notifier).openSetup(),
+                  ),
+                ],
               ),
               const Spacer(),
               Text(

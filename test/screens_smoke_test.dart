@@ -20,13 +20,47 @@ import 'package:sissi_billing_tv/features/device/controllers/live_session_provid
 import 'package:sissi_billing_tv/features/device/models/device_state.dart';
 import 'package:sissi_billing_tv/features/device/models/device_view_state.dart';
 import 'package:sissi_billing_tv/features/device/models/ws_event.dart';
+import 'package:sissi_billing_tv/features/setup/models/discovered_server.dart';
+import 'package:sissi_billing_tv/features/setup/services/discovery_service.dart';
 
 class _FakeDevice extends DeviceController {
   _FakeDevice(this.initial);
   final DeviceViewState initial;
 
+  /// Server yang dipilih lewat layar pilih server.
+  String? connectedTo;
+
   @override
   DeviceViewState build() => initial;
+
+  @override
+  void openSetup() => state = state.copyWith(phase: AppPhase.setup);
+
+  @override
+  Future<void> connectTo(String serverUrl) async {
+    connectedTo = serverUrl;
+    state = state.copyWith(serverUrl: serverUrl, phase: AppPhase.pairing);
+  }
+}
+
+class _FakeDiscovery extends DiscoveryService {
+  @override
+  Stream<DiscoveredServer> discover({Duration timeout = Duration.zero}) =>
+      Stream.fromIterable(const [
+        DiscoveredServer(
+          name: 'Sissi Game Center',
+          host: '192.168.1.20',
+          port: 8080,
+        ),
+        DiscoveredServer(
+          name: 'Sissi Cabang 2',
+          host: '192.168.1.31',
+          port: 8080,
+        ),
+      ]);
+
+  @override
+  Future<bool> probe(String serverUrl) async => true;
 }
 
 Future<void> _loadFonts() async {
@@ -79,6 +113,15 @@ Map<String, DeviceViewState> _scenarios() {
       phase: AppPhase.connecting,
       serverUrl: 'https://apibilling.sissi.id:443',
       setupError: 'Server apibilling.sissi.id tidak terjangkau.',
+    ),
+    'connecting_lan': const DeviceViewState(
+      phase: AppPhase.connecting,
+      serverUrl: 'http://192.168.1.20:8080',
+      setupError: 'Server 192.168.1.20:8080 tidak terjangkau.',
+    ),
+    'setup': const DeviceViewState(
+      phase: AppPhase.setup,
+      serverUrl: 'https://apibilling.sissi.id:443',
     ),
     'pairing': DeviceViewState(
       phase: AppPhase.pairing,
@@ -147,6 +190,7 @@ Future<GlobalKey> _pumpApp(
   double dpr = 1,
   bool overlayPrompted = true,
   bool overlayGranted = false,
+  _FakeDevice? device,
 }) async {
   SharedPreferences.setMockInitialValues({'overlay_prompted': overlayPrompted});
   final prefs = await SharedPreferences.getInstance();
@@ -165,8 +209,11 @@ Future<GlobalKey> _pumpApp(
     ProviderScope(
       overrides: [
         localStoreProvider.overrideWithValue(LocalStore(prefs)),
-        deviceControllerProvider.overrideWith(() => _FakeDevice(view)),
+        deviceControllerProvider.overrideWith(
+          () => device ?? _FakeDevice(view),
+        ),
         tickerProvider.overrideWith((ref) => Stream.value(_receivedAt)),
+        discoveryServiceProvider.overrideWithValue(_FakeDiscovery()),
       ],
       child: RepaintBoundary(key: boundary, child: const SissiTvApp()),
     ),
@@ -294,6 +341,74 @@ void main() {
     expect(find.text('Menghubungkan ke server…'), findsOneWidget);
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getBool('overlay_prompted'), isTrue);
+    await _unmount(tester);
+  });
+
+  testWidgets('pairing: Ganti Server opens the server picker', (tester) async {
+    await _pumpApp(tester, _scenarios()['pairing']!);
+    expect(find.text('Ganti Server'), findsOneWidget);
+    await _press(tester, LogicalKeyboardKey.select);
+    await _settle(tester);
+    expect(find.text('Pilih Server'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await _unmount(tester);
+  });
+
+  testWidgets('connecting: Ganti Server is reachable with the D-pad', (
+    tester,
+  ) async {
+    await _pumpApp(tester, _scenarios()['connecting_lan']!);
+    expect(find.textContaining('PC server menyala'), findsOneWidget);
+    await _press(tester, LogicalKeyboardKey.arrowRight);
+    await _press(tester, LogicalKeyboardKey.select);
+    await _settle(tester);
+    expect(find.text('Pilih Server'), findsOneWidget);
+    await _unmount(tester);
+  });
+
+  testWidgets('setup: lists LAN servers and the built-in internet server', (
+    tester,
+  ) async {
+    final view = _scenarios()['setup']!;
+    final device = _FakeDevice(view);
+    final boundary = await _pumpApp(tester, view, device: device);
+    expect(find.text('Server internet (bawaan)'), findsOneWidget);
+    expect(find.text('apibilling.sissi.id'), findsOneWidget);
+    expect(find.text('Sissi Game Center'), findsOneWidget);
+    expect(find.text('192.168.1.31:8080'), findsOneWidget);
+    await _shot(tester, boundary, 'setup_servers');
+    // Fokus pindah ke server pertama yang ditemukan; OK = pakai server itu.
+    await _press(tester, LogicalKeyboardKey.select);
+    await _settle(tester);
+    expect(device.connectedTo, 'http://192.168.1.20:8080');
+    await _unmount(tester);
+  });
+
+  testWidgets('setup: D-pad up reaches the internet server', (tester) async {
+    final view = _scenarios()['setup']!.copyWith(
+      serverUrl: 'http://192.168.1.20:8080',
+    );
+    final device = _FakeDevice(view);
+    await _pumpApp(tester, view, device: device);
+    await _press(tester, LogicalKeyboardKey.arrowUp);
+    await _press(tester, LogicalKeyboardKey.arrowUp);
+    await _press(tester, LogicalKeyboardKey.select);
+    await _settle(tester);
+    expect(device.connectedTo, 'https://apibilling.sissi.id:443');
+    await _unmount(tester);
+  });
+
+  testWidgets('setup: remote digits type a manual address', (tester) async {
+    await _pumpApp(tester, _scenarios()['setup']!);
+    for (final k in [
+      LogicalKeyboardKey.digit1,
+      LogicalKeyboardKey.digit0,
+      LogicalKeyboardKey.period,
+      LogicalKeyboardKey.digit5,
+    ]) {
+      await _press(tester, k);
+    }
+    expect(find.text('10.5'), findsOneWidget);
     await _unmount(tester);
   });
 }

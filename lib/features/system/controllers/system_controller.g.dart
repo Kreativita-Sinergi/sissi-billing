@@ -60,7 +60,7 @@ final class SystemEffectsProvider extends $FunctionalProvider<void, void, void>
   }
 }
 
-String _$systemEffectsHash() => r'f31d79f2dafd37725441ac572f5bd4eb5a37d9d2';
+String _$systemEffectsHash() => r'dcaf3f5d64861464841ab9c6a4d0a56720e78779';
 
 /// Langkah pertama setelah aplikasi dipasang: minta izin overlay sebelum
 /// memilih server, supaya layar Waktu Habis & hitung mundur bisa tampil di

@@ -38,7 +38,7 @@ void systemEffects(Ref ref) {
       (prev, next) {
         if (next == AppPhase.ready) {
           native.startKeepAlive();
-        } else if (next == AppPhase.connecting) {
+        } else if (next == AppPhase.connecting || next == AppPhase.setup) {
           native.stopKeepAlive();
         }
       },
