@@ -13,8 +13,13 @@ backup-database.bat        ← backup manual / terjadwal
 uninstall.bat
 ```
 
+Paket siap pakai (zip berisi semua di atas) bisa diunduh di **billing.sissi.id/server**;
+dirakit dengan `./deploy/windows/package.sh` dan diterbitkan dengan `./deploy/windows/publish.sh`.
+
 1. Instal PostgreSQL 15+ (centang *Command Line Tools*), buat database `sissi_billing`.
-2. Isi `.env`, lalu klik kanan `install.bat` → **Run as administrator**. Skrip ini:
+2. Klik kanan `install.bat` → **Run as administrator**. Pertama kali, `.env` dibuat dari
+   `.env.example` dan dibuka di Notepad: isi `DB_PASS`, simpan, lalu jalankan `install.bat`
+   lagi. `JWT_SECRET` diisi acak otomatis bila masih kosong. Skrip ini lalu:
    - membuka TCP 8080 & UDP 47900 di Windows Firewall (jaringan Private),
    - menyalakan server otomatis setiap Windows login (tanpa jendela),
    - membuat backup harian jam 23:30 ke `backups\` (disimpan 30 hari).

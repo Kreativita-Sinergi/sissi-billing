@@ -1,0 +1,37 @@
+name: Windows scripts
+
+# Uji skrip pasang Windows (deploy/windows) di Windows sungguhan.
+on:
+  push:
+    branches: [main]
+    paths: ['deploy/windows/**', '.github/workflows/windows-scripts.yml']
+  workflow_dispatch:
+
+jobs:
+  install-bat:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: install.bat mengisi JWT_SECRET acak, sekali saja
+        shell: cmd
+        working-directory: deploy/windows
+        run: |
+          (echo DB_PASS=x& echo JWT_SECRET=& echo WEB_DIR=web) > .env
+          findstr /b /c:"powershell " install.bat > jwt.bat
+          call jwt.bat || exit /b 1
+          type .env
+          findstr /r /c:"^JWT_SECRET=[0-9a-f][0-9a-f]*$" .env > first.txt || exit /b 1
+          call jwt.bat || exit /b 1
+          findstr /r /c:"^JWT_SECRET=[0-9a-f][0-9a-f]*$" .env > second.txt || exit /b 1
+          fc first.txt second.txt || exit /b 1
+          findstr /c:"WEB_DIR=web" .env || exit /b 1
+
+      - name: Contoh bawaan juga diganti
+        shell: cmd
+        working-directory: deploy/windows
+        run: |
+          (echo JWT_SECRET=ganti-dengan-string-acak-panjang& echo PORT=8080) > .env
+          call jwt.bat || exit /b 1
+          findstr /c:"ganti-dengan" .env && exit /b 1
+          findstr /r /c:"^JWT_SECRET=[0-9a-f][0-9a-f]*$" .env || exit /b 1
