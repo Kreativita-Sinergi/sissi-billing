@@ -155,7 +155,7 @@ export function HowItWorks() {
       title: 'Pasang aplikasi TV',
       text: (
         <>
-          <a href="#aplikasi-tv" className="font-bold text-primary hover:underline">Unduh aplikasi Sissi TV</a> dan pasang di Android TV. Kode 6 digit tampil di layar — masukkan di menu <b className="font-bold text-ink">Perangkat TV</b>.
+          <a href="#aplikasi-tv" className="font-bold text-primary hover:underline">Unduh aplikasi Sissi TV</a> dan pasang di Android TV. Kode 6 digit tampil di layar — masukkan di menu <b className="font-bold text-ink">Perangkat</b>.
         </>
       ),
       visual: <PairCodeMock />,
@@ -286,7 +286,7 @@ export function AppDownloads() {
       steps: [
         'Instal PostgreSQL 15+ di PC server dan buat database sissi_billing.',
         <>Ekstrak zip, klik kanan <Code>install.bat</Code> → Run as administrator, lalu isi password database dan buat password akun admin &amp; kasir. {SMARTSCREEN}</>,
-        <>Buka kasir di <Code>http://IP-PC-server:8080</Code>; di TV/PC pilih server tersebut lewat Ganti Server.</>,
+        <>Buka kasir di <Code>http://IP-PC-server:8080</Code>; di TV pilih server tersebut lewat Ganti Server, di PC lewat pengaturan admin.</>,
       ],
       shortUrl: SERVER_PKG.shortUrl,
     },
@@ -398,7 +398,7 @@ export function Guide() {
               {GUIDE_PDF.pages} halaman · {GUIDE_PDF.size} · Bahasa Indonesia
             </p>
             <ul className="relative mt-4 space-y-1.5 text-[14px] text-white/80">
-              {['Daftar & persiapan rental', 'Memasang & memasangkan TV', 'Kerja harian kasir', 'Laporan, member & booking', 'Tips & jika ada masalah'].map((t) => (
+              {['Daftar & persiapan rental', 'Memasang TV & PC warnet', 'Kerja harian kasir', 'Laporan, member & booking', 'Server lokal & mati lampu', 'Tips & jika ada masalah'].map((t) => (
                 <li key={t} className="flex items-center gap-2">
                   <Check className="size-4 shrink-0 text-primary" aria-hidden />
                   {t}

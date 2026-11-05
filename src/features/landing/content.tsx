@@ -51,16 +51,16 @@ export const GUIDE_STAGES: { title: string; steps: ReactNode[] }[] = [
     steps: [
       <>Daftar di halaman ini, lalu ikuti kotak <b className="font-bold text-ink">Mulai di sini</b> di Beranda.</>,
       <><b className="font-bold text-ink">Pengaturan</b>: isi nama &amp; alamat rental, lalu upload gambar QRIS.</>,
-      <><b className="font-bold text-ink">Stasiun &amp; Tarif</b>: atur harga per jam, happy hour, paket, dan satu stasiun untuk setiap TV.</>,
+      <><b className="font-bold text-ink">Stasiun &amp; Tarif</b>: atur harga per jam, happy hour, paket, dan satu stasiun untuk setiap TV atau PC.</>,
       <>Buat akun kasir di <b className="font-bold text-ink">Pengguna</b> dan isi menu di <b className="font-bold text-ink">Produk F&amp;B</b>.</>,
     ],
   },
   {
-    title: 'Pasang TV',
+    title: 'Pasang TV & PC',
     steps: [
-      <>Di TV, buka <b className="font-bold text-ink">billing.sissi.id/tv</b> lalu pasang aplikasinya.</>,
+      <>Di TV, buka <b className="font-bold text-ink">billing.sissi.id/tv</b> lalu pasang aplikasinya; untuk PC warnet unduh <b className="font-bold text-ink">billing.sissi.id/pc</b>.</>,
       <>Izinkan <b className="font-bold text-ink">Tampilkan di atas aplikasi lain</b> supaya layar Waktu Habis muncul di atas game.</>,
-      <>Masukkan kode 6 digit dari TV di <b className="font-bold text-ink">Perangkat TV → Pasangkan TV</b>, pilih stasiunnya.</>,
+      <>Masukkan kode 6 digit dari TV atau PC di <b className="font-bold text-ink">Perangkat → Pasangkan</b>, pilih stasiunnya.</>,
       <>Klik <b className="font-bold text-ink">Input PlayStation</b> dan pilih port HDMI tempat PS dicolok.</>,
     ],
   },
@@ -69,7 +69,7 @@ export const GUIDE_STAGES: { title: string; steps: ReactNode[] }[] = [
     steps: [
       <><b className="font-bold text-ink">Buka shift</b> dan isi uang modal di laci.</>,
       <>Di <b className="font-bold text-ink">Monitor</b>, tekan ▶ 1 jam — atau ⋯ untuk paket, durasi bebas, atau argo.</>,
-      <>Panggilan dan pesanan dari TV masuk ke lonceng; tekan <b className="font-bold text-ink">Setujui</b>.</>,
+      <>Panggilan dan pesanan dari TV/PC masuk ke lonceng; tekan <b className="font-bold text-ink">Setujui</b>.</>,
       <>Saat waktu habis, tekan <b className="font-bold text-ink">Bayar</b> (tunai, QRIS, atau saldo member), lalu tutup shift di akhir jaga.</>,
     ],
   },
@@ -96,7 +96,7 @@ export const faqs = (trialDays: number): { q: string; a: string }[] => [
   },
   {
     q: 'TV apa yang bisa dipakai?',
-    a: 'Android TV, atau TV biasa yang disambung ke TV box Android. Aplikasi Sissi TV (unduh di billing.sissi.id/tv) dipasang di TV tersebut, lalu dipasangkan ke stasiun dengan kode 6 digit dari menu Perangkat TV.',
+    a: 'Android TV, atau TV biasa yang disambung ke TV box Android. Aplikasi Sissi TV (unduh di billing.sissi.id/tv) dipasang di TV tersebut, lalu dipasangkan ke stasiun dengan kode 6 digit dari menu Perangkat.',
   },
   {
     q: 'Apakah PlayStation perlu dimodifikasi?',

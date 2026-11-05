@@ -179,7 +179,7 @@ export function PairCodeMock() {
         </motion.span>
       ))}
       </div>
-      <p className="mt-2.5 text-[10.5px] text-white/55">Masukkan di Perangkat TV → Pasangkan</p>
+      <p className="mt-2.5 text-[10.5px] text-white/55">Masukkan di Perangkat → Pasangkan</p>
     </div>
   )
 }

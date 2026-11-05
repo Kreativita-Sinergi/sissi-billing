@@ -40,6 +40,6 @@ export const SERVER_PKG = {
 export const GUIDE_PDF = {
   url: '/panduan-sissi-billing.pdf',
   shortUrl: 'billing.sissi.id/panduan',
-  pages: 14,
-  size: '2,2 MB',
+  pages: 19,
+  size: '2,5 MB',
 }

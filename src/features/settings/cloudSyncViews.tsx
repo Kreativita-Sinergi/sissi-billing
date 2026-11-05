@@ -105,7 +105,7 @@ export function SetupView({ actions }: { actions: Actions }) {
         <p className="mb-2 text-[12.5px] text-sub">Tempel kunci dari cloud. Semua data disalin, lalu setiap perubahan dikirim otomatis.</p>
         <div className="space-y-2.5">
           <Field label="Alamat server cloud">
-            <Input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="billing.sissi.id" />
+            <Input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="apibilling.sissi.id" />
           </Field>
           <Field label="Kunci sinkron">
             <Input value={input} onChange={(e) => setInput(e.target.value.trim())} placeholder="sbs_…" className="font-mono" />
