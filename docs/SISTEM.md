@@ -82,23 +82,25 @@ memperpanjang `tenants.paid_until` dari `max(sekarang, paid_until)`. Migrasi `00
 
 1. **PostgreSQL** — instal PostgreSQL 15+ di PC server (bisa PC kasir yang sama),
    buat database `sissi_billing`.
-2. **Server** — salin `sissi-billing-server.exe`, `.env` (dari `.env.example`), dan isi
-   folder `sissi-billing-service/deploy/windows` ke satu folder. Isi `DB_*`, ganti
-   `JWT_SECRET`, lalu klik kanan `install.bat` → *Run as administrator*: firewall
-   (TCP 8080, UDP 47900) dibuka, server menyala otomatis tiap Windows login, dan
-   database di-backup harian. Migrasi & data awal dibuat otomatis.
+2. **Server** — unduh paket siap pakai di **billing.sissi.id/server** (dirakit dengan
+   `deploy/windows/package.sh`) dan ekstrak. Klik kanan `install.bat` → *Run as
+   administrator*: pertama kali `.env` dibuka di Notepad untuk mengisi `DB_PASS`;
+   `JWT_SECRET` diisi acak dan password akun awal **admin** & **kasir** diminta saat
+   pemasangan (`set-passwords.bat`). Firewall (TCP 8080, UDP 47900) dibuka, server
+   menyala otomatis tiap Windows login, dan database di-backup harian. Migrasi & data
+   awal dibuat otomatis.
 3. **Kasir** — di PC kasir atau tablet buka `http://<IP-PC-server>:8080` di
    Chrome/Edge (server menyajikan web kasir, lihat `WEB_DIR`), lalu menu ⋮ →
-   *Instal Sissi Billing*. Login `admin / admin123` — langsung diminta password
-   baru. Buka **Shift** tiap awal jaga.
+   *Instal Sissi Billing*. Login `admin` dengan password yang dibuat saat
+   pemasangan. Buka **Shift** tiap awal jaga.
 4. **Setiap TV** — pasang APK `sissi-billing-tv`. TV langsung memakai server
    internet; untuk server lokal tekan **Ganti Server** di layar pairing, lalu pilih
    server yang ditemukan di LAN (atau ketik IP-nya). Di kasir buka **Perangkat →
    Pasangkan** dan masukkan kode yang tampil di TV. Berikan izin *Tampilkan di atas
    aplikasi lain*.
-5. **Setiap PC warnet** — unduh zip `sissi-billing-pc` dari GitHub Actions /
-   Releases, ekstrak, jalankan `sissi_billing_pc.exe`. Ctrl+Shift+F12 + PIN →
-   alamat server `http://<IP-PC-server>:8080`, lalu pasangkan seperti TV.
+5. **Setiap PC warnet** — unduh zip di **billing.sissi.id/pc**, ekstrak, jalankan
+   `sissi_billing_pc.exe`. Ctrl+Shift+F12 + PIN → alamat server `<IP-PC-server>`,
+   lalu pasangkan seperti TV. Ganti PIN admin bawaan (`2580`).
 
 TV dan PC harus berada di jaringan lokal yang sama — **atau** semuanya memakai
 server internet: kasir dibuka di `https://billing.sissi.id` (web di Vercel, otomatis
