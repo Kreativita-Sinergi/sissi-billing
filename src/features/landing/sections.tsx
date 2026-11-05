@@ -285,7 +285,7 @@ export function AppDownloads() {
       meta: `Versi ${SERVER_PKG.version} · berisi server + kasir`,
       steps: [
         'Instal PostgreSQL 15+ di PC server dan buat database sissi_billing.',
-        <>Ekstrak zip, klik kanan <Code>install.bat</Code> → Run as administrator. {SMARTSCREEN}</>,
+        <>Ekstrak zip, klik kanan <Code>install.bat</Code> → Run as administrator, lalu isi password database dan buat password akun admin &amp; kasir. {SMARTSCREEN}</>,
         <>Buka kasir di <Code>http://IP-PC-server:8080</Code>; di TV/PC pilih server tersebut lewat Ganti Server.</>,
       ],
       shortUrl: SERVER_PKG.shortUrl,
