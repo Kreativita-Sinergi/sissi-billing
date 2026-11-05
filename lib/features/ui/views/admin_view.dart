@@ -349,7 +349,7 @@ class _SettingsState extends ConsumerState<_Settings> {
               controller: _server,
               decoration: InputDecoration(
                 labelText: 'Alamat server',
-                hintText: '192.168.1.5 atau billing.sissi.id',
+                hintText: '192.168.1.5 atau apibilling.sissi.id',
                 errorText: _serverError,
               ),
               onSubmitted: (_) => _saveServer(),
