@@ -1,0 +1,203 @@
+{
+  "type": "state",
+  "data": {
+    "device_id": "ed91887d-4f9b-4375-9022-11b90a264beb",
+    "device_name": "TV 03",
+    "paired": true,
+    "pair_code": null,
+    "business_name": "Sissi Game Center",
+    "idle_message": "Silakan hubungi kasir untuk mulai bermain",
+    "warn_before_minutes": 5,
+    "station": {
+      "id": "759010a7-1777-4baa-be4c-09e7f8c0662b",
+      "code": "TV03",
+      "name": "TV 03",
+      "console_type": "PS4",
+      "rate_plan_id": "fc3c6915-47a4-4b7f-948e-e88ac9ea1d11",
+      "rate_plan_name": "Reguler PS4",
+      "price_per_hour": 8000,
+      "sort_order": 3,
+      "is_active": true,
+      "note": "",
+      "status": "running",
+      "device": {
+        "id": "ed91887d-4f9b-4375-9022-11b90a264beb",
+        "name": "TV 03",
+        "online": true,
+        "last_seen_at": "2026-10-28T14:29:58.1+07:00"
+      },
+      "session": {
+        "id": "0b8a2c4e-6f61-4f0e-9d3a-6b2f1f9b2a10",
+        "number": "S-20261028-0007",
+        "station_id": "759010a7-1777-4baa-be4c-09e7f8c0662b",
+        "billing_mode": "package",
+        "status": "running",
+        "customer_name": "Budi",
+        "package_name": "3 Jam Hemat",
+        "price_per_hour": 8000,
+        "booked_minutes": 180,
+        "started_at": "2026-10-28T13:00:00+07:00",
+        "ends_at": "2026-10-28T16:00:00+07:00",
+        "ended_at": null,
+        "paused_at": null,
+        "played_seconds": 5400,
+        "remaining_seconds": 5400,
+        "rental_amount": 13000,
+        "fnb_amount": 31000,
+        "total_amount": 44000,
+        "note": "",
+        "orders": [
+          {
+            "id": "9f0f7a39-7a7e-4f55-8d0e-0b9b0d1c2e01",
+            "product_id": "62ee0f89-d0fd-4042-ba57-ac2c78e49d45",
+            "product_name": "Indomie Goreng",
+            "price": 8000,
+            "qty": 2,
+            "subtotal": 16000,
+            "created_at": "2026-10-28T13:40:00+07:00"
+          },
+          {
+            "id": "9f0f7a39-7a7e-4f55-8d0e-0b9b0d1c2e02",
+            "product_id": "c3a31ce4-81a7-4d01-b831-5587327311b0",
+            "product_name": "Nasi Goreng",
+            "price": 15000,
+            "qty": 1,
+            "subtotal": 15000,
+            "created_at": "2026-10-28T14:00:00+07:00"
+          }
+        ],
+        "server_time": "2026-10-28T14:30:00.5+07:00"
+      },
+      "server_time": "2026-10-28T14:30:00.5+07:00"
+    },
+    "packages": [
+      {
+        "id": "bf2dcb22-8409-4401-ba4f-db1acc561f26",
+        "name": "Paket Malam (6 Jam)",
+        "console_type": "",
+        "duration_minutes": 360,
+        "price": 45000,
+        "is_active": true
+      },
+      {
+        "id": "1da99e69-915d-423b-a0ed-a3ff64cf4f48",
+        "name": "1 Jam",
+        "console_type": "PS3",
+        "duration_minutes": 60,
+        "price": 5000,
+        "is_active": true
+      },
+      {
+        "id": "6b60e350-5c2e-412f-91dd-f13f6273e1b8",
+        "name": "3 Jam Hemat",
+        "console_type": "PS3",
+        "duration_minutes": 180,
+        "price": 13000,
+        "is_active": true
+      },
+      {
+        "id": "a65df449-9479-4d90-a5e0-b695d517984a",
+        "name": "1 Jam",
+        "console_type": "PS4",
+        "duration_minutes": 60,
+        "price": 8000,
+        "is_active": true
+      },
+      {
+        "id": "613028c5-18b2-4469-a8ca-21be6445c720",
+        "name": "2 Jam",
+        "console_type": "PS4",
+        "duration_minutes": 120,
+        "price": 15000,
+        "is_active": true
+      },
+      {
+        "id": "14ffd2ee-612e-4bdf-88e0-0ffc1d520321",
+        "name": "3 Jam Hemat",
+        "console_type": "PS4",
+        "duration_minutes": 180,
+        "price": 21000,
+        "is_active": true
+      },
+      {
+        "id": "b24aa338-ea3a-450a-a734-b13bc52b29f6",
+        "name": "5 Jam Puas",
+        "console_type": "PS4",
+        "duration_minutes": 300,
+        "price": 33000,
+        "is_active": true
+      },
+      {
+        "id": "e31e4d98-ed90-4e89-bcab-f51082b1160c",
+        "name": "1 Jam",
+        "console_type": "PS5",
+        "duration_minutes": 60,
+        "price": 12000,
+        "is_active": true
+      },
+      {
+        "id": "794966bd-c0e0-4725-99b8-306e9554e363",
+        "name": "2 Jam",
+        "console_type": "PS5",
+        "duration_minutes": 120,
+        "price": 23000,
+        "is_active": true
+      },
+      {
+        "id": "083cf556-8839-4969-80a3-87641386670d",
+        "name": "3 Jam Hemat",
+        "console_type": "PS5",
+        "duration_minutes": 180,
+        "price": 32000,
+        "is_active": true
+      },
+      {
+        "id": "49c122f3-ab4f-4cd2-a067-084fde266ced",
+        "name": "5 Jam Puas",
+        "console_type": "PS5",
+        "duration_minutes": 300,
+        "price": 50000,
+        "is_active": true
+      }
+    ],
+    "products": [
+      {
+        "id": "62ee0f89-d0fd-4042-ba57-ac2c78e49d45",
+        "name": "Indomie Goreng",
+        "category": "Makanan",
+        "price": 8000,
+        "stock": 48,
+        "is_active": true,
+        "sold_today": 0
+      },
+      {
+        "id": "6bb880e7-4466-4cdd-a6e9-00453c1e7f33",
+        "name": "Indomie Kuah Telur",
+        "category": "Makanan",
+        "price": 10000,
+        "stock": 40,
+        "is_active": true,
+        "sold_today": 0
+      },
+      {
+        "id": "c3a31ce4-81a7-4d01-b831-5587327311b0",
+        "name": "Nasi Goreng",
+        "category": "Makanan",
+        "price": 15000,
+        "stock": null,
+        "is_active": true,
+        "sold_today": 0
+      },
+      {
+        "id": "91e227e8-921d-4768-9916-18c11af7d230",
+        "name": "Roti Bakar Coklat",
+        "category": "Makanan",
+        "price": 12000,
+        "stock": null,
+        "is_active": true,
+        "sold_today": 0
+      }
+    ],
+    "server_time": "2026-10-28T14:30:00.5+07:00"
+  }
+}

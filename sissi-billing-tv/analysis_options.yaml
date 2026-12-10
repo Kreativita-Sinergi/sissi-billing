@@ -1,0 +1,18 @@
+include: package:very_good_analysis/analysis_options.yaml
+analyzer:
+  errors:
+    lines_longer_than_80_chars: ignore
+    invalid_annotation_target: ignore
+    one_member_abstracts: ignore
+    always_put_required_named_parameters_first: ignore
+    discarded_futures: ignore
+    use_setters_to_change_properties: ignore
+    prefer_if_elements_to_conditional_expressions: ignore
+  exclude:
+    - build/**
+    - "**/*.g.dart"
+    - "**/*.freezed.dart"
+    - android/**
+linter:
+  rules:
+    public_member_api_docs: false
