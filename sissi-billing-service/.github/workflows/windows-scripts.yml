@@ -1,0 +1,111 @@
+name: Windows scripts
+
+# Uji skrip pasang Windows (deploy/windows) di Windows sungguhan.
+on:
+  push:
+    branches: [main]
+    paths: ['deploy/windows/**', '.github/workflows/windows-scripts.yml']
+  workflow_dispatch:
+
+jobs:
+  install-bat:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: install.bat mengisi JWT_SECRET acak, sekali saja
+        shell: cmd
+        working-directory: deploy/windows
+        run: |
+          (echo DB_PASS=x& echo JWT_SECRET=& echo WEB_DIR=web) > .env
+          findstr /b /c:"powershell " install.bat > jwt.bat
+          call jwt.bat || exit /b 1
+          type .env
+          findstr /r /c:"^JWT_SECRET=[0-9a-f][0-9a-f]*$" .env > first.txt || exit /b 1
+          call jwt.bat || exit /b 1
+          findstr /r /c:"^JWT_SECRET=[0-9a-f][0-9a-f]*$" .env > second.txt || exit /b 1
+          fc first.txt second.txt || exit /b 1
+          findstr /c:"WEB_DIR=web" .env || exit /b 1
+
+      - name: Contoh bawaan juga diganti
+        shell: cmd
+        working-directory: deploy/windows
+        run: |
+          (echo JWT_SECRET=ganti-dengan-string-acak-panjang& echo PORT=8080) > .env
+          call jwt.bat || exit /b 1
+          findstr /c:"ganti-dengan" .env && exit /b 1
+          findstr /r /c:"^JWT_SECRET=[0-9a-f][0-9a-f]*$" .env || exit /b 1
+
+  set-passwords-bat:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - name: Siapkan .env dan jawaban (password lemah dulu, lalu yang benar)
+        shell: pwsh
+        working-directory: deploy/windows
+        run: |
+          $nl = "`r`n"
+          [IO.File]::WriteAllText('.env', "DB_PASS=x${nl}JWT_SECRET=abc${nl}# Password akun awal (default admin123 / kasir123).${nl}# SEED_OWNER_PASSWORD=${nl}# SEED_KASIR_PASSWORD=${nl}")
+          [IO.File]::WriteAllText('answers.txt', "admin123${nl}kasir-ok-1${nl}Pemilik `$1 #a!%^&`"z${nl}Kasir%PATH%!x${nl}")
+          New-Item -ItemType Directory ../../envcheck | Out-Null
+          @'
+          package main
+
+          import (
+          	"fmt"
+          	"os"
+
+          	"github.com/joho/godotenv"
+          )
+
+          func main() {
+          	m, err := godotenv.Read(os.Args[1])
+          	if err != nil {
+          		fmt.Println("parse error:", err)
+          		os.Exit(1)
+          	}
+          	want := map[string]string{
+          		"SEED_OWNER_PASSWORD": "Pemilik $1 #a!%^&\"z",
+          		"SEED_KASIR_PASSWORD": "Kasir%PATH%!x",
+          		"DB_PASS":             "x",
+          		"JWT_SECRET":          "abc",
+          	}
+          	for k, v := range want {
+          		if m[k] != v {
+          			fmt.Printf("%s = %q, want %q\n", k, m[k], v)
+          			os.Exit(1)
+          		}
+          	}
+          	fmt.Println("godotenv OK")
+          }
+          '@ | Set-Content ../../envcheck/main.go
+
+      - name: Menyimpan password apa adanya, terbaca server (godotenv)
+        shell: cmd
+        working-directory: deploy/windows
+        run: |
+          call set-passwords.bat < answers.txt || exit /b 1
+          type .env
+          cd ..\.. && go run ./envcheck deploy/windows/.env
+
+      - name: Dilewati bila sudah terisi (tanpa input)
+        shell: cmd
+        working-directory: deploy/windows
+        run: |
+          copy /y .env before.txt >nul
+          call set-passwords.bat < nul || exit /b 1
+          fc before.txt .env || exit /b 1
+
+      - name: Gagal setelah 3 kali salah
+        shell: cmd
+        working-directory: deploy/windows
+        run: |
+          (echo DB_PASS=x& echo JWT_SECRET=abc) > .env
+          call set-passwords.bat < nul && exit /b 1
+          findstr /c:"SEED_" .env && exit /b 1
+          exit /b 0

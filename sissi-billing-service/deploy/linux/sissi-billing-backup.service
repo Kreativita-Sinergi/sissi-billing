@@ -1,0 +1,15 @@
+[Unit]
+Description=Back up the Sissi Billing PostgreSQL database
+After=postgresql.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/sissi-billing-backup
+User=root
+PrivateTmp=true
+NoNewPrivileges=true
+ProtectSystem=strict
+# Folder backup dibuat di luar sandbox (+) sebelum skrip utama jalan.
+ReadWritePaths=-/var/lib/prometheus/node-exporter
+ExecStartPre=+/usr/bin/install -d -o postgres -g postgres -m 0750 /var/backups/sissi-billing
+ReadWritePaths=/var/backups/sissi-billing

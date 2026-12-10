@@ -1,0 +1,223 @@
+package service
+
+import (
+	"context"
+	"fmt"
+	"strings"
+	"time"
+
+	"sissi-billing/data/request"
+	"sissi-billing/data/response"
+	"sissi-billing/entity"
+	"sissi-billing/helper"
+	"sissi-billing/helper/mapper"
+	"sissi-billing/repository"
+
+	"github.com/google/uuid"
+)
+
+type TransactionService interface {
+	List(ctx context.Context, f request.TransactionFilter) ([]response.TransactionResponse, int64, response.TransactionSummary, error)
+	Detail(ctx context.Context, id uuid.UUID) (response.TransactionResponse, error)
+	// Sale adalah penjualan F&B langsung tanpa sesi main.
+	Sale(ctx context.Context, actor helper.Actor, in request.SaleRequest) (response.TransactionResponse, error)
+	Void(ctx context.Context, actor helper.Actor, id uuid.UUID) (response.TransactionResponse, error)
+}
+
+type transactionService struct {
+	tx           repository.TxManager
+	transactions repository.TransactionRepository
+	products     repository.ProductRepository
+	settings     repository.SettingRepository
+	members      repository.MemberRepository
+	numbers      numberSource
+	realtime     RealtimeService
+}
+
+func NewTransactionService(tx repository.TxManager, transactions repository.TransactionRepository, products repository.ProductRepository,
+	settings repository.SettingRepository, members repository.MemberRepository, numbers numberSource, realtime RealtimeService) TransactionService {
+	return &transactionService{tx: tx, transactions: transactions, products: products, settings: settings, members: members,
+		numbers: numbers, realtime: realtime}
+}
+
+// ParseRange membaca from/to (YYYY-MM-DD, inklusif) menjadi [from, to+1 hari).
+// Default: hari ini.
+func ParseRange(fromStr, toStr string) (time.Time, time.Time, error) {
+	loc := time.Local
+	today := time.Now().In(loc)
+	from := time.Date(today.Year(), today.Month(), today.Day(), 0, 0, 0, 0, loc)
+	to := from
+	var err error
+	if fromStr != "" {
+		if from, err = time.ParseInLocation("2006-01-02", fromStr, loc); err != nil {
+			return from, to, helper.NewBadRequest("Format tanggal 'from' harus YYYY-MM-DD")
+		}
+	}
+	if toStr != "" {
+		if to, err = time.ParseInLocation("2006-01-02", toStr, loc); err != nil {
+			return from, to, helper.NewBadRequest("Format tanggal 'to' harus YYYY-MM-DD")
+		}
+	} else if fromStr != "" {
+		to = from
+	}
+	if to.Before(from) {
+		from, to = to, from
+	}
+	return from, to.AddDate(0, 0, 1), nil
+}
+
+func (s *transactionService) List(ctx context.Context, f request.TransactionFilter) ([]response.TransactionResponse, int64, response.TransactionSummary, error) {
+	from, to, err := ParseRange(f.From, f.To)
+	if err != nil {
+		return nil, 0, response.TransactionSummary{}, err
+	}
+	if f.Page <= 0 {
+		f.Page = 1
+	}
+	if f.Limit <= 0 || f.Limit > 200 {
+		f.Limit = 25
+	}
+	q := repository.TransactionQuery{From: from, To: to, Search: strings.TrimSpace(f.Search), Method: f.Method, Status: f.Status, Page: f.Page, Limit: f.Limit}
+	items, total, err := s.transactions.Find(ctx, q)
+	if err != nil {
+		return nil, 0, response.TransactionSummary{}, err
+	}
+	var sum response.TransactionSummary
+	if sum.Count, sum.Total, sum.Rental, sum.Fnb, err = s.transactions.Summary(ctx, q); err != nil {
+		return nil, 0, sum, err
+	}
+	out := make([]response.TransactionResponse, 0, len(items))
+	for _, t := range items {
+		out = append(out, mapper.Transaction(t, nil))
+	}
+	return out, total, sum, nil
+}
+
+func (s *transactionService) Detail(ctx context.Context, id uuid.UUID) (response.TransactionResponse, error) {
+	t, err := s.transactions.FindById(ctx, id)
+	if repository.IsNoRows(err) {
+		return response.TransactionResponse{}, helper.NewNotFound("Transaksi tidak ditemukan")
+	}
+	if err != nil {
+		return response.TransactionResponse{}, err
+	}
+	items, err := s.transactions.FindItems(ctx, id)
+	if err != nil {
+		return response.TransactionResponse{}, err
+	}
+	out := mapper.Transaction(t, items)
+	if t.MemberId != nil {
+		if m, err := s.members.FindById(ctx, *t.MemberId); err == nil {
+			out.MemberName = m.Name
+		}
+	}
+	return out, nil
+}
+
+func (s *transactionService) Sale(ctx context.Context, actor helper.Actor, in request.SaleRequest) (response.TransactionResponse, error) {
+	var trx entity.Transaction
+	var items []entity.TransactionItem
+	var payer *balancePayer
+	err := s.tx.Do(ctx, func(ctx context.Context) error {
+		var subtotal int64
+		for _, it := range in.Items {
+			p, err := s.products.FindForUpdate(ctx, it.ProductId)
+			if err != nil || !p.IsActive {
+				return helper.NewNotFound("Produk tidak ditemukan atau nonaktif")
+			}
+			if p.Stock != nil && *p.Stock < it.Qty {
+				return helper.NewConflict(fmt.Sprintf("Stok %s tinggal %d", p.Name, *p.Stock))
+			}
+			if err := s.products.AdjustStock(ctx, p.Id, -it.Qty); err != nil {
+				return err
+			}
+			pid := p.Id
+			line := p.Price * int64(it.Qty)
+			subtotal += line
+			items = append(items, entity.TransactionItem{Kind: "product", ProductId: &pid, Name: p.Name, Qty: it.Qty, Price: p.Price, Subtotal: line})
+		}
+		setting, err := s.settings.Get(ctx)
+		if err != nil {
+			return err
+		}
+		tax, total, err := computeTotals(subtotal, in.Discount, setting.TaxPercent)
+		if err != nil {
+			return err
+		}
+		paid, change, err := settlePayment(in.PaymentMethod, total, in.Paid)
+		if err != nil {
+			return err
+		}
+		if payer, err = prepareMemberPayment(ctx, s.members, in.MemberId, in.PaymentMethod, total); err != nil {
+			return err
+		}
+		customer := strings.TrimSpace(in.CustomerName)
+		if customer == "" {
+			customer = payer.memberName()
+		}
+		number, err := s.numbers.Next(ctx, "TRX", time.Now())
+		if err != nil {
+			return err
+		}
+		trx, err = s.transactions.Create(ctx, entity.Transaction{
+			Number: number, StationName: "Kasir", CustomerName: customer, MemberId: payer.memberID(), FnbAmount: subtotal,
+			Discount: in.Discount, Tax: tax, Total: total, Paid: paid, ChangeAmount: change, PaymentMethod: in.PaymentMethod,
+			Note: in.Note, CashierId: &actor.Id, CashierName: actor.Name,
+		}, items)
+		if err != nil {
+			return err
+		}
+		return payer.settle(ctx, trx, actor.Name)
+	})
+	if err != nil {
+		return response.TransactionResponse{}, err
+	}
+	out := mapper.Transaction(trx, items)
+	out.MemberName, out.MemberBalance = payer.memberName(), payer.balanceAfter()
+	s.realtime.Admins(ctx, EventTransactionCreated, out)
+	return out, nil
+}
+
+func (s *transactionService) Void(ctx context.Context, actor helper.Actor, id uuid.UUID) (response.TransactionResponse, error) {
+	var trx entity.Transaction
+	var items []entity.TransactionItem
+	err := s.tx.Do(ctx, func(ctx context.Context) error {
+		var err error
+		trx, err = s.transactions.Void(ctx, id)
+		if repository.IsNoRows(err) {
+			return helper.NewConflict("Transaksi tidak ditemukan atau sudah dibatalkan")
+		}
+		if err != nil {
+			return err
+		}
+		if items, err = s.transactions.FindItems(ctx, id); err != nil {
+			return err
+		}
+		for _, it := range items {
+			if it.ProductId != nil {
+				if err := s.products.AdjustStock(ctx, *it.ProductId, it.Qty); err != nil {
+					return err
+				}
+			}
+		}
+		// Dibayar pakai saldo: kembalikan saldonya.
+		if trx.PaymentMethod == entity.PaymentBalance && trx.MemberId != nil {
+			m, err := s.members.FindForUpdate(ctx, *trx.MemberId)
+			if err != nil {
+				return err
+			}
+			m.Balance += trx.Total
+			if _, err := s.members.ApplyLedger(ctx, m, entity.MemberLedger{
+				Type: entity.LedgerRefund, Amount: trx.Total, BalanceAfter: m.Balance, PaymentMethod: entity.PaymentBalance,
+				TransactionId: &trx.Id, Note: "Batal " + trx.Number, UserName: actor.Name,
+			}); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return response.TransactionResponse{}, err
+	}
+	return mapper.Transaction(trx, items), nil
+}
