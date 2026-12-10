@@ -1,0 +1,11 @@
+.DS_Store
+.env
+.env.*
+!.env.example
+.wrangler/
+*.pem
+*.key
+*.jks
+*.keystore
+key.properties
+initial-credentials.txt

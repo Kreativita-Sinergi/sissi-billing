@@ -12,8 +12,10 @@ on:
   push:
     branches: [main]
     tags: ['v*']
+    paths: ['sissi-billing-pc/**', '.github/workflows/build-windows.yml']
   pull_request:
     branches: [main]
+    paths: ['sissi-billing-pc/**', '.github/workflows/build-windows.yml']
   workflow_dispatch:
     inputs:
       server_url:
@@ -27,6 +29,9 @@ permissions:
 jobs:
   build:
     runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: sissi-billing-pc
     steps:
       - uses: actions/checkout@v4
 
@@ -78,12 +83,12 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ steps.zip.outputs.name }}
-          path: dist/${{ steps.zip.outputs.name }}.zip
+          path: sissi-billing-pc/dist/${{ steps.zip.outputs.name }}.zip
           retention-days: 30
 
       - name: Terbitkan di Releases
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/${{ steps.zip.outputs.name }}.zip
+          files: sissi-billing-pc/dist/${{ steps.zip.outputs.name }}.zip
           generate_release_notes: true
