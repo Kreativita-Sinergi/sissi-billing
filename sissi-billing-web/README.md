@@ -37,6 +37,10 @@ Alamat server API tertanam saat build (`VITE_API_URL`; di Vercel
 `https://apibilling.sissi.id`) dan tidak bisa diganti dari layar login. Bila
 kosong, web memakai origin-nya sendiri (disajikan server Go).
 
+`billing.sissi.id` (proyek Vercel `sissi-billing-web`) ter-deploy otomatis setiap push ke
+`main` repo `Kreativita-Sinergi/sissi-billing` yang mengubah folder ini; perubahan di luar
+folder ini dilewati.
+
 ## Struktur
 
 ```

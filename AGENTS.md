@@ -39,7 +39,7 @@ Panduan PDF (`sissi-billing-web/public/panduan-sissi-billing.pdf`): sumbernya
   backup dulu `sudo -u postgres pg_dump -Fc sissi_billing > ~/sissi-billing-service/backups/pre-deploy-….dump`,
   lalu `cd sissi-billing-service && ./deploy/linux/deploy.sh` (tes, build, kirim, restart, cek `/health`).
   Migrasi baru diterapkan otomatis saat server menyala.
-- **Web** (`billing.sissi.id`, proyek Vercel `sissi-billing-web` di tim `kreativita`): plan Hobby tidak bisa
-  menyambung repo privat organisasi, jadi deploy lewat CLI dari folder web:
-  `cd sissi-billing-web && npx vercel@68.2.0 deploy --prod --scope kreativita`.
+- **Web** (`billing.sissi.id`, proyek Vercel `sissi-billing-web` di tim `kreativita`): otomatis
+  ter-deploy dari push ke `main` (Root Directory `sissi-billing-web`); push yang tidak mengubah
+  folder itu dilewati. Deploy manual bila perlu: `cd sissi-billing-web && npx vercel@68.2.0 deploy --prod --scope kreativita`.
   `VITE_API_URL` produksi sudah diatur di Vercel.
