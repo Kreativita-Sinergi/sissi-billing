@@ -7,12 +7,12 @@ import { useDocumentMeta } from '@/hooks/useDocumentMeta'
 import { trialDaysOf } from '@/lib/contact'
 import { LandingFooter, LandingHeader } from './chrome'
 import { HeroVisual } from './mocks'
-import { Faq, FeaturesSection, FinalCta, Guide, HowItWorks, PricingSection, ProblemSolution, Requirements, AppDownloads } from './sections'
+import { Faq, FeaturesSection, FinalCta, Guide, HowItWorks, MoreFeaturesSection, PricingSection, ProblemSolution, Requirements, AppDownloads, WarnetSection } from './sections'
 import { cta } from './styles'
 
-const TITLE = 'Sissi Billing — Billing rental PlayStation dengan timer otomatis di TV'
+const TITLE = 'Sissi Billing — Billing rental PlayStation & warnet dengan timer otomatis'
 const description = (days: number) =>
-  `Sistem billing rental PlayStation: timer otomatis di Android TV, layar Waktu Habis di atas game, pesan F&B dari TV, member, booking, QRIS, shift & laporan. Gratis ${days} hari, tanpa kartu kredit.`
+  `Sistem billing rental PlayStation & warnet: timer otomatis di Android TV, layar kunci PC warnet, QR meja, booking online, F&B, member & poin, QRIS, shift & laporan. Gratis ${days} hari, tanpa kartu kredit.`
 
 export function LandingPage() {
   const days = trialDaysOf(usePublicConfig().data)
@@ -35,6 +35,8 @@ export function LandingPage() {
           <Hero />
           <ProblemSolution />
           <FeaturesSection />
+          <WarnetSection />
+          <MoreFeaturesSection />
           <HowItWorks />
           <AppDownloads />
           <Guide />
@@ -72,13 +74,13 @@ function Hero() {
         <motion.div variants={stagger} initial="hidden" animate="show">
           <motion.p variants={item} className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/8 py-1.5 pr-3.5 pl-1.5 text-[12.5px] font-bold text-white/90">
             <span className="rounded-full bg-primary px-2 py-0.5 text-[11.5px] font-extrabold text-white">Baru</span>
-            Gratis {days} hari untuk rental PlayStation
+            Gratis {days} hari untuk rental PS & warnet
           </motion.p>
           <motion.h1 variants={item} id="hero-title" className="mt-5 text-[34px] leading-[1.12] font-extrabold tracking-tight sm:text-[46px] lg:text-[54px]">
-            Billing rental PlayStation yang <span className="bg-gradient-to-r from-[#FF9A5C] to-primary bg-clip-text text-transparent">jalan sendiri</span> di setiap TV.
+            Billing rental PS & warnet yang <span className="bg-gradient-to-r from-[#FF9A5C] to-primary bg-clip-text text-transparent">jalan sendiri</span> di setiap TV dan PC.
           </motion.h1>
           <motion.p variants={item} className="mt-5 max-w-[560px] text-[16px] leading-relaxed text-white/75 sm:text-[17px]">
-            Timer otomatis di Android TV, layar Waktu Habis di atas game, pesanan F&B dari TV, sampai laporan harian — semua dari satu web kasir yang bisa dibuka di PC, laptop, atau HP.
+            Timer otomatis di Android TV, PC warnet yang terkunci sendiri saat waktu habis, pesan F&B dari TV atau QR meja, sampai laporan harian — semua dari satu web kasir yang bisa dibuka di PC, laptop, atau HP.
           </motion.p>
           <motion.div variants={item} className="mt-8 flex flex-col gap-3 sm:flex-row">
             <Link to="/daftar" className={cta('primary', 'lg')}>
@@ -108,7 +110,7 @@ function Hero() {
 
 /** Pita ringkas fitur di bawah hero. */
 function HeroStrip() {
-  const items = ['Timer otomatis di TV', 'Layar Waktu Habis', 'Pesan F&B dari TV', 'Paket · argo · happy hour', 'Member & saldo', 'Booking', 'QRIS', 'Shift & laporan']
+  const items = ['Timer otomatis di TV', 'Layar kunci PC warnet', 'Pesan F&B dari TV & QR meja', 'Booking online', 'Paket · argo · kombo', 'Member, saldo & poin', 'QRIS', 'Shift & laporan']
   return (
     <div className="relative border-t border-white/10 bg-white/[0.03]">
       <ul className="mx-auto flex max-w-[1200px] flex-wrap justify-center gap-x-6 gap-y-2 px-4 py-4 text-[13px] font-bold text-white/65 sm:px-6 lg:px-8">

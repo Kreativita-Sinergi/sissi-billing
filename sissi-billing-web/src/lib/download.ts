@@ -36,10 +36,11 @@ export const SERVER_PKG = {
 }
 
 // Panduan pemakaian untuk pemilik & kasir (PDF, tanpa bagian Admin Sissi) di public/. billing.sissi.id/panduan diarahkan ke
-// berkas ini lewat vercel.json.
+// berkas ini lewat vercel.json. Sumbernya scripts/guide/panduan.html; buat ulang
+// dengan `node scripts/guide/render.mjs`, lalu perbarui halaman & ukuran di bawah.
 export const GUIDE_PDF = {
   url: '/panduan-sissi-billing.pdf',
   shortUrl: 'billing.sissi.id/panduan',
-  pages: 19,
-  size: '2,5 MB',
+  pages: 27,
+  size: '3,5 MB',
 }

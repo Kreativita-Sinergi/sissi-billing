@@ -1,4 +1,4 @@
-import { BarChart3, CalendarDays, Globe, QrCode, Timer, UsersRound } from 'lucide-react'
+import { BarChart3, Building2, CalendarCheck, CalendarDays, Globe, Package, Power, QrCode, ScanLine, Star, Timer, UsersRound } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 // Isi halaman depan. Jangan menulis harga atau angka klaim yang belum pasti —
@@ -6,6 +6,7 @@ import type { ReactNode } from 'react'
 
 export const NAV_LINKS = [
   { href: '#fitur', label: 'Fitur' },
+  { href: '#warnet', label: 'Warnet' },
   { href: '#cara-kerja', label: 'Cara kerja' },
   { href: '#unduh', label: 'Unduh' },
   { href: '#panduan', label: 'Panduan' },
@@ -15,16 +16,16 @@ export const NAV_LINKS = [
 
 export const PROBLEMS = [
   'Waktu main dicatat di buku atau stopwatch — menit lebih mudah terlewat dan tidak tertagih.',
-  'Kasir bolak-balik ke tiap TV untuk mengingatkan waktu habis.',
+  'Kasir bolak-balik ke tiap TV atau PC untuk mengingatkan waktu habis.',
   'Pesanan makanan dicatat terpisah dan lupa masuk tagihan.',
   'Uang di laci tidak cocok dengan catatan, susah dilacak saat ganti jaga.',
   'Rekap pendapatan dihitung ulang manual setiap malam.',
 ]
 
 export const SOLUTIONS = [
-  'Timer berjalan otomatis di TV sejak sesi dimulai, tagihan dihitung per menit sesuai tarif.',
-  'Waktu habis? Layar TV langsung menampilkan Waktu Habis — tanpa kasir harus datang.',
-  'Pesanan dari TV masuk ke tagihan sesi, stok berkurang otomatis.',
+  'Timer berjalan otomatis di TV dan PC sejak sesi dimulai, tagihan dihitung per menit sesuai tarif.',
+  'Waktu habis? TV menampilkan Waktu Habis dan PC warnet langsung terkunci — tanpa kasir harus datang.',
+  'Pesanan dari TV, PC, atau QR meja masuk ke tagihan sesi, stok berkurang otomatis.',
   'Shift kasir dengan modal awal dan hitung uang fisik — selisih langsung terlihat.',
   'Laporan pendapatan, jam ramai, dan produk terlaris siap kapan saja.',
 ]
@@ -44,6 +45,16 @@ export const SMALL_FEATURES: SmallFeature[] = [
   { icon: <Globe />, title: 'Web — buka dari mana saja', text: 'Tidak perlu instal di PC kasir. Buka dari PC, laptop, atau HP; di Windows bisa dipasang sebagai aplikasi.' },
 ]
 
+/** Fitur tambahan: pelanggan pesan sendiri, kombo, poin, IoT, cabang. */
+export const MORE_FEATURES: SmallFeature[] = [
+  { icon: <ScanLine />, title: 'QR meja', text: 'Tempel QR di setiap stasiun. Pelanggan scan pakai HP untuk melihat sisa waktu & tagihan, pesan F&B, minta tambah waktu, atau memanggil kasir — tanpa TV sekalipun.' },
+  { icon: <CalendarCheck />, title: 'Booking online', text: 'Halaman rental Anda sendiri (billing.sissi.id/p/nama-rental): ketersediaan unit real-time dan formulir booking yang langsung masuk jadwal kasir.' },
+  { icon: <Package />, title: 'Paket kombo', text: 'Gabungkan waktu main dengan makanan & minuman, mis. 2 jam + 2 mie + 1 snack. Stok F&B ikut berkurang dan tampil “Termasuk” di tagihan.' },
+  { icon: <Star />, title: 'Poin loyalitas', text: 'Member dapat poin dari setiap transaksi dan menukarnya jadi potongan harga. Riwayat poin tercatat dan dikembalikan bila transaksi dibatalkan.' },
+  { icon: <Power />, title: 'Kontrol daya IoT', text: 'Sambungkan smart plug (Tasmota, ESPHome, webhook, Tuya bridge) atau HDMI-CEC: stasiun menyala saat sesi mulai dan mati sendiri saat selesai.' },
+  { icon: <Building2 />, title: 'Multi-cabang', text: 'Punya beberapa rental? Tautkan ke satu grup dan lihat pendapatan semua cabang sekaligus di Laporan.' },
+]
+
 /** Ringkasan cara pakai di bagian Panduan (versi lengkapnya di PDF). */
 export const GUIDE_STAGES: { title: string; steps: ReactNode[] }[] = [
   {
@@ -61,7 +72,7 @@ export const GUIDE_STAGES: { title: string; steps: ReactNode[] }[] = [
       <>Di TV, buka <b className="font-bold text-ink">billing.sissi.id/tv</b> lalu pasang aplikasinya; untuk PC warnet unduh <b className="font-bold text-ink">billing.sissi.id/pc</b>.</>,
       <>Izinkan <b className="font-bold text-ink">Tampilkan di atas aplikasi lain</b> supaya layar Waktu Habis muncul di atas game.</>,
       <>Masukkan kode 6 digit dari TV atau PC di <b className="font-bold text-ink">Perangkat → Pasangkan</b>, pilih stasiunnya.</>,
-      <>Klik <b className="font-bold text-ink">Input PlayStation</b> dan pilih port HDMI tempat PS dicolok.</>,
+      <>Klik <b className="font-bold text-ink">Input PlayStation</b> dan pilih port HDMI tempat PS dicolok; di PC warnet ganti PIN admin bawaan.</>,
     ],
   },
   {
@@ -80,6 +91,15 @@ export const GUIDE_STAGES: { title: string; steps: ReactNode[] }[] = [
       <><b className="font-bold text-ink">Laporan</b>: pendapatan per stasiun, kasir, dan produk — ekspor ke Excel (CSV).</>,
       <><b className="font-bold text-ink">Riwayat transaksi</b> dan <b className="font-bold text-ink">Shift kasir</b> untuk cek struk dan selisih kas.</>,
       <><b className="font-bold text-ink">Booking</b> dan <b className="font-bold text-ink">Member &amp; saldo</b> untuk pelanggan tetap.</>,
+    ],
+  },
+  {
+    title: 'Layanan pelanggan',
+    steps: [
+      <><b className="font-bold text-ink">Pengaturan → QR Meja &amp; Link Booking</b>: cetak QR untuk setiap stasiun dan tempel di meja.</>,
+      <>Bagikan link booking rental Anda di WhatsApp atau Instagram.</>,
+      <>Buat <b className="font-bold text-ink">paket kombo</b> di Stasiun &amp; Tarif, lalu nyalakan <b className="font-bold text-ink">poin loyalitas</b> di Pengaturan.</>,
+      <>Opsional: atur <b className="font-bold text-ink">kontrol daya IoT</b> di setiap stasiun.</>,
     ],
   },
 ]
@@ -112,7 +132,11 @@ export const faqs = (trialDays: number): { q: string; a: string }[] => [
   },
   {
     q: 'Bisa untuk warnet atau PC gaming?',
-    a: 'Bisa. Pasang aplikasi PC warnet di setiap PC: PC terkunci saat kosong, timer tampil di pojok saat main, dan terkunci lagi saat waktu habis. Satu rental bisa punya stasiun PlayStation dan PC sekaligus dengan tarif, paket, dan laporan yang sama.',
+    a: 'Bisa. Pasang aplikasi PC warnet (Windows 10/11) di setiap PC: PC terkunci saat kosong, timer tampil di pojok saat main, dan terkunci lagi tepat saat waktu habis. Dari kasir, PC bisa dikunci, dibuka untuk perawatan, di-restart, atau dimatikan. Kelas PC Reguler, VIP, dan Streaming bisa punya tarif sendiri, dan satu rental bisa punya stasiun PlayStation dan PC sekaligus dengan laporan yang sama.',
+  },
+  {
+    q: 'Pelanggan bisa pesan sendiri tanpa ke kasir?',
+    a: 'Bisa. Dari TV atau PC lewat tombol Pesan Makanan, atau dari HP dengan scan QR meja — cocok juga untuk stasiun tanpa TV pintar. Pesanan masuk lonceng kasir dan langsung masuk tagihan setelah disetujui. Booking online juga tersedia lewat halaman rental Anda.',
   },
   {
     q: 'Bagaimana kalau internet mati?',

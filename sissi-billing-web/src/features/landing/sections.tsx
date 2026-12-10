@@ -1,4 +1,4 @@
-import { ArrowRight, BarChart3, BellRing, BookOpen, Check, CheckCircle2, ChevronDown, Download, ExternalLink, Gamepad2, Laptop, Lock, LogIn, Monitor, MonitorPlay, Server, Settings2, Timer, Tv, UserPlus, Wifi, XCircle } from 'lucide-react'
+import { ArrowRight, BarChart3, BellRing, BookOpen, Check, CheckCircle2, ChevronDown, Download, ExternalLink, Gamepad2, HeartHandshake, Keyboard, Laptop, Lock, LogIn, Monitor, MonitorPlay, Power, ScanLine, Server, Settings2, Smartphone, Timer, Tv, UserPlus, WifiOff, Wifi, XCircle } from 'lucide-react'
 import { motion } from 'motion/react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
@@ -6,8 +6,8 @@ import { useContactHref, usePublicConfig } from '@/api/publicConfig'
 import { trialDaysOf } from '@/lib/contact'
 import { GUIDE_PDF, PC_APP, SERVER_PKG, TV_APK } from '@/lib/download'
 import { cn } from '@/lib/utils'
-import { faqs, GUIDE_STAGES, PROBLEMS, SMALL_FEATURES, SOLUTIONS } from './content'
-import { PairCodeMock, StartSessionMock, TimeUpMock, TvCountdownMock, TvOrderMock } from './mocks'
+import { faqs, GUIDE_STAGES, MORE_FEATURES, PROBLEMS, SMALL_FEATURES, SOLUTIONS } from './content'
+import { PairCodeMock, PcLockMock, PcTimerMock, QrTableMock, StartSessionMock, TimeUpMock, TvCountdownMock, TvOrderMock } from './mocks'
 import { cta } from './styles'
 
 const ease = [0.22, 1, 0.36, 1] as const
@@ -44,7 +44,7 @@ function Heading({ id, eyebrow, title, lead, center = true }: { id: string; eyeb
 export function ProblemSolution() {
   return (
     <Section labelledBy="masalah-title" className="bg-page">
-      <Heading id="masalah-title" eyebrow="Kenapa Sissi Billing" title="Rental ramai, tapi uangnya bocor di menit-menit kecil?" lead="Masalah yang sering muncul di rental PlayStation — dan bagaimana Sissi Billing membereskannya otomatis." />
+      <Heading id="masalah-title" eyebrow="Kenapa Sissi Billing" title="Rental ramai, tapi uangnya bocor di menit-menit kecil?" lead="Masalah yang sering muncul di rental PlayStation dan warnet — dan bagaimana Sissi Billing membereskannya otomatis." />
       <div className="mt-12 grid gap-5 lg:grid-cols-2">
         <Reveal>
           <div className="h-full rounded-[22px] border border-line bg-white p-6 sm:p-7">
@@ -106,7 +106,7 @@ function BigFeature({ icon, title, text, children, delay }: { icon: ReactNode; t
 export function FeaturesSection() {
   return (
     <Section id="fitur" labelledBy="fitur-title">
-      <Heading id="fitur-title" eyebrow="Fitur" title="Semua yang dibutuhkan rental PS, dalam satu sistem" lead="Dari TV di meja pemain sampai laporan di HP pemilik — tersambung real-time." />
+      <Heading id="fitur-title" eyebrow="Fitur" title="Semua yang dibutuhkan rental PS & warnet, dalam satu sistem" lead="Dari TV dan PC di meja pemain sampai laporan di HP pemilik — tersambung real-time." />
       <div className="mt-12 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
         <BigFeature delay={0} icon={<Timer />} title="Timer otomatis di Android TV" text="Sesi dimulai dari kasir, TV langsung menghitung. Peringatan beberapa menit sebelum habis tampil di pojok layar game.">
           <TvCountdownMock />
@@ -133,6 +133,88 @@ export function FeaturesSection() {
   )
 }
 
+/** Warnet & PC gaming: aplikasi PC Windows dengan layar kunci dan timer. */
+export function WarnetSection() {
+  const points: { icon: ReactNode; title: string; text: string }[] = [
+    { icon: <Lock />, title: 'Layar kunci otomatis', text: 'PC terkunci saat kosong, terbuka begitu sesi dimulai, dan terkunci lagi tepat saat waktu habis.' },
+    { icon: <Timer />, title: 'Timer kecil di pojok', text: 'Sisa waktu dan tagihan selalu terlihat; klik untuk tambah waktu, pesan makanan, atau panggil kasir.' },
+    { icon: <Power />, title: 'Kendali dari kasir', text: 'Kunci layar, buka untuk perawatan, restart, atau matikan PC tanpa harus berjalan ke mejanya.' },
+    { icon: <Keyboard />, title: 'Mode kios', text: 'Tombol Windows, Alt+Tab, Alt+F4, dan Ctrl+Shift+Esc diblokir selama terkunci. Pengaturan admin dilindungi PIN.' },
+    { icon: <Monitor />, title: 'Kelas PC & tarif', text: 'PC Reguler, VIP, dan Streaming dengan tarif per jam, paket, dan happy hour sendiri — satu laporan dengan stasiun PS.' },
+    { icon: <WifiOff />, title: 'Tahan internet putus', text: 'Paket tetap terkunci tepat waktu walau offline; argo terbuka selama masa tenggang yang Anda atur.' },
+  ]
+  return (
+    <Section id="warnet" labelledBy="warnet-title" className="bg-page">
+      <div className="grid items-center gap-10 lg:grid-cols-[1fr_1.1fr] lg:gap-14">
+        <div>
+          <Heading id="warnet-title" eyebrow="Warnet & PC gaming" title="Bukan cuma PlayStation — warnet juga bisa" lead="Pasang aplikasi Sissi Billing PC di setiap PC Windows. Stasiun PS dan PC dikelola dari kasir yang sama." center={false} />
+          <ul className="mt-8 grid gap-4 sm:grid-cols-2">
+            {points.map((pt, i) => (
+              <li key={pt.title}>
+                <Reveal delay={(i % 2) * 0.06} className="flex h-full gap-3">
+                  <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white text-primary shadow-[var(--shadow-card)] [&_svg]:size-5" aria-hidden>
+                    {pt.icon}
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-[15px] font-extrabold text-ink">{pt.title}</span>
+                    <span className="mt-1 block text-[14px] leading-relaxed text-sub">{pt.text}</span>
+                  </span>
+                </Reveal>
+              </li>
+            ))}
+          </ul>
+          <Reveal className="mt-8 flex flex-wrap items-center gap-3">
+            <a href="#aplikasi-pc" className={cta('primary', 'md')}>
+              <Download /> Unduh aplikasi PC
+            </a>
+            <span className="text-[13px] font-semibold text-muted">{PC_APP.platform} · {PC_APP.size}</span>
+          </Reveal>
+        </div>
+        <Reveal delay={0.1} className="grid gap-5 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+          <figure>
+            <PcLockMock />
+            <figcaption className="mt-3 text-center text-[13px] font-semibold text-sub">PC kosong: layar kunci</figcaption>
+          </figure>
+          <figure>
+            <PcTimerMock />
+            <figcaption className="mt-3 text-center text-[13px] font-semibold text-sub">Saat main: timer di pojok</figcaption>
+          </figure>
+        </Reveal>
+      </div>
+    </Section>
+  )
+}
+
+/** Fitur tambahan: QR meja, booking online, kombo, poin, IoT, multi-cabang. */
+export function MoreFeaturesSection() {
+  return (
+    <Section id="fitur-lain" labelledBy="fitur-lain-title">
+      <div className="grid items-center gap-10 lg:grid-cols-[1fr_300px] lg:gap-14">
+        <div>
+          <Heading id="fitur-lain-title" eyebrow="Lebih dari timer" title="Pelanggan pesan sendiri, rental makin ramai" lead="QR meja dan booking online dibuka dari HP pelanggan tanpa instal aplikasi. Kombo, poin, IoT, dan multi-cabang siap dipakai bila dibutuhkan." center={false} />
+          <div className="mt-10 grid gap-4 sm:grid-cols-2">
+            {MORE_FEATURES.map((f, i) => (
+              <Reveal key={f.title} delay={(i % 2) * 0.06} className="h-full">
+                <article className="group h-full rounded-[20px] border border-line bg-white p-5 transition-colors hover:border-primary-soft hover:bg-primary-light/40">
+                  <div className="flex items-center gap-3">
+                    <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-peach text-primary transition-colors group-hover:bg-primary group-hover:text-white [&_svg]:size-5">{f.icon}</span>
+                    <h3 className="text-[16px] font-extrabold text-ink">{f.title}</h3>
+                  </div>
+                  <p className="mt-3 text-[14px] leading-relaxed text-sub">{f.text}</p>
+                </article>
+              </Reveal>
+            ))}
+          </div>
+        </div>
+        <Reveal delay={0.1}>
+          <QrTableMock />
+          <p className="mt-4 text-center text-[13px] font-semibold text-sub">Scan QR meja: sisa waktu, tagihan, dan pesan F&amp;B dari HP</p>
+        </Reveal>
+      </div>
+    </Section>
+  )
+}
+
 export function HowItWorks() {
   const steps: { icon: ReactNode; title: string; text: ReactNode; visual: ReactNode }[] = [
     {
@@ -152,10 +234,10 @@ export function HowItWorks() {
     },
     {
       icon: <Tv />,
-      title: 'Pasang aplikasi TV',
+      title: 'Pasang aplikasi TV / PC',
       text: (
         <>
-          <a href="#aplikasi-tv" className="font-bold text-primary hover:underline">Unduh aplikasi Sissi TV</a> dan pasang di Android TV. Kode 6 digit tampil di layar — masukkan di menu <b className="font-bold text-ink">Perangkat</b>.
+          Pasang <a href="#aplikasi-tv" className="font-bold text-primary hover:underline">aplikasi TV</a> di Android TV atau <a href="#aplikasi-pc" className="font-bold text-primary hover:underline">aplikasi PC</a> di PC warnet. Kode 6 digit tampil di layar — masukkan di menu <b className="font-bold text-ink">Perangkat</b>.
         </>
       ),
       visual: <PairCodeMock />,
@@ -200,6 +282,7 @@ export function HowItWorks() {
 
 type AppCard = {
   id?: string
+  wide?: boolean
   icon: ReactNode
   platform: string
   title: string
@@ -239,6 +322,7 @@ export function AppDownloads() {
       shortUrl: TV_APK.shortUrl,
     },
     {
+      id: 'aplikasi-pc',
       icon: <Monitor />,
       platform: PC_APP.platform,
       title: 'Aplikasi PC warnet',
@@ -273,6 +357,25 @@ export function AppDownloads() {
       ],
     },
     {
+      id: 'halaman-pelanggan',
+      icon: <Smartphone />,
+      platform: 'HP pelanggan · tanpa instal',
+      title: 'Halaman pelanggan',
+      text: 'Booking online dan QR meja untuk pelanggan Anda. Dibuka dari HP lewat link atau scan QR — tidak perlu aplikasi atau akun.',
+      action: (
+        <a href="#fitur-lain" className={cta('primary', 'md')}>
+          <ScanLine /> Lihat fitur
+        </a>
+      ),
+      meta: 'Dibuat otomatis untuk setiap rental',
+      steps: [
+        <>Di kasir buka <b className="font-bold text-ink">Pengaturan → QR Meja &amp; Link Booking</b>.</>,
+        'Cetak QR setiap stasiun dan tempel di meja; pelanggan scan untuk lihat sisa waktu, pesan F&B, dan panggil kasir.',
+        <>Bagikan link booking <Code>billing.sissi.id/p/nama-rental</Code> di WhatsApp atau Instagram.</>,
+      ],
+    },
+    {
+      wide: true,
       icon: <Server />,
       platform: SERVER_PKG.platform,
       title: 'Server lokal (opsional)',
@@ -299,12 +402,12 @@ export function AppDownloads() {
           Semua aplikasi Sissi Billing
         </h2>
         <p className="mt-3 text-[15.5px] leading-relaxed text-white/75">
-          TV untuk stasiun PlayStation, aplikasi PC untuk warnet, dan kasir dari browser. Server lokal hanya diperlukan bila rental ingin tetap jalan tanpa internet.
+          TV untuk stasiun PlayStation, aplikasi PC untuk warnet, kasir dari browser, dan halaman pelanggan di HP. Server lokal hanya diperlukan bila rental ingin tetap jalan tanpa internet.
         </p>
       </Reveal>
       <ul className="mt-12 grid gap-5 md:grid-cols-2">
         {apps.map((a, i) => (
-          <li key={a.title} id={a.id} className="scroll-mt-24">
+          <li key={a.title} id={a.id} className={cn(a.wide && 'md:col-span-2', 'scroll-mt-24')}>
             <Reveal delay={(i % 2) * 0.07} className="h-full">
               <article className="flex h-full flex-col rounded-[22px] bg-white p-6 sm:p-7" aria-labelledby={`unduh-${i}`}>
                 <div className="flex items-start gap-4">
@@ -350,7 +453,7 @@ export function AppDownloads() {
   )
 }
 
-const GUIDE_ICONS = [<Settings2 key="persiapan" />, <Tv key="tv" />, <MonitorPlay key="harian" />, <BarChart3 key="laporan" />]
+const GUIDE_ICONS = [<Settings2 key="persiapan" />, <Tv key="tv" />, <MonitorPlay key="harian" />, <BarChart3 key="laporan" />, <HeartHandshake key="pelanggan" />]
 
 /** Cara pakai ringkas per tahap + panduan lengkap (PDF). */
 export function Guide() {
@@ -360,7 +463,7 @@ export function Guide() {
       <div className="mt-12 grid items-start gap-5 lg:grid-cols-[1fr_330px]">
         <ol className="grid gap-5 sm:grid-cols-2">
           {GUIDE_STAGES.map((stage, i) => (
-            <li key={stage.title} className="h-full">
+            <li key={stage.title} className={cn('h-full', i === GUIDE_STAGES.length - 1 && i % 2 === 0 && 'sm:col-span-2')}>
               <Reveal delay={i * 0.06} className="h-full">
                 <div className="h-full rounded-[22px] border border-line bg-white p-6">
                   <div className="flex items-center gap-3">
@@ -398,7 +501,7 @@ export function Guide() {
               {GUIDE_PDF.pages} halaman · {GUIDE_PDF.size} · Bahasa Indonesia
             </p>
             <ul className="relative mt-4 space-y-1.5 text-[14px] text-white/80">
-              {['Daftar & persiapan rental', 'Memasang TV & PC warnet', 'Kerja harian kasir', 'Laporan, member & booking', 'Server lokal & mati lampu', 'Tips & jika ada masalah'].map((t) => (
+              {['Daftar & persiapan rental', 'Memasang TV & PC warnet', 'Kerja harian kasir', 'Laporan, member & booking', 'QR meja, booking online & kombo', 'Poin, IoT & multi-cabang', 'Server lokal & mati lampu', 'Tips & jika ada masalah'].map((t) => (
                 <li key={t} className="flex items-center gap-2">
                   <Check className="size-4 shrink-0 text-primary" aria-hidden />
                   {t}
@@ -425,7 +528,8 @@ export function Guide() {
 
 export function Requirements() {
   const items = [
-    { icon: <Tv />, title: 'Android TV atau TV box Android', text: 'Satu untuk setiap stasiun. PlayStation tetap tersambung lewat HDMI — tidak perlu dimodifikasi.' },
+    { icon: <Tv />, title: 'Android TV atau TV box Android', text: 'Satu untuk setiap stasiun PS. PlayStation tetap tersambung lewat HDMI — tidak perlu dimodifikasi.' },
+    { icon: <Monitor />, title: 'PC Windows untuk warnet', text: 'Windows 10/11 64-bit, satu aplikasi per PC. Tidak perlu instal program lain.' },
     { icon: <Wifi />, title: 'Wi-Fi rental', text: 'Wi-Fi yang biasa dipakai sudah cukup untuk TV, PC, dan kasir. Internet mati? Pasang server lokal di satu PC.' },
     { icon: <Laptop />, title: 'PC, laptop, atau HP kasir', text: 'Cukup browser seperti Chrome atau Edge. Bisa juga dipasang sebagai aplikasi di Windows.' },
   ]
@@ -433,7 +537,7 @@ export function Requirements() {
     <Section labelledBy="butuh-title">
       <div className="grid items-center gap-10 lg:grid-cols-[1fr_1.4fr]">
         <Heading id="butuh-title" eyebrow="Yang Anda butuhkan" title="Pakai perangkat yang sudah ada" lead="Sissi Billing berjalan online, jadi tidak ada server yang wajib dipasang di rental. Server lokal tersedia bila ingin tetap jalan tanpa internet." center={false} />
-        <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-1">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
           {items.map((it, i) => (
             <Reveal key={it.title} delay={i * 0.07}>
               <div className="flex h-full gap-4 rounded-[20px] border border-line bg-white p-5 sm:flex-col lg:flex-row lg:items-center">

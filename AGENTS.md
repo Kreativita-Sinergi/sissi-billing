@@ -20,6 +20,11 @@ cd sissi-billing-pc && flutter pub get && flutter analyze && flutter test
 
 Tangkapan layar TV: `mkdir -p /tmp/shots && SCREENSHOT_DIR=/tmp/shots flutter test test/screens_smoke_test.dart`.
 
+Panduan PDF (`sissi-billing-web/public/panduan-sissi-billing.pdf`): sumbernya
+`sissi-billing-web/scripts/guide/panduan.html` + `img/`. Buat ulang dengan
+`cd sissi-billing-web && node scripts/guide/render.mjs` (butuh Google Chrome), lalu perbarui
+`pages`/`size` `GUIDE_PDF` di `src/lib/download.ts`.
+
 ## Aturan gaya
 
 - Web: pakai token warna di `src/index.css` (`primary`, `charcoal`, `peach`, `mint`, `line`, `sub`, …), bukan hex.

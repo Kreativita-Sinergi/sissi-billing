@@ -1,0 +1,522 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<title>Panduan Sissi Billing</title>
+<style>
+  @font-face { font-family: 'PJS'; src: url('../../src/assets/fonts/PlusJakartaSans-Regular.ttf'); font-weight: 400; }
+  @font-face { font-family: 'PJS'; src: url('../../src/assets/fonts/PlusJakartaSans-Medium.ttf'); font-weight: 500; }
+  @font-face { font-family: 'PJS'; src: url('../../src/assets/fonts/PlusJakartaSans-SemiBold.ttf'); font-weight: 600; }
+  @font-face { font-family: 'PJS'; src: url('../../src/assets/fonts/PlusJakartaSans-Bold.ttf'); font-weight: 700; }
+  @font-face { font-family: 'PJS'; src: url('../../src/assets/fonts/PlusJakartaSans-ExtraBold.ttf'); font-weight: 800; }
+
+  @page { size: A4; margin: 15mm 15mm 16mm; }
+  :root { --primary: #F1702C; --primary-dark: #D95A17; --peach: #FFF3EA; --charcoal: #292E31; --deep: #1C2023; --line: #EAE6E1; --sub: #6B6661; --muted: #9A9590; --alt: #F3F1EE; --ink: #292E31; }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { margin: 0; font-family: 'PJS', system-ui, sans-serif; color: var(--ink); font-size: 10.2pt; line-height: 1.55; }
+  b, strong { font-weight: 700; }
+  section.part { break-before: page; }
+  .eyebrow { color: var(--primary); font-weight: 800; font-size: 8pt; letter-spacing: 0.22em; text-transform: uppercase; margin: 0 0 4pt; }
+  h1 { font-size: 22pt; line-height: 1.15; font-weight: 800; letter-spacing: -0.02em; margin: 0 0 8pt; }
+  h2 { font-size: 13.5pt; font-weight: 800; letter-spacing: -0.01em; margin: 16pt 0 6pt; break-after: avoid; }
+  h3 { font-size: 11pt; font-weight: 800; margin: 12pt 0 4pt; break-after: avoid; }
+  p { margin: 0 0 6pt; }
+  .lead { color: var(--sub); font-size: 10.5pt; margin-bottom: 10pt; }
+  ul, ol { margin: 0 0 8pt; padding-left: 16pt; }
+  li { margin: 0 0 3pt; }
+  code, .kbd { font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 8.6pt; background: var(--alt); border-radius: 4pt; padding: 1pt 4pt; white-space: nowrap; }
+  .kbd { border: 1px solid var(--line); background: #fff; font-weight: 700; }
+  .muted { color: var(--sub); }
+  figure { margin: 8pt 0 12pt; text-align: center; break-inside: avoid; }
+  figure img { max-width: 100%; max-height: 88mm; width: auto; border-radius: 8pt; border: 1px solid var(--line); }
+  figure.phone img { max-height: 100mm; border-radius: 14pt; }
+  figure.half img { max-height: 78mm; }
+  figcaption { color: var(--muted); font-size: 8.4pt; margin-top: 5pt; }
+  .row { display: flex; gap: 10pt; justify-content: center; align-items: flex-start; }
+  .row figure { flex: 1; margin-top: 4pt; }
+  .row figure img { max-height: 60mm; }
+  .row figure.phone img { max-height: 100mm; }
+  figure.tall img { max-height: 150mm; }
+  .callout { background: var(--peach); border-left: 3pt solid var(--primary); border-radius: 6pt; padding: 8pt 11pt; margin: 8pt 0 10pt; font-size: 9.6pt; break-inside: avoid; }
+  .callout.dark { background: var(--charcoal); color: #fff; border-left-color: var(--primary); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 9pt; margin: 8pt 0 10pt; }
+  .card { border: 1px solid var(--line); border-radius: 9pt; padding: 9pt 11pt; break-inside: avoid; }
+  .card h4 { margin: 0 0 3pt; font-size: 10.5pt; font-weight: 800; }
+  .card p { margin: 0; font-size: 9.4pt; color: var(--sub); }
+  table { width: 100%; border-collapse: collapse; margin: 6pt 0 10pt; font-size: 9pt; break-inside: auto; }
+  thead { display: table-header-group; }
+  tr { break-inside: avoid; }
+  th { text-align: left; background: var(--alt); font-weight: 700; padding: 6pt 7pt; }
+  td { padding: 6pt 7pt; border-bottom: 1px solid var(--line); vertical-align: top; }
+  td:first-child { font-weight: 700; }
+  ol.steps { list-style: none; padding: 0; counter-reset: s; }
+  ol.steps > li { counter-increment: s; position: relative; padding-left: 22pt; margin-bottom: 6pt; }
+  ol.steps > li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 15pt; height: 15pt; border-radius: 50%; background: var(--primary); color: #fff; font-weight: 800; font-size: 8pt; display: grid; place-items: center; }
+  .toc { list-style: none; padding: 0; counter-reset: t; }
+  .toc li { counter-increment: t; margin-bottom: 5pt; font-size: 10.5pt; }
+  .toc li::before { content: counter(t) '. '; font-weight: 800; }
+  .toc span { color: var(--sub); font-size: 9pt; }
+  .new { display: inline-block; background: var(--primary); color: #fff; border-radius: 99pt; font-size: 7pt; font-weight: 800; padding: 1pt 5pt; margin-left: 4pt; vertical-align: 1pt; letter-spacing: 0.04em; }
+  .keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5pt 10pt; margin: 6pt 0 10pt; }
+
+  .tips table { font-size: 8.5pt; }
+  .tips td, .tips th { padding: 4.5pt 6pt; }
+
+  /* Sampul */
+  .cover { height: 263mm; border-radius: 14pt; overflow: hidden; position: relative; color: #fff; background: radial-gradient(ellipse at 85% 30%, rgb(241 112 44 / 0.45), transparent 55%), linear-gradient(160deg, #2B3033, #16191B); padding: 22mm 18mm 16mm; display: flex; flex-direction: column; }
+  .cover .logo { background: #fff; border-radius: 10pt; padding: 8pt 12pt; align-self: flex-start; }
+  .cover .logo img { height: 26pt; display: block; }
+  .cover h1 { font-size: 36pt; margin-top: 18mm; line-height: 1.08; }
+  .cover h1 span { color: var(--primary); }
+  .cover .intro { font-size: 12pt; color: rgb(255 255 255 / 0.85); max-width: 150mm; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6pt; margin-top: 12pt; }
+  .chips span { border: 1px solid rgb(255 255 255 / 0.25); background: rgb(255 255 255 / 0.08); border-radius: 7pt; padding: 3pt 8pt; font-weight: 700; font-size: 8.5pt; }
+  .cover .shot { margin-top: auto; margin-bottom: 9mm; }
+  .cover .shot img { width: 100%; height: 80mm; object-fit: cover; object-position: top; border-radius: 9pt; border: 1px solid rgb(255 255 255 / 0.12); }
+  .cover .foot { display: flex; justify-content: space-between; align-items: flex-end; font-size: 9pt; color: rgb(255 255 255 / 0.75); }
+  .cover .foot b { color: #fff; font-size: 11pt; display: block; }
+</style>
+</head>
+<body>
+
+<!-- ───────────────────────── Sampul ───────────────────────── -->
+<div class="cover">
+  <div class="logo"><img src="../../src/assets/sissi-logo.svg" alt="Sissi" /></div>
+  <h1>Panduan<br /><span>Sissi Billing</span></h1>
+  <p class="intro">Billing rental PlayStation &amp; PC warnet: timer otomatis di setiap Android TV dan PC, kasir dari browser, QR meja dan booking online untuk pelanggan, serta laporan harian. Bisa online, atau tetap jalan tanpa internet dengan server lokal.</p>
+  <div class="chips"><span>Pemilik rental</span><span>Kasir</span><span>Aplikasi TV</span><span>PC warnet</span><span>Halaman pelanggan</span><span>Server lokal</span></div>
+  <div class="shot"><img src="img/monitor.jpg" alt="" /></div>
+  <div class="foot">
+    <div><b>billing.sissi.id</b>Unduh aplikasi: billing.sissi.id/unduh</div>
+    <div>Sissi Kreatif Teknologi · Desember 2026</div>
+  </div>
+</div>
+
+<!-- ───────────────────────── Daftar isi ───────────────────────── -->
+<section class="part">
+  <p class="eyebrow">Daftar isi</p>
+  <h1>Isi panduan</h1>
+  <ol class="toc">
+    <li><b>Mengenal Sissi Billing</b> <span>— kasir, server, TV, PC warnet, dan halaman pelanggan</span></li>
+    <li><b>Daftar &amp; masuk</b> <span>— akun rental baru, login, masa coba 14 hari</span></li>
+    <li><b>Persiapan rental</b> <span>— pengaturan, QRIS, pengguna, stasiun &amp; tarif, produk</span></li>
+    <li><b>Memasang TV</b> <span>— unduh aplikasi, izin, kode pairing, port HDMI</span></li>
+    <li><b>Memasang PC warnet</b> <span>— unduh, jalankan, pairing, pengaturan admin</span></li>
+    <li><b>Kerja harian kasir</b> <span>— shift, mulai sesi, permintaan dari TV/PC/QR, pembayaran</span></li>
+    <li><b>Kasir F&amp;B, booking &amp; member</b></li>
+    <li><b>Laporan untuk pemilik</b></li>
+    <li><b>QR meja, booking online, kombo, poin, IoT &amp; multi-cabang</b><span class="new">BARU</span></li>
+    <li><b>Server lokal, internet putus &amp; mati lampu</b> <span>— opsional</span></li>
+    <li><b>Tips, pintasan &amp; jika ada masalah</b></li>
+  </ol>
+
+  <h2>Siapa memakai apa</h2>
+  <table>
+    <thead><tr><th style="width:22%">Pengguna</th><th style="width:30%">Masuk lewat</th><th>Yang dilihat</th></tr></thead>
+    <tbody>
+      <tr><td>Pemilik rental</td><td>billing.sissi.id/masuk (email)</td><td>Semua menu rental, termasuk Laporan, Pengguna, tarif, dan pengaturan.</td></tr>
+      <tr><td>Kasir</td><td>billing.sissi.id/masuk<br />(username dari pemilik)</td><td>Menu operasional: Monitor, Booking, Kasir F&amp;B, Transaksi, Shift, Member. Tidak bisa mengubah harga atau membatalkan transaksi.</td></tr>
+      <tr><td>TV / pemain PS</td><td>Aplikasi Sissi Billing TV (tanpa login)</td><td>Sisa waktu, tagihan, tombol panggil kasir, pesan makanan, tambah waktu.</td></tr>
+      <tr><td>PC / pemain warnet</td><td>Aplikasi Sissi Billing PC (tanpa login)</td><td>Layar kunci saat PC kosong; timer kecil di pojok saat main, dengan panel tambah waktu, pesan makanan, dan panggil kasir.</td></tr>
+      <tr><td>Pelanggan (HP)</td><td>Scan QR meja atau link booking (tanpa login)</td><td>Sisa waktu &amp; tagihan stasiunnya, pesan F&amp;B, tambah waktu, panggil kasir; ketersediaan unit dan formulir booking.</td></tr>
+    </tbody>
+  </table>
+  <div class="callout">Rental yang memakai <b>server lokal</b> (Bagian 10) membuka kasir di alamat PC server, mis. <code>http://192.168.1.5:8080</code>, bukan billing.sissi.id.</div>
+</section>
+
+<!-- ───────────────────────── Unduh ───────────────────────── -->
+<section class="part">
+  <p class="eyebrow">Unduh</p>
+  <h1>Unduh aplikasi</h1>
+  <p class="lead">Semua aplikasi ada di bagian <b>Unduh</b> billing.sissi.id. Ketik alamat pendeknya langsung di browser TV atau PC.</p>
+  <table>
+    <thead><tr><th style="width:26%">Aplikasi</th><th style="width:28%">Alamat</th><th>Untuk</th></tr></thead>
+    <tbody>
+      <tr><td>Aplikasi TV</td><td>billing.sissi.id/tv</td><td>Android TV / TV box (Android 7.0+), satu per stasiun PlayStation.</td></tr>
+      <tr><td>Aplikasi PC warnet</td><td>billing.sissi.id/pc</td><td>PC Windows 10/11 64-bit, satu per PC warnet.</td></tr>
+      <tr><td>Kasir</td><td>billing.sissi.id</td><td>Tidak perlu diunduh; buka di Chrome/Edge di PC, laptop, tablet, atau HP.</td></tr>
+      <tr><td>Halaman pelanggan</td><td>billing.sissi.id/p/nama-rental</td><td>Tidak perlu diunduh; booking online dan QR meja dibuka dari HP pelanggan (Bagian 9).</td></tr>
+      <tr><td>Server lokal (opsional)</td><td>billing.sissi.id/server</td><td>Satu PC Windows di rental + PostgreSQL, agar tetap jalan tanpa internet (Bagian 10).</td></tr>
+      <tr><td>Panduan ini</td><td>billing.sissi.id/panduan</td><td>Versi terbaru panduan dalam PDF.</td></tr>
+    </tbody>
+  </table>
+  <figure class="tall"><img src="img/unduh.jpg" alt="" /><figcaption>Bagian Unduh di billing.sissi.id.</figcaption></figure>
+</section>
+
+<!-- ───────────────────────── Bagian 1 ───────────────────────── -->
+<section class="part">
+  <p class="eyebrow">Bagian 1</p>
+  <h1>Mengenal Sissi Billing</h1>
+  <p class="lead">Sissi Billing terdiri dari beberapa bagian yang saling terhubung. Semuanya bisa diunduh atau dibuka dari bagian <b>Unduh</b> di billing.sissi.id.</p>
+  <div class="grid2">
+    <div class="card"><h4>Kasir web</h4><p>Dibuka dari browser di PC, laptop, tablet, atau HP: <b>billing.sissi.id</b>. Bisa dipasang sebagai aplikasi lewat Chrome/Edge (menu ⋮ → <i>Instal Sissi Billing</i>).</p></div>
+    <div class="card"><h4>Aplikasi TV</h4><p>Untuk stasiun PlayStation. Dipasang di setiap Android TV / TV box. Menampilkan waktu &amp; tagihan, dan menutup game dengan layar <i>Waktu Habis</i>.</p></div>
+    <div class="card"><h4>Aplikasi PC warnet</h4><p>Untuk PC gaming / warnet (Windows 10/11). PC terkunci saat kosong, terbuka saat sesi dimulai, dan terkunci lagi tepat saat waktu habis.</p></div>
+    <div class="card"><h4>Halaman pelanggan</h4><p>QR meja dan booking online di HP pelanggan, tanpa aplikasi atau akun. Pesanan dan booking langsung masuk ke kasir.</p></div>
+    <div class="card"><h4>Server</h4><p>Menyimpan data dan menghitung waktu. Bawaannya <b>server online</b> Sissi. Rental yang ingin tetap jalan tanpa internet bisa memasang <b>server lokal</b> di satu PC.</p></div>
+    <div class="card"><h4>Kontrol daya IoT (opsional)</h4><p>Smart plug atau HDMI-CEC yang menyalakan dan mematikan konsol/TV mengikuti sesi.</p></div>
+  </div>
+  <p>Aksi di kasir langsung terlihat di TV dan PC, dan sebaliknya. Lampu <b>Live</b> hijau di kanan atas kasir berarti kasir tersambung. Jam yang dipakai adalah jam server, jadi jam PC atau TV yang melenceng tidak berpengaruh.</p>
+  <h2>Alur singkat</h2>
+  <ol class="steps">
+    <li>Pemilik <b>mendaftar</b> rental, lalu menyiapkan tarif, paket, stasiun, dan produk.</li>
+    <li>Aplikasi TV dipasang di setiap TV dan aplikasi PC di setiap PC warnet, lalu <b>dipasangkan</b> ke stasiun dengan kode 6 digit.</li>
+    <li>Kasir <b>membuka shift</b>, memulai sesi dari Monitor, dan menerima pembayaran saat waktu habis.</li>
+    <li>Pelanggan bisa <b>scan QR meja</b> untuk pesan F&amp;B, atau <b>booking online</b> sebelum datang.</li>
+    <li>Pemilik memantau <b>Beranda</b> dan <b>Laporan</b> dari mana saja.</li>
+  </ol>
+  <div class="callout"><b>Kalau internet putus</b> (memakai server online): TV tetap menghitung mundur dan mengunci layar saat habis; PC dengan <b>paket</b> tetap terkunci tepat waktu. Yang tertunda hanya mulai sesi baru, pembayaran, dan pesanan sampai internet kembali. Kalau internet di rental sering putus, pakai <b>server lokal</b> (Bagian 10).</div>
+</section>
+
+<!-- ───────────────────────── Bagian 2 ───────────────────────── -->
+<section class="part">
+  <p class="eyebrow">Bagian 2</p>
+  <h1>Daftar &amp; masuk</h1>
+  <h2>Daftar rental baru (gratis 14 hari)</h2>
+  <ol>
+    <li>Buka <b>billing.sissi.id</b>, klik <b>Coba gratis 14 hari</b>.</li>
+    <li>Isi nama rental, nama pemilik, email, nomor HP (WhatsApp), dan password minimal 8 karakter.</li>
+    <li>Klik <b>Daftar &amp; mulai coba gratis</b>. Anda langsung masuk; tarif PS4/PS5 dan paket 1–3 jam sudah disiapkan.</li>
+  </ol>
+  <figure><img src="img/daftar.jpg" alt="" /><figcaption>Halaman Daftar gratis.</figcaption></figure>
+  <h2>Masuk</h2>
+  <p>Buka <b>billing.sissi.id/masuk</b>. Pemilik memakai email; kasir memakai username yang dibuat pemilik. Akun yang masih memakai password bawaan/sementara akan diminta membuat password baru saat pertama masuk.</p>
+  <p>Banner oranye di atas menunjukkan sisa masa coba. Untuk berlangganan, hubungi tim Sissi lewat tombol <b>Hubungi kami</b>.</p>
+</section>
+
+<!-- ───────────────────────── Bagian 3 ───────────────────────── -->
+<section class="part">
+  <p class="eyebrow">Bagian 3</p>
+  <h1>Persiapan rental</h1>
+  <p class="lead">Ikuti kotak <b>Mulai di sini</b> di Beranda: lima langkah sampai rental siap menerima pemain.</p>
+  <figure><img src="img/mulai-di-sini.jpg" alt="" /><figcaption>Daftar langkah awal di Beranda untuk rental baru.</figcaption></figure>
+  <h2>Pengaturan</h2>
+  <ul>
+    <li><b>Profil rental</b>: nama, alamat, telepon (tercetak di struk dan tampil di TV).</li>
+    <li><b>Peringatan sebelum waktu habis</b>: misalnya 5 menit; TV dan PC menampilkan hitung mundur dan kasir mendapat bunyi.</li>
+    <li><b>Masa tunggu booking</b>, <b>pesan layar tunggu</b> (tampil di TV dan layar kunci PC), <b>pajak (%)</b>, dan <b>catatan kaki struk</b>.</li>
+    <li><b>PC warnet tetap terbuka saat offline</b>: berapa menit PC dengan sesi <b>argo</b> tetap terbuka bila tidak tersambung ke server (bawaan 10 menit), lalu terkunci sampai tersambung lagi.</li>
+    <li><b>Poin loyalitas member</b>: nyalakan bila member ingin diberi poin (Bagian 9).</li>
+    <li><b>PC kasir ini</b>: nyalakan/matikan bunyi notifikasi (hanya berlaku di komputer itu).</li>
+  </ul>
+  <h3>Upload QRIS</h3>
+  <p>Di kartu <b>QRIS pembayaran</b>, klik <b>Upload QRIS</b> atau seret gambar QRIS statis rental (PNG/JPG). QR ini tampil besar di dialog bayar saat metode QRIS dipilih.</p>
+  <figure class="half"><img src="img/qris-card.jpg" alt="" style="max-width:55%" /></figure>
+  <h2>Pengguna</h2>
+  <p>Menu <b>Pengguna</b> (khusus pemilik): buat akun untuk setiap kasir dengan peran <b>Kasir</b>, atau tambah pemilik lain. Akun bisa dinonaktifkan kapan saja.</p>
+  <h2>Stasiun &amp; Tarif</h2>
+  <ul>
+    <li><b>Tarif per jam</b>: harga per konsol atau kelas PC, minimal menit (mis. main 10 menit ditagih 30), dan pembulatan.</li>
+    <li><b>Aturan tarif</b>: happy hour, tarif malam, akhir pekan, lengkap dengan hari, jam, dan harga. Tagihan dihitung menit demi menit, jadi bagian yang masuk jam happy hour otomatis lebih murah.</li>
+    <li><b>Paket waktu</b>: 1 jam, 2 jam, paket malam, dan seterusnya; bisa untuk satu konsol/kelas PC atau semua. Paket bisa diberi item F&amp;B menjadi <b>paket kombo</b> (Bagian 9).</li>
+    <li><b>Stasiun</b>: kode, nama (mis. <i>TV 01</i> atau <i>PC 05</i>), <b>Jenis stasiun</b>, dan tarif yang dipakai.
+      <ul>
+        <li><b>PlayStation / konsol</b>: satu stasiun = satu TV + satu konsol (PS5, PS4, PS3, Xbox, Nintendo Switch).</li>
+        <li><b>PC warnet</b>: satu stasiun = satu PC, dengan kelas <b>PC Reguler</b>, <b>PC VIP</b>, atau <b>PC Streaming</b>.</li>
+      </ul>
+      Jenis stasiun tidak bisa diganti selama masih ada perangkat yang terpasang. Kontrol daya IoT juga diatur di dialog stasiun (Bagian 9).</li>
+  </ul>
+  <figure><img src="img/tarif.jpg" alt="" /><figcaption>Stasiun &amp; Tarif: tarif per jam beserta aturan khususnya.</figcaption></figure>
+  <h2>Produk F&amp;B</h2>
+  <p>Isi menu makanan &amp; minuman dengan kategori dan harga. Nyalakan <b>Hitung stok</b> bila stok ingin dilacak; stok berkurang otomatis saat terjual dan kembali bila transaksi dibatalkan.</p>
+</section>
+
+<!-- ───────────────────────── Bagian 4 ───────────────────────── -->
+<section class="part">
+  <p class="eyebrow">Bagian 4</p>
+  <h1>Memasang TV</h1>
+  <p class="lead">Aplikasi untuk <b>Android TV</b> atau <b>TV box Android</b> (Android 7.0 ke atas). Smart TV non-Android (Samsung Tizen, LG webOS) perlu TV box Android.</p>
+  <h2>1. Unduh &amp; pasang aplikasi</h2>
+  <ul>
+    <li><b>Dari TV</b>: buka browser atau aplikasi <b>Downloader</b>, ketik <code>billing.sissi.id/tv</code>, lalu pasang.</li>
+    <li><b>Lewat flashdisk</b>: unduh di PC/HP dari bagian Unduh di billing.sissi.id, salin ke flashdisk, buka dari File Manager TV.</li>
+    <li>Saat diminta, izinkan pemasangan dari luar Play Store.</li>
+  </ul>
+  <h2>2. Izinkan tampil di atas game</h2>
+  <p>Layar pertama aplikasi meminta izin <b>Tampilkan di atas aplikasi lain</b>. Tekan <b>Buka Pengaturan</b>, pilih <b>Sissi Billing</b>, nyalakan izinnya, lalu tekan <b>Kembali</b>. Izin ini membuat layar Waktu Habis dan hitung mundur bisa muncul di atas game.</p>
+  <figure><img src="img/tv-izin.jpg" alt="" /><figcaption>Langkah izin di layar TV.</figcaption></figure>
+  <h2>3. Pasangkan TV ke stasiun</h2>
+  <ol class="steps">
+    <li>TV menampilkan <b>kode 6 digit</b>. Bawaannya TV memakai server internet, jadi tidak perlu memilih apa pun.</li>
+    <li>Di kasir buka <b>Perangkat</b> (F6) → <b>Pasangkan</b>, masukkan kode, pilih stasiunnya.</li>
+    <li>Layar TV langsung berganti ke tampilan stasiun. TV kini terikat ke rental Anda.</li>
+  </ol>
+  <figure><img src="img/tv-pairing.jpg" alt="" /><figcaption>Kode pairing di layar TV.</figcaption></figure>
+  <div class="callout"><b>Memakai server lokal?</b> Di layar kode pairing tekan <b>Ganti Server</b>. TV mencari server Sissi Billing di Wi-Fi/LAN rental; pilih server yang ditemukan, atau ketik alamatnya (mis. <code>192.168.1.5</code>). Pilih <b>Server internet (bawaan)</b> untuk kembali ke server online. Pilihan ini tersimpan di TV.</div>
+  <h2>4. Atur port HDMI PlayStation</h2>
+  <p>Di kartu TV pada <b>Perangkat</b>, klik <b>Input PlayStation → Atur</b>. Pilih port HDMI tempat PS dicolok dan tekan <b>Coba di TV</b> untuk memastikan layar pindah ke PS. Tombol <b>Mulai Main</b> di TV akan membuka port ini.</p>
+  <figure class="half"><img src="img/hdmi-input.jpg" alt="" /><figcaption>Memilih input HDMI PlayStation.</figcaption></figure>
+  <div class="callout"><b>Saran</b>: jadikan Sissi Billing aplikasi Beranda TV (tekan tombol Home → pilih Sissi Billing → <i>Selalu</i>) agar pelanggan tidak keluar dari aplikasi. Google TV umumnya tidak mengizinkan; cukup pastikan izin overlay aktif.</div>
+</section>
+
+<!-- ───────────────────────── Bagian 5 ───────────────────────── -->
+<section class="part">
+  <p class="eyebrow">Bagian 5</p>
+  <h1>Memasang PC warnet</h1>
+  <p class="lead">Aplikasi untuk <b>PC Windows 10/11 64-bit</b>. Satu aplikasi per PC; tidak perlu instal program lain.</p>
+  <h2>1. Siapkan stasiun PC</h2>
+  <p>Di kasir buka <b>Stasiun &amp; Tarif → Tambah stasiun</b>, pilih <b>Jenis stasiun: PC warnet</b> dan kelasnya (Reguler, VIP, atau Streaming). Buat juga tarif per jam dan paket untuk kelas PC tersebut.</p>
+  <h2>2. Unduh &amp; jalankan di setiap PC</h2>
+  <ol class="steps">
+    <li>Unduh zip dari <code>billing.sissi.id/pc</code>, lalu ekstrak ke folder tetap, mis. <code>C:\SissiBilling</code>.</li>
+    <li>Jalankan <code>sissi_billing_pc.exe</code> sekali. Bila Windows menampilkan <i>“Windows melindungi PC Anda”</i>, pilih <b>Info selengkapnya → Tetap jalankan</b>.</li>
+    <li>Selanjutnya aplikasi menyala otomatis setiap Windows login. Membukanya dua kali tidak membuat jendela kedua.</li>
+  </ol>
+  <h2>3. Pasangkan PC ke stasiun</h2>
+  <p>PC menampilkan layar penuh dengan <b>kode pairing 6 digit</b>. Di kasir buka <b>Perangkat → Pasangkan</b>, masukkan kode itu, lalu pilih stasiun PC-nya. Sama seperti TV, PC memakai server internet secara bawaan.</p>
+  <h2>Yang tampil di PC</h2>
+  <table>
+    <thead><tr><th style="width:32%">Keadaan</th><th>Tampilan PC</th></tr></thead>
+    <tbody>
+      <tr><td>Belum dipasangkan</td><td>Layar penuh dengan kode pairing 6 digit.</td></tr>
+      <tr><td>Kosong / perawatan</td><td>Layar kunci: nama PC, tarif &amp; paket, booking berikutnya, tombol <b>Panggil kasir</b>.</td></tr>
+      <tr><td>Sesi berjalan</td><td>Desktop terbuka. Timer kecil (sisa waktu atau durasi + tagihan) di pojok kanan atas, bisa digeser. Klik timer untuk panel <b>Tambah waktu · Pesan makanan · Kasir</b>.</td></tr>
+      <tr><td>Dijeda / waktu habis / dikunci kasir</td><td>Layar kunci beserta rincian tagihan.</td></tr>
+      <tr><td>Tidak tersambung ke server</td><td><b>Paket</b>: tetap hitung mundur dan terkunci tepat waktu. <b>Argo</b>: tetap terbuka selama masa yang diatur di Pengaturan (bawaan 10 menit), lalu terkunci sampai tersambung.</td></tr>
+    </tbody>
+  </table>
+  <h2>Pengaturan admin PC</h2>
+  <p>Di layar kunci tekan <span class="kbd">Ctrl</span> + <span class="kbd">Shift</span> + <span class="kbd">F12</span> (atau ikon ⚙ di panel), lalu masukkan <b>PIN admin</b>. Isinya:</p>
+  <ul>
+    <li><b>Status</b> koneksi dan perangkat.</li>
+    <li><b>Alamat server</b>: isi IP server lokal (mis. <code>192.168.1.5</code>) lalu tekan <b>Simpan &amp; sambung ulang</b>. Untuk kembali ke server internet, isi <code>apibilling.sissi.id</code>. Setelah server diganti, PC menampilkan kode pairing baru; pasangkan lagi dari kasir.</li>
+    <li><b>Daftar ulang (kode baru)</b>: lepas PC dari stasiun dan tampilkan kode pairing baru.</li>
+    <li><b>PIN admin</b>: ganti PIN (minimal 4 angka).</li>
+    <li><b>Keluar aplikasi</b>: untuk perawatan PC.</li>
+  </ul>
+  <div class="callout"><b>Ganti PIN admin setelah dipasang.</b> PIN bawaan adalah <code>2580</code>; siapa pun yang tahu PIN ini bisa membuka pengaturan dan keluar dari aplikasi. Setelah beberapa kali salah, PIN dikunci sebentar.</div>
+  <h2>Layar kunci</h2>
+  <p>Selama PC terkunci, tombol Windows, Alt+Tab, Alt+F4, Alt+Esc, Ctrl+Esc, dan Ctrl+Shift+Esc diblokir. Ctrl+Alt+Del tidak bisa diblokir oleh aplikasi; bila perlu, kunci Task Manager lewat Group Policy Windows.</p>
+  <p>Game fullscreen bisa menutupi timer kecil. Peringatan waktu tetap muncul begitu game di-minimize, dan PC tetap terkunci tepat waktu.</p>
+</section>
+
+<!-- ───────────────────────── Bagian 6 ───────────────────────── -->
+<section class="part">
+  <p class="eyebrow">Bagian 6</p>
+  <h1>Kerja harian kasir</h1>
+  <h2>Buka shift</h2>
+  <p>Klik <b>Buka shift</b> di kanan atas, isi uang modal di laci. Semua pembayaran tercatat di shift ini.</p>
+  <h2>Mulai sesi dari Monitor (F2)</h2>
+  <ul>
+    <li>Setiap kartu menunjukkan status stasiun PlayStation maupun PC: <i>Siap dimainkan / Siap dipakai</i> (TV/PC online), <i>Belum ada TV/PC</i>, <i>TV/PC offline</i>, <i>Sedang perawatan</i>, <i>Sedang main</i>, <i>Dijeda</i>, atau <i>Waktu habis</i>. Filter <b>PlayStation / PC</b> menampilkan salah satu jenis saja.</li>
+    <li>Klik <b>▶ 1 jam / ▶ 2 jam</b> untuk mulai cepat, atau <b>⋯</b> untuk pilihan lengkap: <b>Paket</b> (hitung mundur, harga tetap, termasuk paket kombo), <b>Durasi bebas</b>, atau <b>Argo</b> (hitung naik, bayar sesuai lama main).</li>
+    <li>Isi nama pelanggan dan member bila ada (opsional).</li>
+    <li>Tampilan <b>Kartu / Ringkas</b> bisa dipilih; di layar pendek otomatis ringkas. Di tablet, menu utama ada di bilah bawah.</li>
+    <li>Stasiun dengan kontrol daya IoT menampilkan baris <b>Daya IoT</b> dengan tombol <b>Nyala</b> / <b>Mati</b>.</li>
+  </ul>
+  <figure><img src="img/monitor.jpg" alt="" /><figcaption>Monitor Stasiun: hitung mundur, tagihan berjalan, dan tombol aksi per stasiun.</figcaption></figure>
+  <h2>Yang terjadi di TV</h2>
+  <ul>
+    <li>Pemain menekan <b>Mulai Main</b> → TV pindah ke HDMI PlayStation.</li>
+    <li>Menjelang habis, badge hitung mundur muncul di pojok layar game; kasir mendapat bunyi &amp; notifikasi.</li>
+    <li>Saat habis, layar <b>Waktu Habis</b> menutup game beserta total tagihan; kartu di kasir berubah merah.</li>
+  </ul>
+  <div class="row">
+    <figure><img src="img/tv-main.jpg" alt="" /></figure>
+    <figure><img src="img/tv-habis.jpg" alt="" /></figure>
+  </div>
+  <figcaption style="text-align:center;margin-top:-6pt;margin-bottom:10pt">Kiri: TV saat bermain. Kanan: layar Waktu Habis.</figcaption>
+  <h2>Yang terjadi di PC warnet</h2>
+  <ul>
+    <li>Begitu sesi dimulai, layar kunci terbuka dan pemain langsung bisa memakai PC.</li>
+    <li>Menjelang habis muncul peringatan <i>“Simpan pekerjaanmu, atau minta tambah waktu ke kasir.”</i></li>
+    <li>Saat habis, dijeda, atau dikunci dari kasir, PC kembali ke layar kunci dengan rincian tagihan.</li>
+  </ul>
+  <h2>Permintaan dari TV, PC &amp; QR meja</h2>
+  <p>Pemain bisa menekan <b>Panggil Kasir</b>, <b>Pesan Makanan</b>, atau <b>Tambah Waktu</b> dari TV, PC, atau HP lewat QR meja. Lonceng di kasir berbunyi; buka lonceng lalu tekan <b>Setujui</b>: pesanan masuk tagihan / waktu bertambah, dan TV atau PC menerima konfirmasi.</p>
+  <h2>Panel stasiun</h2>
+  <p>Klik kartu untuk membuka panel: tambah waktu, jeda/lanjut, pesan F&amp;B, pindah stasiun, kirim pesan ke layar, stop, batalkan, dan lihat linimasa sesi. Untuk PC warnet ada juga <b>Kunci layar PC</b>, <b>Buka untuk perawatan</b>, <b>Restart PC</b>, dan <b>Matikan PC</b>.</p>
+  <h2>Menerima pembayaran</h2>
+  <ol>
+    <li>Klik <b>Bayar Rp…</b> pada stasiun yang waktunya habis (atau <b>Stop &amp; bayar</b> di panel).</li>
+    <li>Pilih metode: <b>Tunai</b> (tombol uang pas/pecahan, kembalian otomatis), <b>QRIS</b> (QR tampil besar), <b>Transfer</b>, <b>Debit</b>, atau <b>Saldo member</b>. Member dengan poin bisa menukar poinnya menjadi potongan.</li>
+    <li>Isi diskon bila ada, tekan <b>Terima</b>, lalu <b>Cetak Struk</b> (struk 80 mm lewat printer kasir).</li>
+  </ol>
+  <figure class="half"><img src="img/bayar-qris.jpg" alt="" style="max-width:62%" /><figcaption>Dialog bayar dengan metode QRIS.</figcaption></figure>
+  <h2>Tutup shift</h2>
+  <p>Klik pill shift di kanan atas, hitung uang di laci, isi jumlahnya. Sistem menunjukkan selisih (cocok/lebih/kurang) dan mencetak laporan tutup kas.</p>
+</section>
+
+<!-- ───────────────────────── Bagian 7 ───────────────────────── -->
+<section class="part">
+  <p class="eyebrow">Bagian 7</p>
+  <h1>Kasir F&amp;B, booking &amp; member</h1>
+  <h2>Kasir F&amp;B (F3)</h2>
+  <p>Jual makanan/minuman tanpa sesi main. Klik produk untuk menambah ke pesanan, isi nama pembeli (opsional), lalu <b>Bayar</b>. Untuk pemain yang sedang main, pesan lewat panel stasiun agar masuk tagihan sesinya.</p>
+  <figure><img src="img/kasir-fnb.jpg" alt="" /><figcaption>Kasir F&amp;B.</figcaption></figure>
+  <h2>Booking (F7)</h2>
+  <p>Jadwal per stasiun per hari dengan garis waktu sekarang. Klik slot kosong untuk membuat booking; bentrokan langsung diberi peringatan. Saat pelanggan datang tekan <b>Check-in</b>: booking menjadi sesi main. Booking yang tidak datang dilepas otomatis setelah masa tunggu. Booking dari halaman publik (Bagian 9) ikut masuk ke jadwal ini.</p>
+  <h2>Member &amp; Saldo (F8)</h2>
+  <ul>
+    <li>Daftarkan pelanggan tetap; kode member dibuat otomatis.</li>
+    <li>Isi saldo dengan bonus (mis. isi 100 rb dapat 110 rb). Isi ulang tunai ikut dihitung di kas shift.</li>
+    <li>Saat bayar, pilih metode <b>Saldo</b>: saldo langsung terpotong. Riwayat mutasi tercatat per member.</li>
+    <li>Bila poin loyalitas aktif, detail member juga menampilkan <b>Poin loyalitas</b> dan <b>Riwayat poin</b> (Bagian 9).</li>
+  </ul>
+  <figure><img src="img/member-saldo.jpg" alt="" /><figcaption>Detail member dengan riwayat saldo.</figcaption></figure>
+</section>
+
+<!-- ───────────────────────── Bagian 8 ───────────────────────── -->
+<section class="part">
+  <p class="eyebrow">Bagian 8</p>
+  <h1>Laporan untuk pemilik</h1>
+  <ul>
+    <li><b>Beranda</b> (F1): pendapatan hari ini vs kemarin, stasiun terpakai, total jam main, grafik 7 hari, jam ramai, F&amp;B terlaris, aktivitas terbaru.</li>
+    <li><b>Laporan</b>: pilih rentang tanggal untuk pendapatan per stasiun, konsol, metode bayar, kasir, dan produk; ekspor ke CSV (Excel). Di bagian bawah ada ringkasan <b>Multi-Cabang</b> (Bagian 9).</li>
+    <li><b>Riwayat Transaksi</b> (F4): cari, cetak ulang struk, batalkan transaksi yang salah (stok F&amp;B, saldo, dan poin kembali), ekspor CSV.</li>
+    <li><b>Shift Kasir</b> (F5): riwayat setiap shift beserta selisih kasnya.</li>
+  </ul>
+  <figure><img src="img/beranda-pemilik.jpg" alt="" /><figcaption>Beranda pemilik.</figcaption></figure>
+</section>
+
+<!-- ───────────────────────── Bagian 9 (baru) ───────────────────────── -->
+<section class="part">
+  <p class="eyebrow">Bagian 9 · Baru</p>
+  <h1>QR meja, booking online, kombo, poin, IoT &amp; multi-cabang</h1>
+  <p class="lead">Fitur untuk pelanggan dan pemilik. Semuanya opsional: rental tetap berjalan seperti biasa tanpa fitur ini.</p>
+
+  <h2>QR meja &amp; link booking</h2>
+  <p>Setiap rental otomatis punya halaman publik di <code>billing.sissi.id/p/nama-rental</code>. Di kasir buka <b>Pengaturan → QR Meja &amp; Link Booking</b> (atau tombol <b>QR Meja &amp; Booking</b> di Monitor):</p>
+  <ul>
+    <li><b>Halaman Publik Rental</b>: salin link atau QR-nya untuk dibagikan di WhatsApp, Instagram, atau Google Maps.</li>
+    <li><b>QR Meja per Stasiun</b>: tekan <b>Cetak Semua QR Meja</b>, lalu tempel setiap QR di meja stasiunnya.</li>
+  </ul>
+  <figure><img src="img/qr-links.jpg" alt="" /><figcaption>QR Meja &amp; Link Booking di Pengaturan.</figcaption></figure>
+
+  <div style="break-inside: avoid">
+  <h3>Yang dilihat pelanggan</h3>
+  <div class="row">
+    <figure class="phone"><img src="img/publik-rental.jpg" alt="" /><figcaption>Ketersediaan unit real-time.</figcaption></figure>
+    <figure class="phone"><img src="img/publik-booking.jpg" alt="" /><figcaption>Formulir Booking Mandiri.</figcaption></figure>
+    <figure class="phone"><img src="img/publik-qr.jpg" alt="" /><figcaption>Setelah scan QR meja.</figcaption></figure>
+  </div>
+  </div>
+  <ul>
+    <li><b>Booking online</b>: pelanggan memilih unit, jam mulai, durasi atau paket, lalu mengirim permintaan. Booking langsung tampil di menu <b>Booking</b> kasir dan dicek bentrok seperti booking biasa.</li>
+    <li><b>QR meja</b>: pelanggan melihat sisa waktu dan tagihan sementara, lalu bisa <b>Pesan F&amp;B</b>, <b>Tambah Waktu</b>, atau <b>Panggil Kasir</b>. Permintaan masuk ke lonceng kasir dan baru masuk tagihan setelah kasir menekan <b>Setujui</b>.</li>
+    <li>QR meja juga cocok untuk stasiun tanpa Android TV: pelanggan tetap bisa memesan dari HP.</li>
+  </ul>
+
+  <h2>Paket kombo</h2>
+  <p>Di <b>Stasiun &amp; Tarif → Paket waktu</b>, buat atau ubah paket lalu isi <b>Item F&amp;B Kombo</b> (mis. 2 jam + 2× Indomie Goreng + 1× Chitato). Saat paket dipakai, item kombo otomatis masuk pesanan sesi sebagai <i>Termasuk</i>, stok berkurang, dan harga tetap mengikuti harga paket.</p>
+  <figure><img src="img/paket-kombo.jpg" alt="" /><figcaption>Paket kombo ditandai label Kombo beserta isinya.</figcaption></figure>
+
+  <h2>Poin loyalitas member</h2>
+  <ol class="steps">
+    <li>Di <b>Pengaturan</b> nyalakan <b>Poin Loyalitas Member</b>, lalu atur <b>Belanja per 1 poin</b> (mis. Rp10.000 = 1 poin) dan <b>Nilai tukar 1 poin</b> (mis. 1 poin = Rp500).</li>
+    <li>Setiap transaksi yang dibayar dengan member tercatat memberi poin. Poin tampil di daftar member dan di detail member.</li>
+    <li>Tukar poin saat bayar (potongan harga) atau lewat tombol <b>Tukar poin</b> di detail member. Bila transaksi dibatalkan, poinnya ikut dikembalikan.</li>
+  </ol>
+  <figure><img src="img/member-poin.jpg" alt="" /><figcaption>Detail member: poin loyalitas dan riwayat poin.</figcaption></figure>
+
+  <h2>Kontrol daya IoT</h2>
+  <p>Buka <b>Stasiun &amp; Tarif</b>, klik stasiun, lalu nyalakan <b>Kontrol Daya / IoT (Smart Plug &amp; TV)</b>:</p>
+  <table>
+    <thead><tr><th style="width:26%">Provider</th><th>Yang diisi</th></tr></thead>
+    <tbody>
+      <tr><td>Tasmota / ESPHome</td><td>Alamat smart plug di jaringan rental, mis. <code>http://192.168.1.51</code>.</td></tr>
+      <tr><td>Webhook / Tuya bridge</td><td>URL endpoint yang menerima perintah nyala/mati; Device ID dan Token bila diminta.</td></tr>
+      <tr><td>HDMI-CEC TV</td><td>Tidak perlu alamat; perintah dikirim ke TV lewat aplikasi Sissi Billing TV (bila TV mendukung).</td></tr>
+    </tbody>
+  </table>
+  <ul>
+    <li><b>Auto nyala</b>: daya dinyalakan saat sesi dimulai. <b>Auto mati</b>: daya dimatikan setelah sesi selesai, menunggu <b>Jeda matikan otomatis</b> (bawaan 15 detik). Bila sesi baru dimulai sebelum jeda habis, daya tidak dimatikan.</li>
+    <li>Kasir tetap bisa menekan <b>Nyala</b> / <b>Mati</b> di kartu Monitor.</li>
+  </ul>
+  <figure class="half"><img src="img/iot.jpg" alt="" /><figcaption>Pengaturan kontrol daya IoT di dialog stasiun.</figcaption></figure>
+  <div class="callout">Smart plug Tasmota/ESPHome harus berada di jaringan yang bisa dijangkau <b>server</b>. Dengan server online, gunakan webhook/bridge yang bisa diakses dari internet, atau pasang <b>server lokal</b> (Bagian 10) agar server dan smart plug berada di LAN yang sama.</div>
+
+  <h2>Multi-cabang</h2>
+  <p>Punya beberapa rental dengan akun Sissi Billing terpisah? Di <b>Laporan</b>, kartu <b>Ringkasan Multi-Cabang</b> → <b>Tautkan Cabang</b>, masukkan username/email dan password <b>pemilik</b> cabang lain, dan beri nama grup. Setelah tertaut, pemilik melihat okupansi, sesi, dan omzet hari ini serta 30 hari untuk semua cabang dalam satu tabel. Data setiap cabang tetap terpisah.</p>
+  <figure><img src="img/multi-cabang.jpg" alt="" /><figcaption>Ringkasan Multi-Cabang di Laporan.</figcaption></figure>
+</section>
+
+<!-- ───────────────────────── Bagian 10 ───────────────────────── -->
+<section class="part">
+  <p class="eyebrow">Bagian 10 · Opsional</p>
+  <h1>Server lokal, internet putus &amp; mati lampu</h1>
+  <p class="lead">Dengan server lokal, rental tetap berjalan walau internet mati. Server dipasang di satu PC di rental; kasir, TV, dan PC warnet tersambung lewat Wi-Fi/LAN.</p>
+  <h2>Yang dibutuhkan</h2>
+  <ul>
+    <li>Satu PC Windows 10/11 64-bit sebagai server (boleh PC kasir yang sama) yang menyala selama rental buka.</li>
+    <li>PostgreSQL 15 atau lebih baru (gratis, dari postgresql.org).</li>
+    <li>UPS untuk PC server dan router, supaya mati lampu sebentar tidak menghentikan server.</li>
+    <li>Kasir, TV, dan PC warnet di Wi-Fi/LAN yang sama dengan PC server.</li>
+  </ul>
+  <h2>Memasang server</h2>
+  <ol class="steps">
+    <li>Instal PostgreSQL (centang <i>Command Line Tools</i>), catat password-nya, lalu buat database bernama <code>sissi_billing</code>.</li>
+    <li>Unduh <code>billing.sissi.id/server</code> dan ekstrak, mis. ke <code>C:\SissiBilling-Server</code>.</li>
+    <li>Klik kanan <code>install.bat</code> → <b>Run as administrator</b>. Pertama kali, Notepad terbuka: isi <code>DB_PASS</code> dengan password PostgreSQL, simpan, tutup, lalu jalankan <code>install.bat</code> lagi.</li>
+    <li>Buat password akun <b>admin</b> (pemilik) dan <b>kasir</b> saat diminta, minimal 6 karakter. Simpan password ini; dipakai untuk login kasir di server lokal.</li>
+    <li>Selesai. Server menyala otomatis setiap Windows login (tanpa jendela), port di Windows Firewall dibuka, dan database dibackup setiap hari jam 23:30 ke folder <code>backups</code> (disimpan 30 hari).</li>
+  </ol>
+  <div class="callout">Atur jaringan Wi-Fi/LAN rental sebagai <b>Private network</b> di Windows, dan buat IP PC server tetap (DHCP reservation di router) supaya TV dan PC selalu menemukannya.</div>
+  <h2>Menyambungkan kasir, TV &amp; PC</h2>
+  <ul>
+    <li><b>Kasir</b>: buka <code>http://IP-PC-server:8080</code> di Chrome/Edge (di PC server sendiri: <code>http://localhost:8080</code>). Masuk dengan username <b>admin</b> dan password yang dibuat saat pemasangan, lalu pasang sebagai aplikasi lewat menu ⋮ → <i>Instal Sissi Billing</i>.</li>
+    <li><b>TV</b>: di layar kode pairing tekan <b>Ganti Server</b> dan pilih server yang ditemukan (Bagian 4).</li>
+    <li><b>PC warnet</b>: <span class="kbd">Ctrl</span> + <span class="kbd">Shift</span> + <span class="kbd">F12</span> → PIN → <b>Alamat server</b> (IP PC server) → <b>Simpan &amp; sambung ulang</b> (Bagian 5).</li>
+  </ul>
+  <p>Lalu pasangkan setiap TV dan PC lewat <b>Perangkat → Pasangkan</b> di kasir lokal.</p>
+  <h2>Sinkron cloud: pantau dari mana saja</h2>
+  <p>Agar pemilik tetap bisa melihat data rental dari HP lewat billing.sissi.id, sambungkan server lokal ke cloud:</p>
+  <ol class="steps">
+    <li>Masuk ke akun rental di <b>billing.sissi.id</b> → <b>Pengaturan → Sinkron cloud → Ini server cloud? → Buat kunci sinkron</b>. Salin kuncinya.</li>
+    <li>Di kasir server lokal → <b>Pengaturan → Sinkron cloud → Ini server lokal di rental?</b> → isi <b>Alamat server cloud</b> <code>apibilling.sissi.id</code> dan tempel <b>Kunci sinkron</b> → <b>Sambungkan ke cloud</b>.</li>
+    <li>Semua data disalin, lalu setiap perubahan dikirim otomatis. Saat internet putus, perubahan menunggu di antrean dan dikirim begitu internet kembali.</li>
+  </ol>
+  <div class="callout">Setelah tersambung, billing.sissi.id menjadi <b>Mode pantau</b>: data hanya bisa dilihat. Semua perubahan (mulai sesi, bayar, tarif) dilakukan lewat kasir di rental. Hanya pemilik yang bisa mengatur Sinkron cloud. QR meja dan booking online memakai server tempat kasir bekerja; untuk server lokal, QR meja hanya bisa dibuka dari Wi-Fi rental.</div>
+  <h2>Kalau internet putus atau mati lampu</h2>
+  <table>
+    <thead><tr><th style="width:32%">Kejadian</th><th>Yang terjadi (dengan server lokal)</th></tr></thead>
+    <tbody>
+      <tr><td>Internet putus, listrik normal</td><td>Semua tetap jalan seperti biasa lewat Wi-Fi/LAN. Data dikirim ke cloud setelah internet kembali.</td></tr>
+      <tr><td>Mati lampu, server &amp; router di UPS</td><td>Server tetap jalan. TV dan PC yang ikut mati tersambung lagi sendiri setelah listrik kembali.</td></tr>
+      <tr><td>PC server ikut mati</td><td>TV dan PC paket tetap menghitung mundur dan mengunci tepat waktu. Setelah server menyala lagi, kasir diminta memilih cara menghitung waktu yang hilang (lihat di bawah).</td></tr>
+    </tbody>
+  </table>
+  <h3>Pita “Server sempat mati”</h3>
+  <p>Bila server mati lebih dari 2 menit, sesi yang sedang berjalan dijeda otomatis sejak server mati. Begitu kasir dibuka lagi, muncul pita <b>Server sempat mati</b> beserta jam mati, lama mati, dan daftar stasiun yang terdampak. Pilih salah satu:</p>
+  <ul>
+    <li><b>Ganti waktu</b> (disarankan saat mati lampu): waktu sejak server mati sampai sekarang tidak dihitung. Sisa paket utuh, argo tidak bertambah.</li>
+    <li><b>Tetap dihitung</b>: pilih bila pemain tetap bisa main selama server mati. Paket yang jatahnya habis langsung berakhir.</li>
+  </ul>
+  <p>Sesi lalu dilanjutkan otomatis. Sesi yang sudah ditangani kasir secara manual tidak diubah.</p>
+</section>
+
+<!-- ───────────────────────── Bagian 11 ───────────────────────── -->
+<section class="part tips">
+  <p class="eyebrow">Bagian 11</p>
+  <h1>Tips, pintasan &amp; jika ada masalah</h1>
+  <h2>Pintasan keyboard</h2>
+  <div class="keys">
+    <div><span class="kbd">F1</span> Beranda</div><div><span class="kbd">F2</span> Monitor</div><div><span class="kbd">F3</span> Kasir F&amp;B</div><div><span class="kbd">F4</span> Transaksi</div>
+    <div><span class="kbd">F5</span> Shift</div><div><span class="kbd">F6</span> Perangkat</div><div><span class="kbd">F7</span> Booking</div><div><span class="kbd">F8</span> Member</div>
+  </div>
+  <h2>Jika ada masalah</h2>
+  <table>
+    <thead><tr><th style="width:36%">Masalah</th><th>Yang dilakukan</th></tr></thead>
+    <tbody>
+      <tr><td>TV/PC tampil offline di kasir</td><td>Pastikan perangkat menyala, tersambung Wi-Fi/LAN, dan aplikasi terbuka. Perangkat menyambung sendiri.</td></tr>
+      <tr><td>TV menampilkan "Menghubungkan ke server…"</td><td>Periksa jaringan di TV; aplikasi mencoba ulang otomatis atau tekan <b>Coba sekarang</b>.</td></tr>
+      <tr><td>TV tidak menemukan server lokal</td><td>Pastikan server menyala dan TV di Wi-Fi yang sama, jaringan Windows diset Private, lalu tekan <b>Cari Ulang</b> atau ketik IP server.</td></tr>
+      <tr><td>PC: "Server … tidak terjangkau"</td><td>Periksa kabel/Wi-Fi PC. Untuk server lokal, cek <b>Alamat server</b> di pengaturan admin PC.</td></tr>
+      <tr><td>PC argo terkunci saat offline</td><td>Masa tenggang offline habis. PC terbuka lagi begitu tersambung; atur lamanya di Pengaturan.</td></tr>
+      <tr><td>Windows: "Windows melindungi PC Anda"</td><td>Pilih <b>Info selengkapnya → Tetap jalankan</b> (aplikasi PC dan <code>install.bat</code>).</td></tr>
+      <tr><td>Waktu Habis tidak muncul di atas game (TV)</td><td>Aktifkan izin <b>Tampilkan di atas aplikasi lain</b> untuk Sissi Billing di Setelan TV.</td></tr>
+      <tr><td>Tombol Mulai Main tidak pindah ke PS</td><td>Atur <b>Input PlayStation</b> di Perangkat; bila TV tidak mendukung, pindah input lewat remote.</td></tr>
+      <tr><td>QR meja: "Halaman rental tidak ditemukan"</td><td>Cetak ulang QR dari <b>Pengaturan → QR Meja &amp; Link Booking</b>; QR lama tidak berlaku bila kode stasiun diganti.</td></tr>
+      <tr><td>Pesanan dari QR meja tidak masuk tagihan</td><td>Pesanan harus disetujui kasir lewat lonceng terlebih dahulu.</td></tr>
+      <tr><td>Smart plug tidak menyala/mati</td><td>Cek alamat endpoint dan pastikan server bisa menjangkau smart plug (lihat catatan IoT di Bagian 9). Tombol Nyala/Mati di Monitor bisa dipakai untuk mencoba.</td></tr>
+      <tr><td>Lampu Live merah di kasir</td><td>Koneksi PC kasir ke server terputus; kasir menyambung ulang otomatis.</td></tr>
+      <tr><td>Lupa password</td><td>Kasir: minta pemilik reset di menu Pengguna. Pemilik: hubungi tim Sissi.</td></tr>
+      <tr><td>Tampilan belum berubah setelah pembaruan</td><td>Tekan <span class="kbd">Ctrl/Cmd</span> + <span class="kbd">Shift</span> + <span class="kbd">R</span> sekali.</td></tr>
+    </tbody>
+  </table>
+  <div class="callout"><b>Data aman</b>: server online dibackup otomatis setiap hari dan disimpan 14 hari. Server lokal membuat backup harian di folder <code>backups</code> (30 hari); simpan salinannya di flashdisk atau cloud secara berkala.</div>
+</section>
+
+</body>
+</html>

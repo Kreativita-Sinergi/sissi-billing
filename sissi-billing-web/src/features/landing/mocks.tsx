@@ -1,4 +1,4 @@
-import { AlarmClock, BellRing, Coffee, CupSoda, Gamepad2, Lock, Play, Sandwich, Tv } from 'lucide-react'
+import { AlarmClock, BellRing, ClockPlus, Coffee, CupSoda, Gamepad2, Lock, Monitor, Play, Sandwich, Tv } from 'lucide-react'
 import { motion } from 'motion/react'
 import { GamingHero } from '@/features/auth/GamingHero'
 import { cn } from '@/lib/utils'
@@ -205,6 +205,97 @@ export function StartSessionMock() {
       <span className="mt-2 flex items-center justify-center gap-1.5 rounded-lg bg-primary py-1.5 text-[12px] font-extrabold text-white">
         <Play className="size-3.5" /> Mulai main
       </span>
+    </div>
+  )
+}
+
+/** Bingkai monitor PC kecil. */
+function PcFrame({ children, className }: { children: React.ReactNode; className?: string }) {
+  return (
+    <div className={cn('mx-auto w-full max-w-[340px]', className)} aria-hidden>
+      <div className="relative aspect-[16/10] overflow-hidden rounded-lg border-[5px] border-charcoal-deep bg-charcoal-deep shadow-lg">{children}</div>
+      <div className="mx-auto h-3 w-6 bg-charcoal-deep" />
+      <div className="mx-auto h-1.5 w-20 rounded-t-md bg-charcoal-deep" />
+    </div>
+  )
+}
+
+/** PC warnet kosong: layar kunci dengan tarif & tombol panggil kasir. */
+export function PcLockMock() {
+  return (
+    <PcFrame>
+      <div className="absolute inset-0 flex flex-col items-center justify-center bg-[radial-gradient(circle_at_50%_0%,rgb(241_112_44/0.35),transparent_60%),linear-gradient(160deg,#292E31,#1C2023)] text-white">
+        <span className="grid size-8 place-items-center rounded-full bg-primary">
+          <Lock className="size-4" />
+        </span>
+        <p className="mt-1.5 text-[15px] font-extrabold tracking-tight">PC 05 · Reguler</p>
+        <p className="text-[10px] text-white/65">Rp5.000/jam · Paket 3 jam Rp13.000</p>
+        <span className="mt-2 inline-flex items-center gap-1 rounded-md bg-white/12 px-2 py-1 text-[10px] font-bold">
+          <BellRing className="size-3 text-primary" /> Panggil kasir
+        </span>
+      </div>
+    </PcFrame>
+  )
+}
+
+/** PC warnet saat main: desktop terbuka, timer kecil di pojok kanan atas. */
+export function PcTimerMock() {
+  const t = useTicker()
+  return (
+    <PcFrame>
+      <GameScene />
+      <div className="absolute top-1.5 right-1.5 rounded-lg bg-charcoal-deep/90 px-2 py-1 text-white shadow-lg ring-1 ring-white/10 backdrop-blur">
+        <p className="flex items-center gap-1 text-[9px] font-bold text-white/60">
+          <Monitor className="size-2.5 text-primary" /> PC 05 · sisa
+        </p>
+        <p className="tabular text-[13px] leading-tight font-extrabold">{clock(2699 - (t % 2700), false)}</p>
+        <p className="flex items-center gap-1 text-[8.5px] font-bold text-primary">
+          <ClockPlus className="size-2.5" /> Tambah waktu
+        </p>
+      </div>
+    </PcFrame>
+  )
+}
+
+/** HP pelanggan setelah scan QR meja: sisa waktu, tagihan, pesan F&B. */
+export function QrTableMock() {
+  const t = useTicker()
+  return (
+    <div className="mx-auto w-[190px] rounded-[26px] border-[6px] border-charcoal-deep bg-page shadow-xl" aria-hidden>
+      <div className="rounded-t-[20px] bg-charcoal-deep px-3 pt-3 pb-3 text-white">
+        <p className="text-[9px] font-bold text-primary">Sissi Game Center</p>
+        <p className="text-[15px] font-extrabold">TV 01</p>
+        <div className="mt-1.5 flex items-end justify-between rounded-lg bg-white/8 px-2 py-1.5">
+          <span>
+            <span className="block text-[8px] text-white/60">Sisa waktu</span>
+            <span className="tabular block text-[15px] leading-tight font-extrabold text-primary">{clock(5339 - (t % 5340), false)}</span>
+          </span>
+          <span className="text-right">
+            <span className="block text-[8px] text-white/60">Tagihan</span>
+            <span className="tabular block text-[11px] font-extrabold">Rp12.000</span>
+          </span>
+        </div>
+      </div>
+      <div className="space-y-1 p-2">
+        <div className="flex gap-1 rounded-lg bg-surface-alt p-0.5 text-[8.5px] font-bold">
+          <span className="flex-1 rounded-md bg-white py-1 text-center text-ink shadow-sm">Pesan F&amp;B</span>
+          <span className="flex-1 py-1 text-center text-sub">Tambah</span>
+          <span className="flex-1 py-1 text-center text-sub">Kasir</span>
+        </div>
+        {[
+          ['Indomie Goreng', 'Rp8.000'],
+          ['Es Teh Manis', 'Rp4.000'],
+          ['Kentang Goreng', 'Rp10.000'],
+        ].map(([n, p]) => (
+          <div key={n} className="flex items-center gap-1.5 rounded-lg border border-line bg-white px-2 py-1">
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[9.5px] font-extrabold text-ink">{n}</span>
+              <span className="block text-[8.5px] text-sub">{p}</span>
+            </span>
+            <span className="grid size-4 place-items-center rounded-full bg-primary text-[11px] leading-none font-bold text-white">+</span>
+          </div>
+        ))}
+      </div>
     </div>
   )
 }

@@ -54,7 +54,7 @@ export function LandingFooter() {
       <div className="mx-auto grid max-w-[1200px] gap-8 px-4 py-12 sm:px-6 md:grid-cols-[1.4fr_1fr_1fr] lg:px-8">
         <div>
           <SissiLogo height={30} />
-          <p className="mt-3 max-w-[340px] text-[14px] leading-relaxed text-sub">Sistem billing rental PlayStation: monitor TV, sesi main, F&B, member, dan laporan dalam satu web kasir.</p>
+          <p className="mt-3 max-w-[340px] text-[14px] leading-relaxed text-sub">Sistem billing rental PlayStation & warnet: monitor TV dan PC, sesi main, F&B, member, dan laporan dalam satu web kasir.</p>
         </div>
         <nav aria-label="Produk">
           <h2 className="text-[12px] font-extrabold tracking-[0.08em] text-muted uppercase">Produk</h2>
