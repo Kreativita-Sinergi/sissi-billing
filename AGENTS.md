@@ -32,3 +32,14 @@ Panduan PDF (`sissi-billing-web/public/panduan-sissi-billing.pdf`): sumbernya
 - Flutter: `AppColors` di `lib/core/theme/app_colors.dart`.
 - Workflow GitHub Actions ada di `.github/workflows` root monorepo, dengan `paths` dan
   `working-directory` per proyek.
+
+## Deploy produksi
+
+- **API** (`apibilling.sissi.id`, VPS `ubuntu@129.226.155.180`, unit `sissi-billing`, port 8095):
+  backup dulu `sudo -u postgres pg_dump -Fc sissi_billing > ~/sissi-billing-service/backups/pre-deploy-….dump`,
+  lalu `cd sissi-billing-service && ./deploy/linux/deploy.sh` (tes, build, kirim, restart, cek `/health`).
+  Migrasi baru diterapkan otomatis saat server menyala.
+- **Web** (`billing.sissi.id`, proyek Vercel `sissi-billing-web` di tim `kreativita`): plan Hobby tidak bisa
+  menyambung repo privat organisasi, jadi deploy lewat CLI dari folder web:
+  `cd sissi-billing-web && npx vercel@68.2.0 deploy --prod --scope kreativita`.
+  `VITE_API_URL` produksi sudah diatur di Vercel.
