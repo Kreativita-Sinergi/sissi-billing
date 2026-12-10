@@ -10,6 +10,12 @@ import (
 const (
 	StationKindConsole = "console"
 	StationKindPC      = "pc"
+
+	IotProviderWebhook    = "webhook"
+	IotProviderTasmota    = "tasmota"
+	IotProviderESPHome    = "esphome"
+	IotProviderTuyaBridge = "tuya_bridge"
+	IotProviderHdmiCec    = "hdmi_cec"
 )
 
 type Station struct {
@@ -20,11 +26,19 @@ type Station struct {
 	Kind string
 	// ConsoleType: kelas stasiun untuk tarif & paket — PS4/PS5 untuk konsol,
 	// mis. "PC Reguler" / "PC VIP" untuk PC.
-	ConsoleType string
-	RatePlanId  uuid.UUID
-	SortOrder   int
-	IsActive    bool
-	Note        string
-	CreatedAt   time.Time
-	UpdatedAt   time.Time
+	ConsoleType    string
+	RatePlanId     uuid.UUID
+	SortOrder      int
+	IsActive       bool
+	Note           string
+	IotEnabled     bool
+	IotProvider    string
+	IotEndpoint    string
+	IotDeviceId    string
+	IotToken       string
+	IotAutoOn      bool
+	IotAutoOff     bool
+	IotOffDelaySec int
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
 }

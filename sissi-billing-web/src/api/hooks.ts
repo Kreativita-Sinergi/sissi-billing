@@ -17,10 +17,12 @@ export const qk = {
   calls: ['calls'] as const,
   members: ['members'] as const,
   member: (id: string) => ['members', id] as const,
+  memberPoints: (id: string) => ['members', id, 'points'] as const,
   bookings: ['bookings'] as const,
   transactions: ['transactions'] as const,
   dashboard: ['dashboard'] as const,
   reports: ['reports'] as const,
+  branches: ['branches'] as const,
   users: ['users'] as const,
   sessions: ['sessions'] as const,
 }

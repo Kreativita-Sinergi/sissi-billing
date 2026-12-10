@@ -14,6 +14,9 @@ type Setting struct {
 	// PcOfflineGraceMinutes: lama PC warnet tetap terbuka (sesi argo) saat
 	// koneksi ke server putus.
 	PcOfflineGraceMinutes int
+	LoyaltyEnabled        bool
+	LoyaltyEarnPerRp      int64
+	LoyaltyPointValueRp   int64
 	HasQris               bool
 	QrisUpdatedAt         *time.Time
 	UpdatedAt             time.Time

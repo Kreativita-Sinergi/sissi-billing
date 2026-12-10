@@ -140,17 +140,22 @@ func (s *transactionService) Sale(ctx context.Context, actor helper.Actor, in re
 		if err != nil {
 			return err
 		}
-		tax, total, err := computeTotals(subtotal, in.Discount, setting.TaxPercent)
+		if payer, err = prepareMemberCheckout(ctx, s.members, setting, in.MemberId, in.PaymentMethod, subtotal, in.Discount, in.RedeemPoints); err != nil {
+			return err
+		}
+		totalDiscount := in.Discount + payer.pointsDiscount
+		tax, total, err := computeTotals(subtotal, totalDiscount, setting.TaxPercent)
 		if err != nil {
+			return err
+		}
+		if err := payer.validateBalance(total); err != nil {
 			return err
 		}
 		paid, change, err := settlePayment(in.PaymentMethod, total, in.Paid)
 		if err != nil {
 			return err
 		}
-		if payer, err = prepareMemberPayment(ctx, s.members, in.MemberId, in.PaymentMethod, total); err != nil {
-			return err
-		}
+		earned := payer.computeEarned(total)
 		customer := strings.TrimSpace(in.CustomerName)
 		if customer == "" {
 			customer = payer.memberName()
@@ -161,8 +166,9 @@ func (s *transactionService) Sale(ctx context.Context, actor helper.Actor, in re
 		}
 		trx, err = s.transactions.Create(ctx, entity.Transaction{
 			Number: number, StationName: "Kasir", CustomerName: customer, MemberId: payer.memberID(), FnbAmount: subtotal,
-			Discount: in.Discount, Tax: tax, Total: total, Paid: paid, ChangeAmount: change, PaymentMethod: in.PaymentMethod,
+			Discount: totalDiscount, Tax: tax, Total: total, Paid: paid, ChangeAmount: change, PaymentMethod: in.PaymentMethod,
 			Note: in.Note, CashierId: &actor.Id, CashierName: actor.Name,
+			PointsEarned: earned, PointsRedeemed: payer.pointsRedeemed, PointsDiscount: payer.pointsDiscount,
 		}, items)
 		if err != nil {
 			return err
@@ -173,7 +179,7 @@ func (s *transactionService) Sale(ctx context.Context, actor helper.Actor, in re
 		return response.TransactionResponse{}, err
 	}
 	out := mapper.Transaction(trx, items)
-	out.MemberName, out.MemberBalance = payer.memberName(), payer.balanceAfter()
+	out.MemberName, out.MemberBalance, out.MemberPoints = payer.memberName(), payer.balanceAfter(), payer.pointsAfter()
 	s.realtime.Admins(ctx, EventTransactionCreated, out)
 	return out, nil
 }
@@ -200,18 +206,41 @@ func (s *transactionService) Void(ctx context.Context, actor helper.Actor, id uu
 				}
 			}
 		}
-		// Dibayar pakai saldo: kembalikan saldonya.
-		if trx.PaymentMethod == entity.PaymentBalance && trx.MemberId != nil {
+		// Dibayar pakai saldo atau ada poin loyalitas: kembalikan saldo & koreksi poin.
+		if trx.MemberId != nil && (trx.PaymentMethod == entity.PaymentBalance || trx.PointsEarned > 0 || trx.PointsRedeemed > 0) {
 			m, err := s.members.FindForUpdate(ctx, *trx.MemberId)
 			if err != nil {
 				return err
 			}
-			m.Balance += trx.Total
-			if _, err := s.members.ApplyLedger(ctx, m, entity.MemberLedger{
-				Type: entity.LedgerRefund, Amount: trx.Total, BalanceAfter: m.Balance, PaymentMethod: entity.PaymentBalance,
-				TransactionId: &trx.Id, Note: "Batal " + trx.Number, UserName: actor.Name,
-			}); err != nil {
-				return err
+			if trx.PaymentMethod == entity.PaymentBalance {
+				m.Balance += trx.Total
+				if _, err := s.members.ApplyLedger(ctx, m, entity.MemberLedger{
+					Type: entity.LedgerRefund, Amount: trx.Total, BalanceAfter: m.Balance, PaymentMethod: entity.PaymentBalance,
+					TransactionId: &trx.Id, Note: "Batal " + trx.Number, UserName: actor.Name,
+				}); err != nil {
+					return err
+				}
+			}
+			deltaPts := trx.PointsRedeemed - trx.PointsEarned
+			if deltaPts != 0 {
+				nextPts := m.LoyaltyPoints + deltaPts
+				if nextPts < 0 {
+					deltaPts = -m.LoyaltyPoints
+					nextPts = 0
+				}
+				m.LoyaltyPoints = nextPts
+				if deltaPts != 0 {
+					if _, err := s.members.ApplyPoints(ctx, m, entity.MemberPointLedger{
+						TransactionId: &trx.Id,
+						Delta:         deltaPts,
+						BalanceAfter:  m.LoyaltyPoints,
+						Kind:          entity.PointVoidRefund,
+						Note:          "Pembatalan " + trx.Number,
+						UserName:      actor.Name,
+					}); err != nil {
+						return err
+					}
+				}
 			}
 		}
 		return nil

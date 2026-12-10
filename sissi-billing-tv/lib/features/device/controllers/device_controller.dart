@@ -30,6 +30,14 @@ class DeviceController extends _$DeviceController {
   Timer? _reconnectTimer;
   Timer? _bootRetryTimer;
   bool _connecting = false;
+  String? _lastPowerAction;
+  String? _lastPowerMode;
+  DateTime? _lastPowerAt;
+
+  /// Status perintah daya terakhir yang diterima TV dari event `station.power`.
+  String? get lastPowerAction => _lastPowerAction;
+  String? get lastPowerMode => _lastPowerMode;
+  DateTime? get lastPowerAt => _lastPowerAt;
 
   LocalStore get _store => ref.read(localStoreProvider);
   DeviceService get _api => ref.read(deviceServiceProvider);
@@ -257,6 +265,21 @@ class DeviceController extends _$DeviceController {
             .openHdmi(inputId: inputId.isEmpty ? null : inputId);
         if (!ok) {
           _alerts.toast('TV ini tidak bisa membuka input HDMI otomatis.');
+        }
+      case StationPowerEvent(:final action, :final mode):
+        _lastPowerAction = action;
+        _lastPowerMode = mode;
+        _lastPowerAt = DateTime.now();
+        final ok = await ref
+            .read(tvNativeProvider)
+            .setPower(action: action, mode: mode);
+        if (!ok && action == 'off') {
+          _alerts.toast('Mode siaga aktif · sesi berakhir.');
+        } else if (!ok && action == 'on') {
+          final inputId = state.device?.hdmiInputId ?? '';
+          if (inputId.isNotEmpty) {
+            await ref.read(tvNativeProvider).openHdmi(inputId: inputId);
+          }
         }
       case MessageEvent(:final text, :final from):
         _alerts.message(text, from: from);

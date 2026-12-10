@@ -120,14 +120,26 @@ export const sessionActions = {
     }
   },
 
-  checkout: (session: Session, i: { method: PaymentMethod; paid: number; discount: number; memberId: string | null }) =>
+  checkout: (session: Session, i: { method: PaymentMethod; paid: number; discount: number; memberId: string | null; redeemPoints?: number }) =>
     api.post<Transaction>(`/sessions/${session.id}/checkout`, {
       payment_method: i.method,
       paid: i.paid,
       discount: i.discount,
       note: '',
       ...(i.memberId ? { member_id: i.memberId } : {}),
+      ...(i.redeemPoints && i.redeemPoints > 0 ? { redeem_points: i.redeemPoints } : {}),
     }),
+
+  async power(station: Station, action: 'on' | 'off') {
+    try {
+      await api.post(`/stations/${station.id}/power`, { action })
+      toast.success(`${station.name} ${action === 'on' ? 'dinyalakan' : 'dimatikan'}`, `Perintah daya (${station.iot_provider || 'IoT'}) terkirim.`)
+      return true
+    } catch (e) {
+      toast.error('Kontrol daya gagal', errorMessage(e))
+      return false
+    }
+  },
 
   async identify(deviceId: string) {
     try {

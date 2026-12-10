@@ -1,8 +1,9 @@
-import { Link2, Monitor, RefreshCw, Tv } from 'lucide-react'
+import { Link2, Monitor, QrCode, RefreshCw, Tv } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useState } from 'react'
 import { errorMessage } from '@/api/client'
 import { useDevices } from '@/api/hooks'
+import { QrLinksDialog } from '@/components/QrLinksDialog'
 import { Button } from '@/components/ui/button'
 import { PageHeader, Segmented } from '@/components/ui/misc'
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states'
@@ -22,6 +23,7 @@ export default function DevicesPage() {
   const [pair, setPair] = useState<PairState>(null)
   const [hdmi, setHdmi] = useState<Device | null>(null)
   const [message, setMessage] = useState<Device | null>(null)
+  const [qrOpen, setQrOpen] = useState(false)
   const [kind, setKind] = useState<'all' | 'tv' | 'pc'>('all')
 
   const everything = q.data ?? []
@@ -49,6 +51,9 @@ export default function DevicesPage() {
                 ]}
               />
             ) : null}
+            <Button variant="outline" onClick={() => setQrOpen(true)}>
+              <QrCode /> QR Meja & Booking
+            </Button>
             <Button variant="outline" onClick={() => void q.refetch()} disabled={q.isFetching}>
               <RefreshCw className={q.isFetching ? 'animate-spin' : undefined} /> Muat ulang
             </Button>
@@ -105,6 +110,7 @@ export default function DevicesPage() {
       <PairDialog open={pair != null} onOpenChange={(o) => !o && setPair(null)} code={pair?.code} device={pair?.device} />
       <HdmiInputDialog device={hdmi} onOpenChange={(o) => !o && setHdmi(null)} />
       <SendMessageDialog device={message} onOpenChange={(o) => !o && setMessage(null)} />
+      <QrLinksDialog open={qrOpen} onOpenChange={setQrOpen} />
     </div>
   )
 }

@@ -37,6 +37,12 @@ sealed class WsEvent {
         );
       case 'open_input':
         return OpenInputEvent(map['input_id'] as String? ?? '');
+      case 'station.power':
+        return StationPowerEvent(
+          action: map['action'] as String? ?? '',
+          mode: map['mode'] as String? ?? 'hdmi_cec',
+          stationCode: map['station_code'] as String? ?? '',
+        );
       case 'unpaired':
         return UnpairedEvent(deleted: map['deleted'] == true);
       default:
@@ -78,6 +84,18 @@ class IdentifyEvent extends WsEvent {
 class OpenInputEvent extends WsEvent {
   const OpenInputEvent(this.inputId);
   final String inputId;
+}
+
+/// Perintah kontrol daya / HDMI-CEC dari kasir atau otomasi sesi.
+class StationPowerEvent extends WsEvent {
+  const StationPowerEvent({
+    required this.action,
+    required this.mode,
+    this.stationCode = '',
+  });
+  final String action;
+  final String mode;
+  final String stationCode;
 }
 
 class MessageEvent extends WsEvent {

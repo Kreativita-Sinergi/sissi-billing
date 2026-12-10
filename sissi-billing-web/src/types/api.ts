@@ -44,6 +44,7 @@ export type TenantAccess = 'trial' | 'trial_expired' | 'active' | 'subscription_
 export interface Tenant {
   id: string
   name: string
+  slug?: string
   status: TenantStatus
   trial_ends_at: string | null
   /** Sisa hari masa coba menurut server saat respons dibuat. */
@@ -91,6 +92,9 @@ export interface Settings {
   booking_hold_minutes: number
   /** Lama PC warnet tetap terbuka (sesi argo) saat koneksi ke server putus. */
   pc_offline_grace_minutes: number
+  loyalty_enabled?: boolean
+  loyalty_earn_per_rp?: number
+  loyalty_point_value_rp?: number
   /** Gambar QRIS statis sudah di-upload (ambil lewat GET /settings/qris). */
   has_qris: boolean
   qris_updated_at: string | null
@@ -127,6 +131,13 @@ export interface RatePlan {
   rules: RateRule[]
 }
 
+export interface PackageItem {
+  product_id: string
+  product_name: string
+  product_price: number
+  qty: number
+}
+
 export interface RentalPackage {
   id: string
   name: string
@@ -134,6 +145,7 @@ export interface RentalPackage {
   duration_minutes: number
   price: number
   is_active: boolean
+  items?: PackageItem[]
 }
 
 export interface Product {
@@ -166,6 +178,8 @@ export interface SessionOrder {
   price: number
   qty: number
   subtotal: number
+  note?: string
+  is_combo?: boolean
   created_at: string
 }
 
@@ -222,6 +236,8 @@ export interface BookingBrief {
   duration_minutes: number
 }
 
+export type IotProvider = '' | 'webhook' | 'tasmota' | 'esphome' | 'tuya_bridge' | 'hdmi_cec'
+
 export interface Station {
   id: string
   code: string
@@ -239,10 +255,26 @@ export interface Station {
   sort_order: number
   is_active: boolean
   note: string
+  iot_enabled?: boolean
+  iot_provider?: IotProvider
+  iot_endpoint?: string
+  iot_device_id?: string
+  iot_token_set?: boolean
+  iot_auto_on?: boolean
+  iot_auto_off?: boolean
+  iot_off_delay_sec?: number
   status: StationStatus
   device: DeviceBrief | null
   session: Session | null
   server_time: string
+}
+
+export interface StationPowerResult {
+  station_id: string
+  station_code: string
+  action: 'on' | 'off'
+  provider: string
+  tv_notified: boolean
 }
 
 export interface HdmiInput {
@@ -291,9 +323,10 @@ export type CallKind = 'help' | 'order' | 'extend' | 'other'
 
 export interface DeviceCall {
   id: string
-  device_id: string
+  device_id: string | null
   station_id: string | null
   station_name: string
+  source?: 'device' | 'qr'
   kind: CallKind
   message: string
   items: CallItem[] | null
@@ -340,6 +373,10 @@ export interface Transaction {
   member_id: string | null
   member_name: string
   member_balance?: number
+  member_points?: number
+  points_earned?: number
+  points_redeemed?: number
+  points_discount?: number
   created_at: string
   voided_at: string | null
   items?: TransactionItem[]
@@ -460,12 +497,34 @@ export interface Member {
   name: string
   phone: string
   balance: number
+  loyalty_points?: number
   note: string
   is_active: boolean
   visits: number
   total_spent: number
   last_visit: string | null
   created_at: string
+}
+
+export interface MemberPointLedger {
+  id: string
+  transaction_id: string | null
+  delta: number
+  balance_after: number
+  kind: 'earn' | 'redeem' | 'adjust' | 'void_refund' | string
+  note: string
+  user_name: string
+  created_at: string
+}
+
+export interface RedeemPointsResult {
+  member_id: string
+  mode: 'balance' | 'voucher'
+  points_used: number
+  value_rp: number
+  points_after: number
+  balance_after: number
+  voucher_code?: string
 }
 
 export interface MemberLedger {
@@ -721,4 +780,88 @@ export interface Outage {
   resolved_at: string | null
   held_count: number
   sessions: OutageSession[]
+}
+
+export interface PublicRentalInfo {
+  slug: string
+  business_name: string
+  address: string
+  phone: string
+}
+
+export interface PublicStationAvailability {
+  id: string
+  code: string
+  name: string
+  kind: StationKind
+  console_type: string
+  status: StationStatus
+  price_per_hour: number
+  base_price_per_hour: number
+  active_rate_name: string
+  estimated_end_at: string | null
+  remaining_seconds: number | null
+  next_booking: BookingBrief | null
+}
+
+export interface PublicOverview {
+  rental: PublicRentalInfo
+  stations: PublicStationAvailability[]
+  packages: RentalPackage[]
+  rate_plans: RatePlan[]
+  products: Product[]
+  server_time: string
+}
+
+export interface PublicTableSession {
+  status: StationStatus
+  billing_mode: BillingMode
+  package_name: string
+  started_at: string
+  ends_at: string | null
+  played_seconds: number
+  remaining_seconds: number | null
+  rental_amount: number
+  fnb_amount: number
+  total_amount: number
+  orders: SessionOrder[] | null
+  server_time: string
+}
+
+export interface PublicTableData {
+  rental: PublicRentalInfo
+  station: PublicStationAvailability
+  session: PublicTableSession | null
+  products: Product[]
+  packages: RentalPackage[]
+  server_time: string
+}
+
+export interface BranchSummaryItem {
+  tenant_id: string
+  name: string
+  slug: string
+  status: TenantStatus
+  is_current: boolean
+  stations_total: number
+  stations_busy: number
+  stations_ended: number
+  occupancy_percent: number
+  sessions_today: number
+  revenue_today: number
+  transactions_today: number
+  revenue_30d: number
+  sessions_30d: number
+}
+
+export interface BranchesSummary {
+  group_name: string
+  total_branches: number
+  stations_total: number
+  stations_busy: number
+  sessions_today: number
+  revenue_today: number
+  revenue_30d: number
+  branches: BranchSummaryItem[]
+  server_time: string
 }

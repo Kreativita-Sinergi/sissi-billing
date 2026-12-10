@@ -74,6 +74,11 @@ memperpanjang `tenants.paid_until` dari `max(sekarang, paid_until)`. Migrasi `00
 - **Tarif berdasarkan jam**: happy hour siang, tarif malam, akhir pekan — argo dihitung menit demi menit sesuai jam main; harga yang berlaku tampil di monitor & TV.
 - **Shift kasir**: buka laci dengan modal awal, tutup dengan hitung uang fisik, selisih kas langsung terlihat & bisa dicetak.
 - Pesanan makanan & tambah waktu dari TV bisa **disetujui satu klik** — langsung masuk tagihan.
+- **Kontrol daya IoT** per stasiun (webhook, Tasmota, ESPHome, Tuya bridge, HDMI-CEC): nyala otomatis saat sesi mulai, mati setelah jeda saat sesi selesai, atau manual dari monitor.
+- **Halaman publik rental** (`/p/:slug`): stasiun, tarif & booking online; **QR meja** (`/q/:slug/:code`): pelanggan melihat sisa waktu, pesan F&B, tambah waktu, dan memanggil kasir tanpa TV. Cetak QR dari **Pengaturan → QR Meja & Link Booking**.
+- **Paket kombo**: paket main + produk F&B; stok berkurang dan item tampil "Termasuk" di tagihan.
+- **Poin loyalitas member**: dapat poin tiap transaksi, tukar poin jadi potongan, riwayat poin, dikembalikan saat transaksi dibatalkan.
+- **Multi-cabang**: pemilik menautkan beberapa rental ke satu grup dan melihat ringkasan semua cabang di Laporan.
 - **Ekspor CSV** transaksi & laporan (terbuka rapi di Excel), shortcut **F1–F8**.
 - Keamanan: batas percobaan login, wajib ganti password bawaan.
 - Peran **Pemilik** & **Kasir**.

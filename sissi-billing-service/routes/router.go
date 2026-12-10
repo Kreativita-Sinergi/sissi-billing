@@ -55,6 +55,7 @@ func NewRouter(workerCtx context.Context, db *pgxpool.Pool, version, httpPort st
 	shiftRepo := repository.NewShiftRepository(db)
 	memberRepo := repository.NewMemberRepository(db)
 	bookingRepo := repository.NewBookingRepository(db)
+	branchRepo := repository.NewBranchRepository(db)
 	// Satu-satunya repository lintas tenant: hanya untuk AdminService.
 	platformAdminRepo := repository.NewPlatformAdminRepository(db)
 	// Data platform (pengaturan & pengumuman), bukan milik rental mana pun.
@@ -67,15 +68,19 @@ func NewRouter(workerCtx context.Context, db *pgxpool.Pool, version, httpPort st
 	authService := service.NewAuthService(txManager, userRepo, tenantRepo, settingRepo, pricingRepo, jwtService, platformService)
 	stationService := service.NewStationService(stationRepo, sessionRepo, deviceRepo, pricingRepo, bookingRepo, hub)
 	realtimeService := service.NewRealtimeService(hub, stationService, deviceRepo, settingRepo, pricingRepo, productRepo)
+	iotService := service.NewIoTService(workerCtx, stationRepo, sessionRepo, deviceRepo, realtimeService)
 	catalogService := service.NewCatalogService(settingRepo, pricingRepo, productRepo, realtimeService)
 	sessionService := service.NewSessionService(txManager, sessionRepo, stationRepo, pricingRepo, productRepo, transactionRepo,
-		settingRepo, deviceRepo, memberRepo, numbers, stationService, realtimeService)
+		settingRepo, deviceRepo, memberRepo, numbers, stationService, realtimeService, iotService)
 	transactionService := service.NewTransactionService(txManager, transactionRepo, productRepo, settingRepo, memberRepo, numbers, realtimeService)
 	deviceService := service.NewDeviceService(deviceRepo, stationRepo, productRepo, pricingRepo, hub, realtimeService)
 	shiftService := service.NewShiftService(txManager, shiftRepo, memberRepo, realtimeService)
-	memberService := service.NewMemberService(txManager, memberRepo, realtimeService)
+	memberService := service.NewMemberService(txManager, memberRepo, settingRepo, realtimeService)
 	bookingService := service.NewBookingService(txManager, bookingRepo, stationRepo, memberRepo, pricingRepo, settingRepo,
 		sessionService, realtimeService)
+	publicService := service.NewPublicService(tenantRepo, settingRepo, stationRepo, pricingRepo, productRepo, deviceRepo,
+		stationService, bookingService, catalogService, realtimeService)
+	branchService := service.NewBranchService(txManager, branchRepo, tenantRepo, userRepo)
 	reportService := service.NewReportService(reportRepo, sessionRepo, deviceRepo, stationService, hub)
 	syncService := service.NewSyncService(txManager, repository.NewSyncRepository(db), tenantRepo, realtimeService)
 	outageService := service.NewOutageService(txManager, repository.NewOutageRepository(db), sessionRepo, realtimeService)
@@ -107,7 +112,7 @@ func NewRouter(workerCtx context.Context, db *pgxpool.Pool, version, httpPort st
 	// Controller
 	authController := controller.NewAuthController(authService)
 	catalogController := controller.NewCatalogController(catalogService)
-	stationController := controller.NewStationController(stationService, sessionService)
+	stationController := controller.NewStationController(stationService, sessionService, iotService)
 	sessionController := controller.NewSessionController(sessionService)
 	transactionController := controller.NewTransactionController(transactionService, reportService)
 	deviceController := controller.NewDeviceController(deviceService, stationService, hub)
@@ -117,6 +122,8 @@ func NewRouter(workerCtx context.Context, db *pgxpool.Pool, version, httpPort st
 	platformController := controller.NewPlatformController(platformService)
 	syncController := controller.NewSyncController(syncService)
 	outageController := controller.NewOutageController(outageService)
+	publicController := controller.NewPublicController(publicService)
+	branchController := controller.NewBranchController(branchService)
 
 	r := gin.New()
 	// Di belakang nginx: percayai X-Forwarded-For hanya dari proxy yang
@@ -146,6 +153,12 @@ func NewRouter(workerCtx context.Context, db *pgxpool.Pool, version, httpPort st
 	// Halaman depan (Vercel): kontak, catatan harga, lama trial.
 	api.GET("/public/config", platformController.PublicConfig)
 
+	// ── Halaman publik rental (/p/:slug) & QR meja (/q/:slug/:code) ──────
+	api.GET("/public/:slug/overview", publicController.Overview)
+	api.POST("/public/:slug/bookings", publicController.CreateBooking)
+	api.GET("/public/:slug/stations/:code", publicController.TableStatus)
+	api.POST("/public/:slug/stations/:code/order", publicController.TableOrder)
+
 	// ── Sinkron antarserver (server lokal → cloud, header X-Sync-Key) ────
 	api.POST("/sync/ping", syncController.Ping)
 	api.POST("/sync/push", syncController.Push)
@@ -170,6 +183,7 @@ func NewRouter(workerCtx context.Context, db *pgxpool.Pool, version, httpPort st
 
 	auth.GET("/stations", stationController.List)
 	auth.POST("/stations/:id/start", stationController.Start)
+	auth.POST("/stations/:id/power", stationController.Power)
 
 	auth.GET("/sessions", sessionController.History)
 	auth.GET("/sessions/:id", sessionController.Detail)
@@ -219,6 +233,8 @@ func NewRouter(workerCtx context.Context, db *pgxpool.Pool, version, httpPort st
 	auth.POST("/members", memberBookingController.CreateMember)
 	auth.PUT("/members/:id", memberBookingController.UpdateMember)
 	auth.POST("/members/:id/topup", memberBookingController.Topup)
+	auth.GET("/members/:id/points", memberBookingController.MemberPoints)
+	auth.POST("/members/:id/redeem-points", memberBookingController.RedeemPoints)
 
 	auth.GET("/bookings", memberBookingController.ListBookings)
 	auth.POST("/bookings", memberBookingController.CreateBooking)
@@ -230,6 +246,8 @@ func NewRouter(workerCtx context.Context, db *pgxpool.Pool, version, httpPort st
 	// ── Khusus pemilik ───────────────────────────────────────────────────
 	owner := auth.Group("", middleware.OwnerOnly())
 	owner.GET("/reports", transactionController.Report)
+	owner.GET("/branches/summary", branchController.Summary)
+	owner.POST("/branches/link", branchController.Link)
 	owner.POST("/transactions/:id/void", transactionController.Void)
 
 	owner.POST("/stations", stationController.Create)

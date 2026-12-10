@@ -34,6 +34,8 @@ const AnnouncementsPage = lazy(() => import('@/features/admin/AnnouncementsPage'
 const TeamPage = lazy(() => import('@/features/admin/TeamPage'))
 const AuditLogPage = lazy(() => import('@/features/admin/AuditLogPage'))
 const PlatformSettingsPage = lazy(() => import('@/features/admin/PlatformSettingsPage'))
+const PublicRentalPage = lazy(() => import('@/features/public/PublicRentalPage'))
+const PublicTableQrPage = lazy(() => import('@/features/public/PublicTableQrPage'))
 
 function OwnerOnly({ children }: { children: ReactNode }) {
   return useIsOwner() ? children : <Navigate to="/" replace />
@@ -82,6 +84,8 @@ function AuthedApp() {
     <>
       <RealtimeBridge />
       <Routes>
+        <Route path="p/:slug" element={<PublicRentalPage />} />
+        <Route path="q/:slug/:code" element={<PublicTableQrPage />} />
         <Route element={<AppLayout />}>
           <Route index element={<DashboardPage />} />
           <Route path="monitor" element={<MonitorPage />} />
@@ -138,6 +142,8 @@ function PublicApp() {
       <Route index element={isInstalledApp() ? <Navigate to="/masuk" replace /> : <LandingPage />} />
       <Route path="masuk" element={<LoginPage />} />
       <Route path="daftar" element={<RegisterPage />} />
+      <Route path="p/:slug" element={<PublicRentalPage />} />
+      <Route path="q/:slug/:code" element={<PublicTableQrPage />} />
       <Route path="*" element={<PublicFallback />} />
     </Routes>
   )

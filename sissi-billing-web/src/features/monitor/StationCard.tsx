@@ -1,4 +1,4 @@
-import { CalendarDays, Clock3, Gamepad2, Monitor, MoreHorizontal, Pause, Percent, Play, Plus, Square, Tag, TimerReset, Tv, Unlink, Wallet, WifiOff, Wrench } from 'lucide-react'
+import { CalendarDays, Clock3, Gamepad2, Monitor, MoreHorizontal, Pause, Percent, Play, Plus, Power, Square, Tag, TimerReset, Tv, Unlink, Wallet, WifiOff, Wrench, Zap } from 'lucide-react'
 import { motion } from 'motion/react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
@@ -112,6 +112,31 @@ export function StationCard({ station: s, warnSeconds, quickPackages }: { statio
       <div className="px-[18px] pt-1.5">{s.session ? <SessionBody session={s.session} warnSeconds={warnSeconds} /> : <IdleBody station={s} />}</div>
 
       <NextBooking station={s} />
+
+      {s.iot_enabled ? (
+        <div className="mx-3.5 mt-2 flex items-center gap-1.5 rounded-xl bg-surface-alt px-2.5 py-1.5" onClick={(e) => e.stopPropagation()}>
+          <Zap className="size-3.5 shrink-0 text-primary" />
+          <span className="truncate text-[11.5px] font-semibold text-sub">Daya IoT</span>
+          <div className="ml-auto flex gap-1">
+            <button
+              type="button"
+              onClick={() => void sessionActions.power(s, 'on')}
+              className="inline-flex items-center gap-1 rounded-lg bg-success-light px-2 py-0.5 text-[11px] font-bold text-success hover:brightness-95"
+              title="Nyalakan daya stasiun"
+            >
+              <Power className="size-3" /> Nyala
+            </button>
+            <button
+              type="button"
+              onClick={() => void sessionActions.power(s, 'off')}
+              className="inline-flex items-center gap-1 rounded-lg bg-danger-light px-2 py-0.5 text-[11px] font-bold text-danger hover:brightness-95"
+              title="Matikan daya stasiun"
+            >
+              <Power className="size-3" /> Mati
+            </button>
+          </div>
+        </div>
+      ) : null}
 
       <div className="mt-auto p-3.5">
         <StationActions station={s} quickPackages={quickPackages} />

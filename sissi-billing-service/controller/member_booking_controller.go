@@ -21,6 +21,8 @@ type MemberBookingController interface {
 	DeleteMember(ctx *gin.Context)
 	Topup(ctx *gin.Context)
 	Adjust(ctx *gin.Context)
+	MemberPoints(ctx *gin.Context)
+	RedeemPoints(ctx *gin.Context)
 
 	ListBookings(ctx *gin.Context)
 	CreateBooking(ctx *gin.Context)
@@ -81,6 +83,18 @@ func (c *memberBookingController) Topup(ctx *gin.Context) {
 func (c *memberBookingController) Adjust(ctx *gin.Context) {
 	handleIDBody(ctx, "Saldo dikoreksi", func(id uuid.UUID, in request.AdjustBalanceRequest) (response.MemberDetailResponse, error) {
 		return c.members.Adjust(ctx.Request.Context(), helper.GetActor(ctx), id, in)
+	})
+}
+
+func (c *memberBookingController) MemberPoints(ctx *gin.Context) {
+	handleID(ctx, "!OK", func(id uuid.UUID) ([]response.MemberPointLedgerResponse, error) {
+		return c.members.Points(ctx.Request.Context(), id)
+	})
+}
+
+func (c *memberBookingController) RedeemPoints(ctx *gin.Context) {
+	handleIDBody(ctx, "Poin berhasil ditukar", func(id uuid.UUID, in request.RedeemPointsRequest) (response.RedeemPointsResponse, error) {
+		return c.members.RedeemPoints(ctx.Request.Context(), helper.GetActor(ctx), id, in)
 	})
 }
 

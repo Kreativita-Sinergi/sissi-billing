@@ -13,18 +13,36 @@ const (
 	LedgerAdjust  = "adjust"
 
 	PaymentBalance = "balance"
+
+	PointEarn       = "earn"
+	PointRedeem     = "redeem"
+	PointAdjust     = "adjust"
+	PointVoidRefund = "void_refund"
 )
 
 type Member struct {
-	Id        uuid.UUID
-	Code      string
-	Name      string
-	Phone     string
-	Balance   int64
-	Note      string
-	IsActive  bool
-	CreatedAt time.Time
-	UpdatedAt time.Time
+	Id            uuid.UUID
+	Code          string
+	Name          string
+	Phone         string
+	Balance       int64
+	LoyaltyPoints int64
+	Note          string
+	IsActive      bool
+	CreatedAt     time.Time
+	UpdatedAt     time.Time
+}
+
+type MemberPointLedger struct {
+	Id            uuid.UUID
+	MemberId      uuid.UUID
+	TransactionId *uuid.UUID
+	Delta         int64
+	BalanceAfter  int64
+	Kind          string
+	Note          string
+	UserName      string
+	CreatedAt     time.Time
 }
 
 type MemberStats struct {

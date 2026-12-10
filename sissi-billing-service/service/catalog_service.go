@@ -61,18 +61,38 @@ func (s *catalogService) GetSetting(ctx context.Context) (response.SettingRespon
 }
 
 func (s *catalogService) SaveSetting(ctx context.Context, in request.SettingRequest) (response.SettingResponse, error) {
-	// Kasir lama tidak mengirim pc_offline_grace_minutes: pertahankan nilai tersimpan.
+	// Kasir lama tidak mengirim field baru: pertahankan nilai tersimpan.
+	current, curErr := s.settings.Get(ctx)
 	grace := 10
+	loyaltyEnabled := false
+	loyaltyEarnPerRp := int64(10000)
+	loyaltyPointValueRp := int64(500)
+	if curErr == nil {
+		grace = current.PcOfflineGraceMinutes
+		loyaltyEnabled = current.LoyaltyEnabled
+		loyaltyEarnPerRp = current.LoyaltyEarnPerRp
+		loyaltyPointValueRp = current.LoyaltyPointValueRp
+	}
 	if in.PcOfflineGraceMinutes != nil {
 		grace = *in.PcOfflineGraceMinutes
-	} else if current, err := s.settings.Get(ctx); err == nil {
-		grace = current.PcOfflineGraceMinutes
+	}
+	if in.LoyaltyEnabled != nil {
+		loyaltyEnabled = *in.LoyaltyEnabled
+	}
+	if in.LoyaltyEarnPerRp != nil {
+		loyaltyEarnPerRp = *in.LoyaltyEarnPerRp
+	}
+	if in.LoyaltyPointValueRp != nil {
+		loyaltyPointValueRp = *in.LoyaltyPointValueRp
 	}
 	st, err := s.settings.Save(ctx, entity.Setting{
 		BusinessName: strings.TrimSpace(in.BusinessName), Address: in.Address, Phone: in.Phone,
 		WarnBeforeMinutes: in.WarnBeforeMinutes, TaxPercent: in.TaxPercent,
 		ReceiptFooter: in.ReceiptFooter, IdleMessage: in.IdleMessage, BookingHoldMinutes: in.BookingHoldMinutes,
 		PcOfflineGraceMinutes: grace,
+		LoyaltyEnabled:        loyaltyEnabled,
+		LoyaltyEarnPerRp:      loyaltyEarnPerRp,
+		LoyaltyPointValueRp:   loyaltyPointValueRp,
 	})
 	if err != nil {
 		return response.SettingResponse{}, err
@@ -192,25 +212,74 @@ func (s *catalogService) ListPackages(ctx context.Context) ([]response.PackageRe
 	return mapper.Packages(items), err
 }
 
-func (s *catalogService) CreatePackage(ctx context.Context, in request.PackageRequest) (response.PackageResponse, error) {
-	p, err := s.pricing.CreatePackage(ctx, packageFrom(in))
-	if err == nil {
-		s.realtime.RefreshAllDevices(ctx)
+func (s *catalogService) resolvePackageItems(ctx context.Context, items []request.PackageItemRequest) ([]entity.PackageItem, error) {
+	if len(items) == 0 {
+		return nil, nil
 	}
-	return mapper.Package(p), err
+	merged := map[uuid.UUID]int{}
+	order := make([]uuid.UUID, 0, len(items))
+	for _, it := range items {
+		if it.Qty < 1 {
+			return nil, helper.NewBadRequest("Jumlah item kombo minimal 1")
+		}
+		if _, seen := merged[it.ProductId]; !seen {
+			if _, err := s.products.FindById(ctx, it.ProductId); err != nil {
+				return nil, helper.NewBadRequest("Produk item kombo tidak ditemukan")
+			}
+			order = append(order, it.ProductId)
+		}
+		merged[it.ProductId] += it.Qty
+	}
+	out := make([]entity.PackageItem, 0, len(order))
+	for _, pid := range order {
+		out = append(out, entity.PackageItem{ProductId: pid, Qty: merged[pid]})
+	}
+	return out, nil
+}
+
+func (s *catalogService) CreatePackage(ctx context.Context, in request.PackageRequest) (response.PackageResponse, error) {
+	items, err := s.resolvePackageItems(ctx, in.Items)
+	if err != nil {
+		return response.PackageResponse{}, err
+	}
+	p, err := s.pricing.CreatePackage(ctx, packageFrom(in))
+	if err != nil {
+		return response.PackageResponse{}, err
+	}
+	if len(items) > 0 {
+		if err := s.pricing.ReplacePackageItems(ctx, p.Id, items); err != nil {
+			return response.PackageResponse{}, err
+		}
+		if reloaded, err := s.pricing.FindPackage(ctx, p.Id); err == nil {
+			p = reloaded
+		}
+	}
+	s.realtime.RefreshAllDevices(ctx)
+	return mapper.Package(p), nil
 }
 
 func (s *catalogService) UpdatePackage(ctx context.Context, id uuid.UUID, in request.PackageRequest) (response.PackageResponse, error) {
+	items, err := s.resolvePackageItems(ctx, in.Items)
+	if err != nil {
+		return response.PackageResponse{}, err
+	}
 	p := packageFrom(in)
 	p.Id = id
-	p, err := s.pricing.UpdatePackage(ctx, p)
+	p, err = s.pricing.UpdatePackage(ctx, p)
 	if repository.IsNoRows(err) {
 		return response.PackageResponse{}, helper.NewNotFound("Paket tidak ditemukan")
 	}
-	if err == nil {
-		s.realtime.RefreshAllDevices(ctx)
+	if err != nil {
+		return response.PackageResponse{}, err
 	}
-	return mapper.Package(p), err
+	if err := s.pricing.ReplacePackageItems(ctx, p.Id, items); err != nil {
+		return response.PackageResponse{}, err
+	}
+	if reloaded, err := s.pricing.FindPackage(ctx, p.Id); err == nil {
+		p = reloaded
+	}
+	s.realtime.RefreshAllDevices(ctx)
+	return mapper.Package(p), nil
 }
 
 func (s *catalogService) DeletePackage(ctx context.Context, id uuid.UUID) error {

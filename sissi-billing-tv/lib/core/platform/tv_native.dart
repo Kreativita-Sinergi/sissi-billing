@@ -29,6 +29,10 @@ class TvNative {
   Future<bool> openHdmi({String? inputId}) =>
       _invoke('openHdmi', {'inputId': inputId});
 
+  /// Kirim perintah daya / standby (mis. HDMI-CEC) ke TV secara aman.
+  Future<bool> setPower({required String action, String mode = 'hdmi_cec'}) =>
+      _invoke('setPower', {'action': action, 'mode': mode});
+
   /// Input HDMI yang ada di TV ini. Kosong di perangkat tanpa input TV
   /// (tablet, sebagian TV box).
   Future<List<HdmiInput>> listHdmiInputs() async {

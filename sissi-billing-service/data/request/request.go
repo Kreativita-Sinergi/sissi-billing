@@ -46,7 +46,10 @@ type SettingRequest struct {
 	// 0 = pakai default 15 menit.
 	BookingHoldMinutes int `json:"booking_hold_minutes" binding:"min=0,max=240"`
 	// Lama PC warnet tetap terbuka (sesi argo) saat koneksi putus. nil = tidak diubah.
-	PcOfflineGraceMinutes *int `json:"pc_offline_grace_minutes" binding:"omitempty,min=0,max=240"`
+	PcOfflineGraceMinutes *int   `json:"pc_offline_grace_minutes" binding:"omitempty,min=0,max=240"`
+	LoyaltyEnabled        *bool  `json:"loyalty_enabled"`
+	LoyaltyEarnPerRp      *int64 `json:"loyalty_earn_per_rp" binding:"omitempty,min=0"`
+	LoyaltyPointValueRp   *int64 `json:"loyalty_point_value_rp" binding:"omitempty,min=0"`
 }
 
 type RatePlanRequest struct {
@@ -58,24 +61,42 @@ type RatePlanRequest struct {
 	IsActive        *bool  `json:"is_active"`
 }
 
+type PackageItemRequest struct {
+	ProductId uuid.UUID `json:"product_id" binding:"required"`
+	Qty       int       `json:"qty" binding:"required,min=1"`
+}
+
 type PackageRequest struct {
-	Name            string `json:"name" binding:"required"`
-	ConsoleType     string `json:"console_type"`
-	DurationMinutes int    `json:"duration_minutes" binding:"required,min=1"`
-	Price           int64  `json:"price" binding:"min=0"`
-	IsActive        *bool  `json:"is_active"`
+	Name            string               `json:"name" binding:"required"`
+	ConsoleType     string               `json:"console_type"`
+	DurationMinutes int                  `json:"duration_minutes" binding:"required,min=1"`
+	Price           int64                `json:"price" binding:"min=0"`
+	IsActive        *bool                `json:"is_active"`
+	Items           []PackageItemRequest `json:"items" binding:"omitempty,max=20,dive"`
 }
 
 type StationRequest struct {
 	Code string `json:"code" binding:"required"`
 	Name string `json:"name" binding:"required"`
 	// Kind: console (bawaan) atau pc.
-	Kind        string    `json:"kind" binding:"omitempty,oneof=console pc"`
-	ConsoleType string    `json:"console_type" binding:"required"`
-	RatePlanId  uuid.UUID `json:"rate_plan_id" binding:"required"`
-	SortOrder   int       `json:"sort_order"`
-	IsActive    *bool     `json:"is_active"`
-	Note        string    `json:"note"`
+	Kind           string    `json:"kind" binding:"omitempty,oneof=console pc"`
+	ConsoleType    string    `json:"console_type" binding:"required"`
+	RatePlanId     uuid.UUID `json:"rate_plan_id" binding:"required"`
+	SortOrder      int       `json:"sort_order"`
+	IsActive       *bool     `json:"is_active"`
+	Note           string    `json:"note"`
+	IotEnabled     *bool     `json:"iot_enabled"`
+	IotProvider    string    `json:"iot_provider" binding:"omitempty,oneof=webhook tasmota esphome tuya_bridge hdmi_cec"`
+	IotEndpoint    string    `json:"iot_endpoint"`
+	IotDeviceId    string    `json:"iot_device_id"`
+	IotToken       *string   `json:"iot_token"`
+	IotAutoOn      *bool     `json:"iot_auto_on"`
+	IotAutoOff     *bool     `json:"iot_auto_off"`
+	IotOffDelaySec *int      `json:"iot_off_delay_sec" binding:"omitempty,min=0,max=600"`
+}
+
+type StationPowerRequest struct {
+	Action string `json:"action" binding:"required,oneof=on off"`
 }
 
 type ProductRequest struct {
@@ -117,7 +138,8 @@ type CheckoutRequest struct {
 	Note          string `json:"note"`
 	// Member pembayar (wajib untuk payment_method=balance bila sesi belum
 	// terhubung ke member).
-	MemberId *uuid.UUID `json:"member_id"`
+	MemberId     *uuid.UUID `json:"member_id"`
+	RedeemPoints int64      `json:"redeem_points" binding:"min=0"`
 }
 
 type SaleItemRequest struct {
@@ -133,6 +155,7 @@ type SaleRequest struct {
 	Paid          int64             `json:"paid" binding:"min=0"`
 	Note          string            `json:"note"`
 	MemberId      *uuid.UUID        `json:"member_id"`
+	RedeemPoints  int64             `json:"redeem_points" binding:"min=0"`
 }
 
 type TransactionFilter struct {
@@ -324,4 +347,38 @@ type PlatformSettingsRequest struct {
 type AdminTeamRequest struct {
 	Name     string `json:"name"`
 	Username string `json:"username"`
+}
+
+// RedeemPointsRequest: tukar poin loyalitas member ke saldo deposit atau voucher.
+type RedeemPointsRequest struct {
+	Points int64  `json:"points" binding:"required,min=1"`
+	Mode   string `json:"mode" binding:"required,oneof=balance voucher"`
+	Note   string `json:"note"`
+}
+
+// PublicBookingRequest: permintaan booking dari halaman publik /p/:slug.
+type PublicBookingRequest struct {
+	StationId       uuid.UUID  `json:"station_id" binding:"required"`
+	CustomerName    string     `json:"customer_name" binding:"required,max=100"`
+	Phone           string     `json:"phone" binding:"required,max=30"`
+	StartAt         time.Time  `json:"start_at" binding:"required"`
+	DurationMinutes int        `json:"duration_minutes" binding:"min=0,max=1440"`
+	PackageId       *uuid.UUID `json:"package_id"`
+	Note            string     `json:"note" binding:"max=300"`
+}
+
+// PublicTableOrderRequest: pesanan F&B / tambah waktu / panggil kasir via QR meja.
+type PublicTableOrderRequest struct {
+	Kind         string            `json:"kind" binding:"required,oneof=order extend help"`
+	Items        []SaleItemRequest `json:"items" binding:"omitempty,max=30,dive"`
+	PackageId    *uuid.UUID        `json:"package_id"`
+	Message      string            `json:"message" binding:"max=300"`
+	CustomerName string            `json:"customer_name" binding:"max=80"`
+}
+
+// LinkBranchRequest: menautkan cabang lain milik pemilik yang sama.
+type LinkBranchRequest struct {
+	Username  string `json:"username" binding:"required"`
+	Password  string `json:"password" binding:"required"`
+	GroupName string `json:"group_name" binding:"max=100"`
 }

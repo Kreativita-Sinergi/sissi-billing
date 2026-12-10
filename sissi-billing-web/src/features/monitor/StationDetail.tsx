@@ -153,6 +153,16 @@ function IdleDetail({ station: s }: { station: Station }) {
       <Button size="lg" className="mt-4 w-full" disabled={maintenance} onClick={() => open('start', s.id)}>
         <Play /> Mulai Sesi
       </Button>
+      {s.iot_enabled ? (
+        <div className="mt-3 flex gap-2">
+          <Button variant="outline" className="flex-1 text-success" onClick={() => void sessionActions.power(s, 'on')}>
+            <Power /> Nyalakan Daya
+          </Button>
+          <Button variant="outline" className="flex-1 text-danger" onClick={() => void sessionActions.power(s, 'off')}>
+            <Power /> Matikan Daya
+          </Button>
+        </div>
+      ) : null}
       {s.next_booking ? (
         <div className="mt-4 rounded-xl bg-info-light px-3.5 py-2.5 text-[13px] font-bold text-info">
           Booking berikutnya {Fmt.time(s.next_booking.start_at)}–{Fmt.time(s.next_booking.end_at)} · {s.next_booking.customer_name}
@@ -162,7 +172,15 @@ function IdleDetail({ station: s }: { station: Station }) {
       {packages.length === 0 ? <p className="text-[13.5px] text-sub">Belum ada paket untuk {isPcStation(s) ? 'kelas PC' : 'konsol'} ini.</p> : null}
       {packages.map((p) => (
         <div key={p.id} className="mb-2 flex items-center gap-3.5 rounded-xl border border-line bg-white px-3.5 py-3">
-          <span className="min-w-0 flex-1 truncate font-bold">{p.name}</span>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-1.5">
+              <span className="truncate font-bold">{p.name}</span>
+              {p.items && p.items.length > 0 ? <Pill tone="purple">Kombo</Pill> : null}
+            </div>
+            {p.items && p.items.length > 0 ? (
+              <p className="truncate text-[11.5px] text-sub">+ {p.items.map((it) => `${it.qty}× ${it.product_name}`).join(', ')}</p>
+            ) : null}
+          </div>
           <span className="text-sub">{Fmt.minutes(p.duration_minutes)}</span>
           <span className="tabular font-extrabold text-primary">{Fmt.rupiah(p.price)}</span>
         </div>
@@ -250,8 +268,11 @@ function SessionDetail({ station: s, session }: { station: Station; session: Ses
                 className="flex items-center gap-2.5 rounded-xl border border-line bg-white py-1.5 pr-1 pl-3.5 text-[14px]"
               >
                 <span className="font-extrabold text-primary">{o.qty}×</span>
-                <span className="min-w-0 flex-1 truncate font-semibold">{o.product_name}</span>
-                <span className="tabular font-bold">{Fmt.rupiah(o.subtotal)}</span>
+                <span className="min-w-0 flex-1 truncate font-semibold">
+                  {o.product_name}
+                  {o.is_combo ? <span className="ml-1.5 rounded bg-lilac px-1.5 py-0.5 text-[11px] font-bold text-purple">Kombo</span> : null}
+                </span>
+                <span className="tabular font-bold">{o.is_combo ? 'Termasuk' : Fmt.rupiah(o.subtotal)}</span>
                 <button
                   className="rounded-lg p-1.5 text-muted hover:bg-danger-light hover:text-danger"
                   aria-label={`Hapus pesanan ${o.product_name}`}

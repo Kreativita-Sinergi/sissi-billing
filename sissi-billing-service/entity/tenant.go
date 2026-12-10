@@ -32,6 +32,7 @@ var PlatformTenantID = uuid.MustParse("00000000-0000-0000-0000-0000000000ad")
 type Tenant struct {
 	Id          uuid.UUID
 	Name        string
+	Slug        string
 	Status      string
 	TrialEndsAt *time.Time
 	Phone       string
@@ -41,10 +42,11 @@ type Tenant struct {
 	SyncMode string
 	// PaidUntil: akhir masa langganan yang sudah dibayar (nil = belum pernah
 	// berlangganan). Plan: nama paket bebas, mis. "Bulanan".
-	PaidUntil *time.Time
-	Plan      string
-	CreatedAt time.Time
-	UpdatedAt time.Time
+	PaidUntil     *time.Time
+	Plan          string
+	BranchGroupId *uuid.UUID
+	CreatedAt     time.Time
+	UpdatedAt     time.Time
 }
 
 // IsPlatform: tenant internal Admin Sissi, bukan rental.

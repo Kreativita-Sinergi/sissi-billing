@@ -1,8 +1,9 @@
-import { ChevronRight, Gamepad2, LayoutGrid, Monitor, PauseCircle, PlayCircle, RefreshCw, Rows3, Tv, Wallet, Banknote } from 'lucide-react'
+import { Banknote, ChevronRight, Gamepad2, LayoutGrid, Monitor, PauseCircle, PlayCircle, QrCode, RefreshCw, Rows3, Tv, Wallet } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { packagesFor, usePackages, useSettings } from '@/api/hooks'
+import { QrLinksDialog } from '@/components/QrLinksDialog'
 import { Button } from '@/components/ui/button'
 import { PageHeader, Segmented } from '@/components/ui/misc'
 import { EmptyState, LoadingState } from '@/components/ui/states'
@@ -40,6 +41,7 @@ export default function MonitorPage() {
   const height = useWindowHeight()
   const compact = mode === 'list' || (mode === 'auto' && height < COMPACT_BELOW)
   const [refreshing, setRefreshing] = useState(false)
+  const [qrOpen, setQrOpen] = useState(false)
   // Panel & dialog tidak ikut terbuka lagi saat kembali ke halaman ini.
   useEffect(() => () => useMonitorUi.setState({ dialog: null, detailId: null }), [])
   // /monitor?station=<id> (mis. dari "Stasiun sekarang" di Beranda) membuka panel stasiunnya.
@@ -75,6 +77,9 @@ export default function MonitorPage() {
           { value: 'list', label: 'Ringkas', icon: <Rows3 /> },
         ]}
       />
+      <Button variant="outline" size={compact ? 'sm' : 'md'} className={compact ? 'h-9' : undefined} onClick={() => setQrOpen(true)}>
+        <QrCode /> QR Meja & Booking
+      </Button>
       <Button variant="outline" size={compact ? 'sm' : 'md'} className={compact ? 'h-9' : undefined} onClick={() => void refresh()}>
         <RefreshCw className={cn(refreshing && 'animate-spin')} /> Muat ulang
       </Button>
@@ -150,6 +155,7 @@ export default function MonitorPage() {
 
       <StationDetailSheet />
       <DialogHost />
+      <QrLinksDialog open={qrOpen} onOpenChange={setQrOpen} />
     </div>
   )
 }

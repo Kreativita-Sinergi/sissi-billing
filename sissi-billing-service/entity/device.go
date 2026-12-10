@@ -73,9 +73,12 @@ const (
 	CallOrder  = "order"
 	CallExtend = "extend"
 	CallOther  = "other"
+
+	CallSourceDevice = "device"
+	CallSourceQR     = "qr"
 )
 
-// CallPayload adalah isi terstruktur panggilan dari TV.
+// CallPayload adalah isi terstruktur panggilan dari TV atau QR meja.
 type CallPayload struct {
 	Items       []CallItem `json:"items,omitempty"`
 	PackageId   *uuid.UUID `json:"package_id,omitempty"`
@@ -92,9 +95,10 @@ type CallItem struct {
 
 type DeviceCall struct {
 	Id          uuid.UUID
-	DeviceId    uuid.UUID
+	DeviceId    *uuid.UUID
 	StationId   *uuid.UUID
 	StationName string
+	Source      string
 	Kind        string
 	Message     string
 	Payload     CallPayload

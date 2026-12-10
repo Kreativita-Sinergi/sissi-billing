@@ -10,8 +10,9 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-const memberColumns = `id, code, name, phone, balance, note, is_active, created_at, updated_at`
+const memberColumns = `id, code, name, phone, balance, loyalty_points, note, is_active, created_at, updated_at`
 const ledgerColumns = `id, member_id, type, amount, bonus, balance_after, payment_method, paid, transaction_id, shift_id, note, user_name, created_at`
+const pointLedgerColumns = `id, member_id, transaction_id, delta, balance_after, kind, note, user_name, created_at`
 
 // MemberRepository: member, saldo, dan mutasinya. Semua method disaring
 // tenant di ctx.
@@ -32,6 +33,10 @@ type MemberRepository interface {
 	FindLedgerByTransaction(ctx context.Context, transactionID uuid.UUID) (entity.MemberLedger, error)
 	// ShiftTopups: total isi ulang saldo per metode bayar di sebuah shift.
 	ShiftTopups(ctx context.Context, shiftID uuid.UUID) (map[string]int64, error)
+
+	// ApplyPoints mengubah loyalty_points dan mencatat di member_point_ledger.
+	ApplyPoints(ctx context.Context, m entity.Member, l entity.MemberPointLedger) (entity.MemberPointLedger, error)
+	FindPointLedger(ctx context.Context, memberID uuid.UUID, limit int) ([]entity.MemberPointLedger, error)
 }
 
 type memberConnection struct{ db *pgxpool.Pool }
@@ -39,7 +44,12 @@ type memberConnection struct{ db *pgxpool.Pool }
 func NewMemberRepository(db *pgxpool.Pool) MemberRepository { return &memberConnection{db: db} }
 
 func scanMember(row pgx.Row) (m entity.Member, err error) {
-	err = row.Scan(&m.Id, &m.Code, &m.Name, &m.Phone, &m.Balance, &m.Note, &m.IsActive, &m.CreatedAt, &m.UpdatedAt)
+	err = row.Scan(&m.Id, &m.Code, &m.Name, &m.Phone, &m.Balance, &m.LoyaltyPoints, &m.Note, &m.IsActive, &m.CreatedAt, &m.UpdatedAt)
+	return
+}
+
+func scanPointLedger(row pgx.Row) (l entity.MemberPointLedger, err error) {
+	err = row.Scan(&l.Id, &l.MemberId, &l.TransactionId, &l.Delta, &l.BalanceAfter, &l.Kind, &l.Note, &l.UserName, &l.CreatedAt)
 	return
 }
 
@@ -226,6 +236,46 @@ func (c *memberConnection) ShiftTopups(ctx context.Context, shiftID uuid.UUID) (
 			return nil, err
 		}
 		out[method] = sum
+	}
+	return out, rows.Err()
+}
+
+func (c *memberConnection) ApplyPoints(ctx context.Context, m entity.Member, l entity.MemberPointLedger) (entity.MemberPointLedger, error) {
+	tid, err := tenantID(ctx)
+	if err != nil {
+		return l, err
+	}
+	db := conn(ctx, c.db)
+	tag, err := db.Exec(ctx, `UPDATE members SET loyalty_points=$1, updated_at=NOW() WHERE id=$2 AND tenant_id=$3`, l.BalanceAfter, m.Id, tid)
+	if err != nil {
+		return l, err
+	}
+	if tag.RowsAffected() != 1 {
+		return l, pgx.ErrNoRows
+	}
+	return scanPointLedger(db.QueryRow(ctx, `INSERT INTO member_point_ledger (tenant_id, member_id, transaction_id, delta, balance_after, kind, note, user_name)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING `+pointLedgerColumns,
+		tid, m.Id, l.TransactionId, l.Delta, l.BalanceAfter, l.Kind, l.Note, l.UserName))
+}
+
+func (c *memberConnection) FindPointLedger(ctx context.Context, memberID uuid.UUID, limit int) ([]entity.MemberPointLedger, error) {
+	tid, err := tenantID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := conn(ctx, c.db).Query(ctx, `SELECT `+pointLedgerColumns+` FROM member_point_ledger
+		WHERE member_id=$1 AND tenant_id=$3 ORDER BY created_at DESC LIMIT $2`, memberID, limit, tid)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []entity.MemberPointLedger{}
+	for rows.Next() {
+		l, err := scanPointLedger(rows)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, l)
 	}
 	return out, rows.Err()
 }

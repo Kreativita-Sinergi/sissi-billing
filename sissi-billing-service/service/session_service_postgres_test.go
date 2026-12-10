@@ -96,14 +96,15 @@ func newTestEnv(t *testing.T) *testEnv {
 	if err := db.QueryRow(ctx, `SELECT id FROM users WHERE username='kasir'`).Scan(&userID); err != nil {
 		t.Fatal(err)
 	}
+	iot := NewIoTService(ctx, stationRepo, sessionRepo, deviceRepo, rt)
 	sessions := NewSessionService(tx, sessionRepo, stationRepo, pricingRepo, productRepo, transactionRepo, settingRepo,
-		deviceRepo, memberRepo, numbers, stations, rt)
+		deviceRepo, memberRepo, numbers, stations, rt, iot)
 	return &testEnv{
 		db:       db,
 		ctx:      helper.WithTenant(ctx, entity.DefaultTenantID),
 		stations: stations,
 		sessions: sessions,
-		members:  NewMemberService(tx, memberRepo, rt),
+		members:  NewMemberService(tx, memberRepo, settingRepo, rt),
 		bookings: NewBookingService(tx, bookingRepo, stationRepo, memberRepo, pricingRepo, settingRepo, sessions, rt),
 		trx:      NewTransactionService(tx, transactionRepo, productRepo, settingRepo, memberRepo, numbers, rt),
 		shifts:   NewShiftService(tx, repository.NewShiftRepository(db), memberRepo, rt),

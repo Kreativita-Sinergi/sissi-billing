@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { KeyRound, LogOut, Monitor, Server, UserRound, Volume2 } from 'lucide-react'
+import { KeyRound, LogOut, Monitor, QrCode, Server, UserRound, Volume2 } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useState, type ReactNode } from 'react'
 import { errorMessage, http } from '@/api/client'
@@ -20,15 +20,25 @@ import { ChangePasswordDialog } from './ChangePasswordDialog'
 import { CloudSyncCard } from './CloudSyncCard'
 import { QrisCard } from './QrisCard'
 import { SettingsForm } from './SettingsForm'
+import { QrLinksDialog } from '@/components/QrLinksDialog'
 
 const rise = (delay: number) => ({ initial: { opacity: 0, y: 10 }, animate: { opacity: 1, y: 0 }, transition: { delay, duration: 0.35 } })
 
 export default function SettingsPage() {
   const q = useSettings()
   const owner = useIsOwner()
+  const [qrOpen, setQrOpen] = useState(false)
   return (
     <div className="@container">
-      <PageHeader title="Pengaturan" subtitle="Profil rental, perilaku timer & TV, dan akun Anda." />
+      <PageHeader
+        title="Pengaturan"
+        subtitle="Profil rental, perilaku timer & TV, dan akun Anda."
+        actions={
+          <Button variant="outline" onClick={() => setQrOpen(true)}>
+            <QrCode /> QR Meja & Link Booking
+          </Button>
+        }
+      />
       {q.isPending ? (
         <LoadingState className="h-[240px]" />
       ) : q.isError && !q.data ? (
@@ -59,6 +69,7 @@ export default function SettingsPage() {
           </div>
         </div>
       )}
+      <QrLinksDialog open={qrOpen} onOpenChange={setQrOpen} />
     </div>
   )
 }

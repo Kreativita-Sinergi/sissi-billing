@@ -99,5 +99,7 @@ type SessionOrder struct {
 	ProductName string
 	Price       int64
 	Qty         int
+	Note        string
+	IsCombo     bool
 	CreatedAt   time.Time
 }

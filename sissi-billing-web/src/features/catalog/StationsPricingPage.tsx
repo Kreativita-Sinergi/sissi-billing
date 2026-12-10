@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { Gamepad2, Lock, Monitor, Package, Pencil, Percent, Plus, Sparkles, Tv, Wallet } from 'lucide-react'
+import { Coffee, Gamepad2, Lock, Monitor, Package, Pencil, Percent, Plus, Sparkles, Tv, Wallet, Zap } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useState, type ReactNode } from 'react'
 import { errorMessage } from '@/api/client'
@@ -137,6 +137,7 @@ function StationsTab({ owner, onEdit }: { owner: boolean; onEdit: (s: Station) =
                     {s.device ? s.device.name : 'Tanpa TV'}
                   </Pill>
                   {s.active_rate_name ? <Pill tone="purple" icon={<Sparkles />}>{s.active_rate_name}</Pill> : null}
+                  {s.iot_enabled ? <Pill tone="info" icon={<Zap />}>IoT · {s.iot_provider}</Pill> : null}
                 </div>
               </div>
               {owner ? <Pencil className="size-[18px] shrink-0 self-start text-muted" /> : null}
@@ -231,11 +232,17 @@ function PackagesTab({ owner, onEdit }: { owner: boolean; onEdit: (p: RentalPack
           <TapCard onClick={owner ? () => onEdit(p) : undefined} className={cn(!p.is_active && 'opacity-70')}>
             <div className="flex items-center gap-1.5">
               <ConsoleChip type={p.console_type || 'SEMUA'} light={!p.console_type} />
+              {p.items && p.items.length > 0 ? <Pill tone="purple" icon={<Coffee />}>Kombo</Pill> : null}
               <div className="flex-1" />
               {!p.is_active ? <Pill>Nonaktif</Pill> : null}
             </div>
             <p className="mt-3 truncate text-[15px] font-extrabold">{p.name}</p>
             <p className="text-[13px] text-sub">{Fmt.minutes(p.duration_minutes)}</p>
+            {p.items && p.items.length > 0 ? (
+              <p className="mt-1 truncate text-[12px] font-semibold text-purple">
+                + {p.items.map((it) => `${it.qty}× ${it.product_name}`).join(', ')}
+              </p>
+            ) : null}
             <p className="tabular mt-2.5 text-[20px] font-extrabold text-primary">{Fmt.rupiah(p.price)}</p>
             <p className="text-[12px] text-muted">≈ {Fmt.rupiah(Math.round((p.price * 60) / Math.max(1, p.duration_minutes)))}/jam</p>
           </TapCard>

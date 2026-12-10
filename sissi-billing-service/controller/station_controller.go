@@ -18,15 +18,17 @@ type StationController interface {
 	Update(ctx *gin.Context)
 	Delete(ctx *gin.Context)
 	Start(ctx *gin.Context)
+	Power(ctx *gin.Context)
 }
 
 type stationController struct {
 	stations service.StationService
 	sessions service.SessionService
+	iot      service.IoTService
 }
 
-func NewStationController(stations service.StationService, sessions service.SessionService) StationController {
-	return &stationController{stations: stations, sessions: sessions}
+func NewStationController(stations service.StationService, sessions service.SessionService, iot service.IoTService) StationController {
+	return &stationController{stations: stations, sessions: sessions, iot: iot}
 }
 
 func (c *stationController) List(ctx *gin.Context) {
@@ -52,5 +54,11 @@ func (c *stationController) Delete(ctx *gin.Context) {
 func (c *stationController) Start(ctx *gin.Context) {
 	handleIDBody(ctx, "Sesi dimulai", func(id uuid.UUID, in request.StartSessionRequest) (response.StationResponse, error) {
 		return c.sessions.Start(ctx.Request.Context(), helper.GetActor(ctx), id, in)
+	})
+}
+
+func (c *stationController) Power(ctx *gin.Context) {
+	handleIDBody(ctx, "Perintah daya dikirim", func(id uuid.UUID, in request.StationPowerRequest) (response.StationPowerResponse, error) {
+		return c.iot.SetPower(ctx.Request.Context(), id, in.Action)
 	})
 }

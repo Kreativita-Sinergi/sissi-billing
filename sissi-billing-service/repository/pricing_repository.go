@@ -27,6 +27,8 @@ type PricingRepository interface {
 	DeletePackage(context.Context, uuid.UUID) error
 	FindPackage(context.Context, uuid.UUID) (entity.Package, error)
 	FindPackages(ctx context.Context, activeOnly bool) ([]entity.Package, error)
+	ReplacePackageItems(ctx context.Context, packageID uuid.UUID, items []entity.PackageItem) error
+	FindPackageItems(ctx context.Context, packageIDs []uuid.UUID) (map[uuid.UUID][]entity.PackageItem, error)
 
 	CreateRule(context.Context, entity.RateRule) (entity.RateRule, error)
 	UpdateRule(context.Context, entity.RateRule) (entity.RateRule, error)
@@ -161,8 +163,17 @@ func (c *pricingConnection) FindPackage(ctx context.Context, id uuid.UUID) (enti
 	if err != nil {
 		return entity.Package{}, err
 	}
-	return scanPackage(conn(ctx, c.db).QueryRow(ctx, `SELECT `+packageColumns+` FROM packages
+	p, err := scanPackage(conn(ctx, c.db).QueryRow(ctx, `SELECT `+packageColumns+` FROM packages
 		WHERE id=$1 AND tenant_id=$2 AND deleted_at IS NULL`, id, tid))
+	if err != nil {
+		return p, err
+	}
+	items, err := c.FindPackageItems(ctx, []uuid.UUID{p.Id})
+	if err != nil {
+		return p, err
+	}
+	p.Items = items[p.Id]
+	return p, nil
 }
 
 func (c *pricingConnection) FindPackages(ctx context.Context, activeOnly bool) ([]entity.Package, error) {
@@ -186,6 +197,66 @@ func (c *pricingConnection) FindPackages(ctx context.Context, activeOnly bool) (
 			return nil, err
 		}
 		out = append(out, p)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	ids := make([]uuid.UUID, 0, len(out))
+	for _, p := range out {
+		ids = append(ids, p.Id)
+	}
+	itemsByPkg, err := c.FindPackageItems(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	for i := range out {
+		out[i].Items = itemsByPkg[out[i].Id]
+	}
+	return out, nil
+}
+
+func (c *pricingConnection) ReplacePackageItems(ctx context.Context, packageID uuid.UUID, items []entity.PackageItem) error {
+	tid, err := tenantID(ctx)
+	if err != nil {
+		return err
+	}
+	db := conn(ctx, c.db)
+	if _, err := db.Exec(ctx, `DELETE FROM package_items WHERE tenant_id=$1 AND package_id=$2`, tid, packageID); err != nil {
+		return err
+	}
+	for _, it := range items {
+		if _, err := db.Exec(ctx, `INSERT INTO package_items (tenant_id, package_id, product_id, qty) VALUES ($1,$2,$3,$4)`,
+			tid, packageID, it.ProductId, it.Qty); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (c *pricingConnection) FindPackageItems(ctx context.Context, packageIDs []uuid.UUID) (map[uuid.UUID][]entity.PackageItem, error) {
+	tid, err := tenantID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := map[uuid.UUID][]entity.PackageItem{}
+	if len(packageIDs) == 0 {
+		return out, nil
+	}
+	rows, err := conn(ctx, c.db).Query(ctx, `SELECT pi.id, pi.package_id, pi.product_id, COALESCE(p.name, ''), COALESCE(p.price, 0), pi.qty
+		FROM package_items pi
+		LEFT JOIN products p ON p.id = pi.product_id AND p.tenant_id = pi.tenant_id
+		WHERE pi.tenant_id=$1 AND pi.package_id = ANY($2)
+		ORDER BY p.name, pi.id`, tid, packageIDs)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var it entity.PackageItem
+		if err := rows.Scan(&it.Id, &it.PackageId, &it.ProductId, &it.ProductName, &it.ProductPrice, &it.Qty); err != nil {
+			return nil, err
+		}
+		out[it.PackageId] = append(out[it.PackageId], it)
 	}
 	return out, rows.Err()
 }

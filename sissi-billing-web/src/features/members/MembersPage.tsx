@@ -125,6 +125,9 @@ function MemberCard({ member: m, onOpen }: { member: Member; onOpen: () => void 
       <div className="shrink-0 text-right">
         <p className="text-[11.5px] text-sub">Saldo</p>
         <p className={cn('tabular text-[16px] font-extrabold', m.balance > 0 ? 'text-primary' : 'text-muted')}>{Fmt.rupiah(m.balance)}</p>
+        {(m.loyalty_points ?? 0) > 0 ? (
+          <p className="tabular mt-0.5 text-[11.5px] font-bold text-purple">{Fmt.number(m.loyalty_points ?? 0)} poin</p>
+        ) : null}
       </div>
     </button>
   )

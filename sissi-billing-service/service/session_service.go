@@ -71,6 +71,7 @@ type sessionService struct {
 	db           numberSource
 	views        StationService
 	realtime     RealtimeService
+	iot          IoTService
 }
 
 // numberSource memisahkan penomoran harian dari repository lain supaya mudah
@@ -82,9 +83,9 @@ type numberSource interface {
 func NewSessionService(tx repository.TxManager, sessions repository.SessionRepository, stations repository.StationRepository,
 	pricing repository.PricingRepository, products repository.ProductRepository, transactions repository.TransactionRepository,
 	settings repository.SettingRepository, devices repository.DeviceRepository, members repository.MemberRepository,
-	numbers numberSource, views StationService, realtime RealtimeService) SessionService {
+	numbers numberSource, views StationService, realtime RealtimeService, iot IoTService) SessionService {
 	return &sessionService{tx: tx, sessions: sessions, stations: stations, pricing: pricing, products: products,
-		transactions: transactions, settings: settings, devices: devices, members: members, db: numbers, views: views, realtime: realtime}
+		transactions: transactions, settings: settings, devices: devices, members: members, db: numbers, views: views, realtime: realtime, iot: iot}
 }
 
 func formatMinutes(m int) string {
@@ -181,6 +182,40 @@ func (s *sessionService) afterChange(ctx context.Context, stationIDs ...uuid.UUI
 	return s.views.View(ctx, stationIDs[0])
 }
 
+// applyComboItems menambahkan item F&B bawaan Paket Kombo ke session_orders
+// dengan harga Rp0 (sudah termasuk paket) dan mengurangi stok secara atomik.
+func (s *sessionService) applyComboItems(ctx context.Context, sessionID uuid.UUID, items []entity.PackageItem) ([]string, error) {
+	if len(items) == 0 {
+		return nil, nil
+	}
+	labels := make([]string, 0, len(items))
+	for _, it := range items {
+		prod, err := s.products.FindForUpdate(ctx, it.ProductId)
+		if err != nil || !prod.IsActive {
+			return nil, helper.NewBadRequest("Produk kombo tidak ditemukan atau nonaktif")
+		}
+		if prod.Stock != nil && *prod.Stock < it.Qty {
+			return nil, helper.NewConflict(fmt.Sprintf("Stok %s (Paket Kombo) tinggal %d", prod.Name, *prod.Stock))
+		}
+		if _, err := s.sessions.AddOrder(ctx, entity.SessionOrder{
+			SessionId:   sessionID,
+			ProductId:   prod.Id,
+			ProductName: prod.Name,
+			Price:       0,
+			Qty:         it.Qty,
+			Note:        "Termasuk Paket Kombo",
+			IsCombo:     true,
+		}); err != nil {
+			return nil, err
+		}
+		if err := s.products.AdjustStock(ctx, prod.Id, -it.Qty); err != nil {
+			return nil, err
+		}
+		labels = append(labels, fmt.Sprintf("%dx %s", it.Qty, prod.Name))
+	}
+	return labels, nil
+}
+
 func (s *sessionService) Start(ctx context.Context, actor helper.Actor, stationID uuid.UUID, in request.StartSessionRequest) (response.StationResponse, error) {
 	err := s.tx.Do(ctx, func(ctx context.Context) error {
 		station, err := s.stations.FindById(ctx, stationID)
@@ -224,6 +259,7 @@ func (s *sessionService) Start(ctx context.Context, actor helper.Actor, stationI
 		if rateName != "" {
 			message += " (" + rateName + ")"
 		}
+		var comboItems []entity.PackageItem
 		if in.BillingMode == entity.BillingPackage {
 			switch {
 			case in.PackageId != nil:
@@ -236,6 +272,7 @@ func (s *sessionService) Start(ctx context.Context, actor helper.Actor, stationI
 				}
 				sess.PackageId, sess.PackageName = &pkg.Id, pkg.Name
 				sess.BookedMinutes, sess.BookedAmount = pkg.DurationMinutes, pkg.Price
+				comboItems = pkg.Items
 			case in.Minutes > 0:
 				sess.PackageName = "Custom " + formatMinutes(in.Minutes)
 				sess.BookedMinutes = in.Minutes
@@ -254,10 +291,20 @@ func (s *sessionService) Start(ctx context.Context, actor helper.Actor, stationI
 		if err != nil {
 			return err
 		}
+		if len(comboItems) > 0 {
+			labels, err := s.applyComboItems(ctx, sess.Id, comboItems)
+			if err != nil {
+				return err
+			}
+			message += " · Kombo: " + strings.Join(labels, ", ")
+		}
 		return s.event(ctx, sess, EventStart, message, actor.Name)
 	})
 	if err != nil {
 		return response.StationResponse{}, err
+	}
+	if s.iot != nil {
+		s.iot.OnSessionStart(ctx, stationID)
 	}
 	return s.afterChange(ctx, stationID)
 }
@@ -275,6 +322,7 @@ func (s *sessionService) Extend(ctx context.Context, actor helper.Actor, id uuid
 		}
 		var minutes int
 		var amount int64
+		var comboItems []entity.PackageItem
 		label := ""
 		switch {
 		case in.PackageId != nil:
@@ -283,6 +331,7 @@ func (s *sessionService) Extend(ctx context.Context, actor helper.Actor, id uuid
 				return helper.NewBadRequest("Paket tidak ditemukan atau nonaktif")
 			}
 			minutes, amount, label = pkg.DurationMinutes, pkg.Price, pkg.Name
+			comboItems = pkg.Items
 		case in.Minutes > 0:
 			rules, err := s.rulesFor(ctx, sess.RatePlanId)
 			if err != nil {
@@ -315,10 +364,21 @@ func (s *sessionService) Extend(ctx context.Context, actor helper.Actor, id uuid
 		if sess, err = s.sessions.Save(ctx, sess); err != nil {
 			return err
 		}
-		return s.event(ctx, sess, EventExtend, fmt.Sprintf("Tambah %s · +%s", label, rupiah(amount)), actor.Name)
+		eventMsg := fmt.Sprintf("Tambah %s · +%s", label, rupiah(amount))
+		if len(comboItems) > 0 {
+			labels, err := s.applyComboItems(ctx, sess.Id, comboItems)
+			if err != nil {
+				return err
+			}
+			eventMsg += " · Kombo: " + strings.Join(labels, ", ")
+		}
+		return s.event(ctx, sess, EventExtend, eventMsg, actor.Name)
 	})
 	if err != nil {
 		return response.StationResponse{}, err
+	}
+	if s.iot != nil {
+		s.iot.OnSessionStart(ctx, stationID)
 	}
 	return s.afterChange(ctx, stationID)
 }
@@ -406,6 +466,9 @@ func (s *sessionService) Stop(ctx context.Context, actor helper.Actor, id uuid.U
 	if err != nil {
 		return response.StationResponse{}, err
 	}
+	if s.iot != nil {
+		s.iot.OnSessionStop(ctx, stationID)
+	}
 	return s.afterChange(ctx, stationID)
 }
 
@@ -480,6 +543,9 @@ func (s *sessionService) Cancel(ctx context.Context, actor helper.Actor, id uuid
 	})
 	if err != nil {
 		return response.StationResponse{}, err
+	}
+	if s.iot != nil {
+		s.iot.OnSessionStop(ctx, stationID)
 	}
 	return s.afterChange(ctx, stationID)
 }
@@ -620,35 +686,46 @@ func (s *sessionService) Checkout(ctx context.Context, actor helper.Actor, id uu
 			Kind: "rental", Name: rentalName, Qty: 1, Price: sess.RentalAmount, Subtotal: sess.RentalAmount,
 		}}
 		var fnb int64
-		grouped := map[uuid.UUID]int{}
+		grouped := map[string]int{}
 		for _, o := range orders {
 			fnb += o.Price * int64(o.Qty)
-			if idx, ok := grouped[o.ProductId]; ok && items[idx].Price == o.Price {
+			key := fmt.Sprintf("%s:%d:%v", o.ProductId.String(), o.Price, o.IsCombo)
+			if idx, ok := grouped[key]; ok {
 				items[idx].Qty += o.Qty
 				items[idx].Subtotal += o.Price * int64(o.Qty)
 				continue
 			}
 			pid := o.ProductId
-			grouped[o.ProductId] = len(items)
+			name := o.ProductName
+			if o.IsCombo {
+				name += " (Paket Kombo)"
+			}
+			grouped[key] = len(items)
 			items = append(items, entity.TransactionItem{
-				Kind: "product", ProductId: &pid, Name: o.ProductName, Qty: o.Qty, Price: o.Price, Subtotal: o.Price * int64(o.Qty),
+				Kind: "product", ProductId: &pid, Name: name, Qty: o.Qty, Price: o.Price, Subtotal: o.Price * int64(o.Qty),
 			})
 		}
-		tax, total, err := computeTotals(sess.RentalAmount+fnb, in.Discount, setting.TaxPercent)
+		subtotal := sess.RentalAmount + fnb
+		memberID := in.MemberId
+		if memberID == nil {
+			memberID = sess.MemberId
+		}
+		if payer, err = prepareMemberCheckout(ctx, s.members, setting, memberID, in.PaymentMethod, subtotal, in.Discount, in.RedeemPoints); err != nil {
+			return err
+		}
+		totalDiscount := in.Discount + payer.pointsDiscount
+		tax, total, err := computeTotals(subtotal, totalDiscount, setting.TaxPercent)
 		if err != nil {
+			return err
+		}
+		if err := payer.validateBalance(total); err != nil {
 			return err
 		}
 		paid, change, err := settlePayment(in.PaymentMethod, total, in.Paid)
 		if err != nil {
 			return err
 		}
-		memberID := in.MemberId
-		if memberID == nil {
-			memberID = sess.MemberId
-		}
-		if payer, err = prepareMemberPayment(ctx, s.members, memberID, in.PaymentMethod, total); err != nil {
-			return err
-		}
+		earned := payer.computeEarned(total)
 		customer := sess.CustomerName
 		if customer == "" {
 			customer = payer.memberName()
@@ -660,9 +737,10 @@ func (s *sessionService) Checkout(ctx context.Context, actor helper.Actor, id uu
 		sid := sess.Id
 		trx, err = s.transactions.Create(ctx, entity.Transaction{
 			Number: number, SessionId: &sid, StationName: station.Name, CustomerName: customer, MemberId: payer.memberID(),
-			RentalAmount: sess.RentalAmount, FnbAmount: fnb, Discount: in.Discount, Tax: tax, Total: total, Paid: paid,
+			RentalAmount: sess.RentalAmount, FnbAmount: fnb, Discount: totalDiscount, Tax: tax, Total: total, Paid: paid,
 			ChangeAmount: change, PaymentMethod: in.PaymentMethod, PlaySeconds: played, Note: in.Note,
 			CashierId: &actor.Id, CashierName: actor.Name,
+			PointsEarned: earned, PointsRedeemed: payer.pointsRedeemed, PointsDiscount: payer.pointsDiscount,
 		}, items)
 		if err != nil {
 			return err
@@ -679,8 +757,11 @@ func (s *sessionService) Checkout(ctx context.Context, actor helper.Actor, id uu
 	if err != nil {
 		return response.TransactionResponse{}, err
 	}
+	if s.iot != nil {
+		s.iot.OnSessionStop(ctx, stationID)
+	}
 	out := mapper.Transaction(trx, items)
-	out.MemberName, out.MemberBalance = payer.memberName(), payer.balanceAfter()
+	out.MemberName, out.MemberBalance, out.MemberPoints = payer.memberName(), payer.balanceAfter(), payer.pointsAfter()
 	s.realtime.StationChanged(ctx, stationID)
 	s.realtime.Admins(ctx, EventTransactionCreated, out)
 	return out, nil
@@ -758,6 +839,9 @@ func (s *sessionService) timeUp(ctx context.Context, id uuid.UUID) {
 	if device, err := s.devices.FindByStation(ctx, sess.StationId); err == nil {
 		s.realtime.Device(device.Id, DeviceEventTimeUp, payload)
 	}
+	if s.iot != nil {
+		s.iot.OnSessionStop(ctx, sess.StationId)
+	}
 	s.realtime.StationChanged(ctx, sess.StationId)
 }
 
@@ -821,6 +905,8 @@ func (s *sessionService) ApproveCall(ctx context.Context, actor helper.Actor, ca
 	}
 	out := mapper.DeviceCall(closed)
 	s.realtime.Admins(ctx, EventCallUpdated, out)
-	s.realtime.TenantDevice(ctx, call.DeviceId, DeviceEventMessage, map[string]any{"text": reply, "from": actor.Name})
+	if call.DeviceId != nil {
+		s.realtime.TenantDevice(ctx, *call.DeviceId, DeviceEventMessage, map[string]any{"text": reply, "from": actor.Name})
+	}
 	return out, nil
 }

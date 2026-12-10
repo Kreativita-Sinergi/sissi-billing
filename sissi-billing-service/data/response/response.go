@@ -26,6 +26,7 @@ type UserResponse struct {
 type TenantResponse struct {
 	Id          uuid.UUID  `json:"id"`
 	Name        string     `json:"name"`
+	Slug        string     `json:"slug"`
 	Status      string     `json:"status"`
 	TrialEndsAt *time.Time `json:"trial_ends_at"`
 	// DaysLeft: sisa hari uji coba; null bila bukan masa uji coba.
@@ -67,6 +68,9 @@ type SettingResponse struct {
 	IdleMessage           string     `json:"idle_message"`
 	BookingHoldMinutes    int        `json:"booking_hold_minutes"`
 	PcOfflineGraceMinutes int        `json:"pc_offline_grace_minutes"`
+	LoyaltyEnabled        bool       `json:"loyalty_enabled"`
+	LoyaltyEarnPerRp      int64      `json:"loyalty_earn_per_rp"`
+	LoyaltyPointValueRp   int64      `json:"loyalty_point_value_rp"`
 	HasQris               bool       `json:"has_qris"`
 	QrisUpdatedAt         *time.Time `json:"qris_updated_at"`
 	UpdatedAt             time.Time  `json:"updated_at"`
@@ -90,13 +94,21 @@ type RatePlanResponse struct {
 	Rules           []RateRuleResponse `json:"rules"`
 }
 
+type PackageItemResponse struct {
+	ProductId    uuid.UUID `json:"product_id"`
+	ProductName  string    `json:"product_name"`
+	ProductPrice int64     `json:"product_price"`
+	Qty          int       `json:"qty"`
+}
+
 type PackageResponse struct {
-	Id              uuid.UUID `json:"id"`
-	Name            string    `json:"name"`
-	ConsoleType     string    `json:"console_type"`
-	DurationMinutes int       `json:"duration_minutes"`
-	Price           int64     `json:"price"`
-	IsActive        bool      `json:"is_active"`
+	Id              uuid.UUID             `json:"id"`
+	Name            string                `json:"name"`
+	ConsoleType     string                `json:"console_type"`
+	DurationMinutes int                   `json:"duration_minutes"`
+	Price           int64                 `json:"price"`
+	IsActive        bool                  `json:"is_active"`
+	Items           []PackageItemResponse `json:"items"`
 }
 
 type ProductResponse struct {
@@ -124,6 +136,8 @@ type SessionOrderResponse struct {
 	Price       int64     `json:"price"`
 	Qty         int       `json:"qty"`
 	Subtotal    int64     `json:"subtotal"`
+	Note        string    `json:"note"`
+	IsCombo     bool      `json:"is_combo"`
 	CreatedAt   time.Time `json:"created_at"`
 }
 
@@ -187,10 +201,26 @@ type StationResponse struct {
 	SortOrder        int              `json:"sort_order"`
 	IsActive         bool             `json:"is_active"`
 	Note             string           `json:"note"`
+	IotEnabled       bool             `json:"iot_enabled"`
+	IotProvider      string           `json:"iot_provider"`
+	IotEndpoint      string           `json:"iot_endpoint"`
+	IotDeviceId      string           `json:"iot_device_id"`
+	IotTokenSet      bool             `json:"iot_token_set"`
+	IotAutoOn        bool             `json:"iot_auto_on"`
+	IotAutoOff       bool             `json:"iot_auto_off"`
+	IotOffDelaySec   int              `json:"iot_off_delay_sec"`
 	Status           string           `json:"status"`
 	Device           *DeviceBrief     `json:"device"`
 	Session          *SessionResponse `json:"session"`
 	ServerTime       time.Time        `json:"server_time"`
+}
+
+type StationPowerResponse struct {
+	StationId   uuid.UUID `json:"station_id"`
+	StationCode string    `json:"station_code"`
+	Action      string    `json:"action"`
+	Provider    string    `json:"provider"`
+	TvNotified  bool      `json:"tv_notified"`
 }
 
 type DeviceResponse struct {
@@ -253,9 +283,10 @@ type DeviceStateResponse struct {
 
 type DeviceCallResponse struct {
 	Id          uuid.UUID  `json:"id"`
-	DeviceId    uuid.UUID  `json:"device_id"`
+	DeviceId    *uuid.UUID `json:"device_id"`
 	StationId   *uuid.UUID `json:"station_id"`
 	StationName string     `json:"station_name"`
+	Source      string     `json:"source"`
 	Kind        string     `json:"kind"`
 	Message     string     `json:"message"`
 	Items       []CallItem `json:"items"`
@@ -279,29 +310,33 @@ type TransactionItemResponse struct {
 }
 
 type TransactionResponse struct {
-	Id            uuid.UUID                 `json:"id"`
-	Number        string                    `json:"number"`
-	SessionId     *uuid.UUID                `json:"session_id"`
-	StationName   string                    `json:"station_name"`
-	CustomerName  string                    `json:"customer_name"`
-	RentalAmount  int64                     `json:"rental_amount"`
-	FnbAmount     int64                     `json:"fnb_amount"`
-	Discount      int64                     `json:"discount"`
-	Tax           int64                     `json:"tax"`
-	Total         int64                     `json:"total"`
-	Paid          int64                     `json:"paid"`
-	ChangeAmount  int64                     `json:"change_amount"`
-	PaymentMethod string                    `json:"payment_method"`
-	PlaySeconds   int64                     `json:"play_seconds"`
-	Status        string                    `json:"status"`
-	Note          string                    `json:"note"`
-	CashierName   string                    `json:"cashier_name"`
-	MemberId      *uuid.UUID                `json:"member_id"`
-	MemberName    string                    `json:"member_name"`
-	MemberBalance *int64                    `json:"member_balance,omitempty"`
-	CreatedAt     time.Time                 `json:"created_at"`
-	VoidedAt      *time.Time                `json:"voided_at"`
-	Items         []TransactionItemResponse `json:"items,omitempty"`
+	Id             uuid.UUID                 `json:"id"`
+	Number         string                    `json:"number"`
+	SessionId      *uuid.UUID                `json:"session_id"`
+	StationName    string                    `json:"station_name"`
+	CustomerName   string                    `json:"customer_name"`
+	RentalAmount   int64                     `json:"rental_amount"`
+	FnbAmount      int64                     `json:"fnb_amount"`
+	Discount       int64                     `json:"discount"`
+	Tax            int64                     `json:"tax"`
+	Total          int64                     `json:"total"`
+	Paid           int64                     `json:"paid"`
+	ChangeAmount   int64                     `json:"change_amount"`
+	PaymentMethod  string                    `json:"payment_method"`
+	PlaySeconds    int64                     `json:"play_seconds"`
+	Status         string                    `json:"status"`
+	Note           string                    `json:"note"`
+	CashierName    string                    `json:"cashier_name"`
+	MemberId       *uuid.UUID                `json:"member_id"`
+	MemberName     string                    `json:"member_name"`
+	MemberBalance  *int64                    `json:"member_balance,omitempty"`
+	MemberPoints   *int64                    `json:"member_points,omitempty"`
+	PointsEarned   int64                     `json:"points_earned"`
+	PointsRedeemed int64                     `json:"points_redeemed"`
+	PointsDiscount int64                     `json:"points_discount"`
+	CreatedAt      time.Time                 `json:"created_at"`
+	VoidedAt       *time.Time                `json:"voided_at"`
+	Items          []TransactionItemResponse `json:"items,omitempty"`
 }
 
 type TransactionSummary struct {
@@ -440,17 +475,39 @@ type RateRuleResponse struct {
 }
 
 type MemberResponse struct {
-	Id         uuid.UUID  `json:"id"`
-	Code       string     `json:"code"`
-	Name       string     `json:"name"`
-	Phone      string     `json:"phone"`
-	Balance    int64      `json:"balance"`
-	Note       string     `json:"note"`
-	IsActive   bool       `json:"is_active"`
-	Visits     int64      `json:"visits"`
-	TotalSpent int64      `json:"total_spent"`
-	LastVisit  *time.Time `json:"last_visit"`
-	CreatedAt  time.Time  `json:"created_at"`
+	Id            uuid.UUID  `json:"id"`
+	Code          string     `json:"code"`
+	Name          string     `json:"name"`
+	Phone         string     `json:"phone"`
+	Balance       int64      `json:"balance"`
+	LoyaltyPoints int64      `json:"loyalty_points"`
+	Note          string     `json:"note"`
+	IsActive      bool       `json:"is_active"`
+	Visits        int64      `json:"visits"`
+	TotalSpent    int64      `json:"total_spent"`
+	LastVisit     *time.Time `json:"last_visit"`
+	CreatedAt     time.Time  `json:"created_at"`
+}
+
+type MemberPointLedgerResponse struct {
+	Id            uuid.UUID  `json:"id"`
+	TransactionId *uuid.UUID `json:"transaction_id"`
+	Delta         int64      `json:"delta"`
+	BalanceAfter  int64      `json:"balance_after"`
+	Kind          string     `json:"kind"`
+	Note          string     `json:"note"`
+	UserName      string     `json:"user_name"`
+	CreatedAt     time.Time  `json:"created_at"`
+}
+
+type RedeemPointsResponse struct {
+	MemberId     uuid.UUID `json:"member_id"`
+	Mode         string    `json:"mode"`
+	PointsUsed   int64     `json:"points_used"`
+	ValueRp      int64     `json:"value_rp"`
+	PointsAfter  int64     `json:"points_after"`
+	BalanceAfter int64     `json:"balance_after"`
+	VoucherCode  string    `json:"voucher_code,omitempty"`
 }
 
 type MemberLedgerResponse struct {
@@ -734,4 +791,92 @@ type OutageSessionResponse struct {
 	CustomerName string    `json:"customer_name"`
 	// Held: masih dijeda otomatis (belum dilanjutkan kasir satu per satu).
 	Held bool `json:"held"`
+}
+
+// ── Halaman Publik & QR Meja ─────────────────────────────────────────────────
+
+type PublicRentalInfo struct {
+	Slug         string `json:"slug"`
+	BusinessName string `json:"business_name"`
+	Address      string `json:"address"`
+	Phone        string `json:"phone"`
+}
+
+type PublicStationAvailability struct {
+	Id               uuid.UUID     `json:"id"`
+	Code             string        `json:"code"`
+	Name             string        `json:"name"`
+	Kind             string        `json:"kind"`
+	ConsoleType      string        `json:"console_type"`
+	Status           string        `json:"status"`
+	PricePerHour     int64         `json:"price_per_hour"`
+	BasePricePerHour int64         `json:"base_price_per_hour"`
+	ActiveRateName   string        `json:"active_rate_name"`
+	EstimatedEndAt   *time.Time    `json:"estimated_end_at"`
+	RemainingSeconds *int64        `json:"remaining_seconds"`
+	NextBooking      *BookingBrief `json:"next_booking"`
+}
+
+type PublicOverviewResponse struct {
+	Rental     PublicRentalInfo            `json:"rental"`
+	Stations   []PublicStationAvailability `json:"stations"`
+	Packages   []PackageResponse           `json:"packages"`
+	RatePlans  []RatePlanResponse          `json:"rate_plans"`
+	Products   []ProductResponse           `json:"products"`
+	ServerTime time.Time                   `json:"server_time"`
+}
+
+type PublicTableSession struct {
+	Status           string                 `json:"status"`
+	BillingMode      string                 `json:"billing_mode"`
+	PackageName      string                 `json:"package_name"`
+	StartedAt        time.Time              `json:"started_at"`
+	EndsAt           *time.Time             `json:"ends_at"`
+	PlayedSeconds    int64                  `json:"played_seconds"`
+	RemainingSeconds *int64                 `json:"remaining_seconds"`
+	RentalAmount     int64                  `json:"rental_amount"`
+	FnbAmount        int64                  `json:"fnb_amount"`
+	TotalAmount      int64                  `json:"total_amount"`
+	Orders           []SessionOrderResponse `json:"orders"`
+	ServerTime       time.Time              `json:"server_time"`
+}
+
+type PublicTableResponse struct {
+	Rental     PublicRentalInfo          `json:"rental"`
+	Station    PublicStationAvailability `json:"station"`
+	Session    *PublicTableSession       `json:"session"`
+	Products   []ProductResponse         `json:"products"`
+	Packages   []PackageResponse         `json:"packages"`
+	ServerTime time.Time                 `json:"server_time"`
+}
+
+// ── Multi-Cabang Pemilik ─────────────────────────────────────────────────────
+
+type BranchSummaryItem struct {
+	TenantId          uuid.UUID `json:"tenant_id"`
+	Name              string    `json:"name"`
+	Slug              string    `json:"slug"`
+	Status            string    `json:"status"`
+	IsCurrent         bool      `json:"is_current"`
+	StationsTotal     int       `json:"stations_total"`
+	StationsBusy      int       `json:"stations_busy"`
+	StationsEnded     int       `json:"stations_ended"`
+	OccupancyPercent  int       `json:"occupancy_percent"`
+	SessionsToday     int64     `json:"sessions_today"`
+	RevenueToday      int64     `json:"revenue_today"`
+	TransactionsToday int64     `json:"transactions_today"`
+	Revenue30d        int64     `json:"revenue_30d"`
+	Sessions30d       int64     `json:"sessions_30d"`
+}
+
+type BranchesSummaryResponse struct {
+	GroupName     string              `json:"group_name"`
+	TotalBranches int                 `json:"total_branches"`
+	StationsTotal int                 `json:"stations_total"`
+	StationsBusy  int                 `json:"stations_busy"`
+	SessionsToday int64               `json:"sessions_today"`
+	RevenueToday  int64               `json:"revenue_today"`
+	Revenue30d    int64               `json:"revenue_30d"`
+	Branches      []BranchSummaryItem `json:"branches"`
+	ServerTime    time.Time           `json:"server_time"`
 }

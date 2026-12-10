@@ -69,6 +69,7 @@ export default function PosPage() {
       payment_method: input.method,
       paid: input.paid,
       ...(input.memberId ? { member_id: input.memberId } : {}),
+      ...(input.redeemPoints && input.redeemPoints > 0 ? { redeem_points: input.redeemPoints } : {}),
     })
 
   const onDone = (trx: Transaction) => {

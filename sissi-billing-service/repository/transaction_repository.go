@@ -12,7 +12,8 @@ import (
 )
 
 const transactionColumns = `id, number, session_id, station_name, customer_name, rental_amount, fnb_amount, discount, tax, total, paid,
-	change_amount, payment_method, play_seconds, status, note, cashier_id, cashier_name, shift_id, member_id, created_at, voided_at`
+	change_amount, payment_method, play_seconds, status, note, cashier_id, cashier_name, shift_id, member_id,
+	points_earned, points_redeemed, points_discount, created_at, voided_at`
 
 type TransactionQuery struct {
 	From, To time.Time
@@ -42,7 +43,7 @@ func NewTransactionRepository(db *pgxpool.Pool) TransactionRepository {
 func scanTransaction(row pgx.Row) (t entity.Transaction, err error) {
 	err = row.Scan(&t.Id, &t.Number, &t.SessionId, &t.StationName, &t.CustomerName, &t.RentalAmount, &t.FnbAmount, &t.Discount,
 		&t.Tax, &t.Total, &t.Paid, &t.ChangeAmount, &t.PaymentMethod, &t.PlaySeconds, &t.Status, &t.Note, &t.CashierId,
-		&t.CashierName, &t.ShiftId, &t.MemberId, &t.CreatedAt, &t.VoidedAt)
+		&t.CashierName, &t.ShiftId, &t.MemberId, &t.PointsEarned, &t.PointsRedeemed, &t.PointsDiscount, &t.CreatedAt, &t.VoidedAt)
 	return
 }
 
@@ -53,11 +54,13 @@ func (c *transactionConnection) Create(ctx context.Context, t entity.Transaction
 	}
 	db := conn(ctx, c.db)
 	out, err := scanTransaction(db.QueryRow(ctx, `INSERT INTO transactions (tenant_id, number, session_id, station_name, customer_name,
-		rental_amount, fnb_amount, discount, tax, total, paid, change_amount, payment_method, play_seconds, note, cashier_id, cashier_name, member_id, shift_id)
-		VALUES ($18,$1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,
+		rental_amount, fnb_amount, discount, tax, total, paid, change_amount, payment_method, play_seconds, note, cashier_id, cashier_name, member_id,
+		points_earned, points_redeemed, points_discount, shift_id)
+		VALUES ($18,$1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$19,$20,$21,
 			(SELECT id FROM shifts WHERE tenant_id=$18 AND status='open' LIMIT 1)) RETURNING `+transactionColumns,
 		t.Number, t.SessionId, t.StationName, t.CustomerName, t.RentalAmount, t.FnbAmount, t.Discount, t.Tax, t.Total, t.Paid,
-		t.ChangeAmount, t.PaymentMethod, t.PlaySeconds, t.Note, t.CashierId, t.CashierName, t.MemberId, tid))
+		t.ChangeAmount, t.PaymentMethod, t.PlaySeconds, t.Note, t.CashierId, t.CashierName, t.MemberId, tid,
+		t.PointsEarned, t.PointsRedeemed, t.PointsDiscount))
 	if err != nil {
 		return out, err
 	}

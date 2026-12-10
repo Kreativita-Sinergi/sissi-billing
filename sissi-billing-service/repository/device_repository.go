@@ -205,14 +205,14 @@ func (c *deviceConnection) SetHdmiInput(ctx context.Context, id uuid.UUID, input
 		WHERE id=$2 AND tenant_id=$3 RETURNING `+deviceColumns, inputID, id, tid))
 }
 
-const callColumns = `c.id, c.device_id, c.station_id, COALESCE(s.name, d.name, ''), c.kind, c.message, c.payload, c.status, c.handled_by, c.created_at, c.handled_at`
+const callColumns = `c.id, c.device_id, c.station_id, COALESCE(s.name, d.name, ''), c.source, c.kind, c.message, c.payload, c.status, c.handled_by, c.created_at, c.handled_at`
 
 // callFrom: nama TV hanya diambil bila TV-nya masih milik tenant yang sama.
 const callFrom = ` FROM device_calls c LEFT JOIN stations s ON s.id = c.station_id AND s.tenant_id = c.tenant_id
 	LEFT JOIN devices d ON d.id = c.device_id AND d.tenant_id = c.tenant_id`
 
 func scanCall(row pgx.Row) (dc entity.DeviceCall, err error) {
-	err = row.Scan(&dc.Id, &dc.DeviceId, &dc.StationId, &dc.StationName, &dc.Kind, &dc.Message, &dc.Payload, &dc.Status, &dc.HandledBy, &dc.CreatedAt, &dc.HandledAt)
+	err = row.Scan(&dc.Id, &dc.DeviceId, &dc.StationId, &dc.StationName, &dc.Source, &dc.Kind, &dc.Message, &dc.Payload, &dc.Status, &dc.HandledBy, &dc.CreatedAt, &dc.HandledAt)
 	return
 }
 
@@ -221,9 +221,13 @@ func (c *deviceConnection) CreateCall(ctx context.Context, dc entity.DeviceCall)
 	if err != nil {
 		return entity.DeviceCall{}, err
 	}
+	source := dc.Source
+	if source == "" {
+		source = entity.CallSourceDevice
+	}
 	var id uuid.UUID
-	if err := conn(ctx, c.db).QueryRow(ctx, `INSERT INTO device_calls (tenant_id, device_id, station_id, kind, message, payload)
-		VALUES ($1,$2,$3,$4,$5,$6) RETURNING id`, tid, dc.DeviceId, dc.StationId, dc.Kind, dc.Message, dc.Payload).Scan(&id); err != nil {
+	if err := conn(ctx, c.db).QueryRow(ctx, `INSERT INTO device_calls (tenant_id, device_id, station_id, source, kind, message, payload)
+		VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id`, tid, dc.DeviceId, dc.StationId, source, dc.Kind, dc.Message, dc.Payload).Scan(&id); err != nil {
 		return entity.DeviceCall{}, err
 	}
 	return c.FindCall(ctx, id)

@@ -140,8 +140,9 @@ func (s *deviceService) Call(ctx context.Context, device entity.Device, in reque
 	if message == "" {
 		message = summary
 	}
+	devID := device.Id
 	call, err := s.devices.CreateCall(ctx, entity.DeviceCall{
-		DeviceId: device.Id, StationId: device.StationId, Kind: in.Kind, Message: message, Payload: payload,
+		DeviceId: &devID, StationId: device.StationId, Source: entity.CallSourceDevice, Kind: in.Kind, Message: message, Payload: payload,
 	})
 	if err != nil {
 		return response.DeviceCallResponse{}, err
@@ -440,9 +441,11 @@ func (s *deviceService) CloseCall(ctx context.Context, actor helper.Actor, id uu
 	}
 	out := mapper.DeviceCall(call)
 	s.realtime.Admins(ctx, EventCallUpdated, out)
-	// Beri tahu TV bahwa panggilannya sudah ditangani (bila TV itu masih
-	// milik rental ini).
-	s.realtime.TenantDevice(ctx, call.DeviceId, DeviceEventMessage, map[string]any{"text": "Kasir sedang menuju ke tempatmu 👋", "from": actor.Name})
+	// Beri tahu TV bahwa panggilannya sudah ditangani (bila panggilan berasal dari TV
+	// dan TV itu masih milik rental ini).
+	if call.DeviceId != nil {
+		s.realtime.TenantDevice(ctx, *call.DeviceId, DeviceEventMessage, map[string]any{"text": "Kasir sedang menuju ke tempatmu 👋", "from": actor.Name})
+	}
 	return out, nil
 }
 

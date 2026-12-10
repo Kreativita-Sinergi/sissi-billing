@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { Banknote, CheckCircle2, CreditCard, Landmark, Printer, QrCode, Wallet } from 'lucide-react'
+import { Banknote, CheckCircle2, CreditCard, Landmark, Printer, QrCode, Star, Wallet } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useMemo, useState } from 'react'
 import { errorMessage } from '@/api/client'
@@ -7,7 +7,7 @@ import { qk, useMembers, useQris, useSettings } from '@/api/hooks'
 import { MemberPicker } from '@/components/MemberPicker'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
-import { Field, MoneyInput } from '@/components/ui/input'
+import { Field, Input, MoneyInput } from '@/components/ui/input'
 import { Fmt } from '@/lib/format'
 import { printReceipt } from '@/lib/receipt'
 import { playSound } from '@/lib/sound'
@@ -25,6 +25,7 @@ export interface PayInput {
   paid: number
   discount: number
   memberId: string | null
+  redeemPoints?: number
 }
 
 const METHODS: { value: PaymentMethod; label: string; icon: React.ReactNode }[] = [
@@ -59,17 +60,29 @@ function PaymentBody({ onOpenChange, title, subtitle, lines, memberId: initialMe
   const settings = useSettings().data
   const qris = useQris(!!settings?.has_qris).data?.image
   const members = useMembers().data ?? []
-  const balanceOf = (id: string | null) => members.find((m) => m.id === id)?.balance ?? 0
+  const memberOf = (id: string | null) => members.find((m) => m.id === id)
+  const balanceOf = (id: string | null) => memberOf(id)?.balance ?? 0
   const [memberId, setMemberId] = useState<string | null>(initialMember ?? null)
   const [method, setMethod] = useState<PaymentMethod>(initialMember && balanceOf(initialMember) > 0 ? 'balance' : 'cash')
   const [discount, setDiscount] = useState(0)
+  const [redeemPoints, setRedeemPoints] = useState(0)
   const [paid, setPaid] = useState(0)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [done, setDone] = useState<Transaction | null>(null)
 
+  const selectedMember = memberOf(memberId)
+  const loyaltyEnabled = !!settings?.loyalty_enabled
+  const pointValueRp = settings?.loyalty_point_value_rp ?? 500
+  const availablePoints = selectedMember?.loyalty_points ?? 0
+
   const subtotal = lines.reduce((s, l) => s + l.amount, 0)
-  const afterDiscount = Math.max(0, subtotal - discount)
+  const maxRedeemDiscount = Math.max(0, subtotal - discount)
+  const maxUsefulPoints = pointValueRp > 0 ? Math.min(availablePoints, Math.ceil(maxRedeemDiscount / pointValueRp)) : 0
+  const effectiveRedeemPoints = loyaltyEnabled && selectedMember ? Math.min(redeemPoints, maxUsefulPoints) : 0
+  const pointsDiscount = Math.min(maxRedeemDiscount, effectiveRedeemPoints * pointValueRp)
+  const totalDiscount = discount + pointsDiscount
+  const afterDiscount = Math.max(0, subtotal - totalDiscount)
   const tax = Math.round((afterDiscount * (settings?.tax_percent ?? 0)) / 100)
   const total = afterDiscount + tax
   const change = paid - total
@@ -95,7 +108,7 @@ function PaymentBody({ onOpenChange, title, subtitle, lines, memberId: initialMe
     setLoading(true)
     setError(null)
     try {
-      const trx = await onPay({ method, paid: amount, discount, memberId })
+      const trx = await onPay({ method, paid: amount, discount, memberId, redeemPoints: effectiveRedeemPoints })
       playSound('success')
       setDone(trx)
       void qc.invalidateQueries({ queryKey: qk.transactions })
@@ -125,6 +138,8 @@ function PaymentBody({ onOpenChange, title, subtitle, lines, memberId: initialMe
           <Row a={Fmt.paymentMethod(done.payment_method)} b={Fmt.rupiah(done.paid)} />
           {done.change_amount > 0 ? <Row a="Kembalian" b={Fmt.rupiah(done.change_amount)} big className="text-success" /> : null}
           {done.member_balance != null ? <Row a={`Sisa saldo ${done.member_name}`} b={Fmt.rupiah(done.member_balance)} big className="text-primary" /> : null}
+          {(done.points_earned ?? 0) > 0 ? <Row a="Poin didapat" b={`+${Fmt.number(done.points_earned ?? 0)} poin`} className="text-purple" /> : null}
+          {done.member_points != null ? <Row a="Saldo poin member" b={`${Fmt.number(done.member_points)} poin`} muted /> : null}
         </motion.div>
       </Dialog>
     )
@@ -156,6 +171,7 @@ function PaymentBody({ onOpenChange, title, subtitle, lines, memberId: initialMe
           <div className="my-3 border-t border-line-strong" />
           <Row a="Subtotal" b={Fmt.rupiah(subtotal)} muted />
           {discount > 0 ? <Row a="Diskon" b={`-${Fmt.rupiah(discount)}`} className="text-success" /> : null}
+          {pointsDiscount > 0 ? <Row a={`Tukar ${effectiveRedeemPoints} poin`} b={`-${Fmt.rupiah(pointsDiscount)}`} className="text-purple" /> : null}
           {tax > 0 ? <Row a={`Pajak ${settings?.tax_percent}%`} b={Fmt.rupiah(tax)} muted /> : null}
           <div className="mt-2 flex items-baseline justify-between">
             <span className="text-[15px] font-extrabold">Total</span>
@@ -178,6 +194,38 @@ function PaymentBody({ onOpenChange, title, subtitle, lines, memberId: initialMe
           <Field label="Diskon (Rp)">
             <MoneyInput value={discount} onChange={(v) => setDiscount(Math.min(v, subtotal))} placeholder="0" />
           </Field>
+          {loyaltyEnabled && method !== 'balance' ? (
+            <Field label="Member (untuk poin loyalitas)" as="div">
+              <MemberPicker value={memberId} onChange={(m) => (setMemberId(m?.id ?? null), setRedeemPoints(0))} />
+            </Field>
+          ) : null}
+          {loyaltyEnabled && selectedMember && availablePoints > 0 && pointValueRp > 0 ? (
+            <div className="rounded-xl border border-line bg-lilac/60 p-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="flex items-center gap-1.5 text-[12.5px] font-bold text-purple">
+                  <Star className="size-4" /> Poin {selectedMember.name}: {Fmt.number(availablePoints)} poin
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setRedeemPoints(effectiveRedeemPoints === maxUsefulPoints ? 0 : maxUsefulPoints)}
+                  className="text-[12px] font-bold text-primary hover:underline"
+                >
+                  {effectiveRedeemPoints === maxUsefulPoints && maxUsefulPoints > 0 ? 'Batalkan' : `Pakai maks (${maxUsefulPoints})`}
+                </button>
+              </div>
+              <div className="mt-2 flex items-center gap-2">
+                <Input
+                  inputMode="numeric"
+                  value={effectiveRedeemPoints === 0 ? '' : String(effectiveRedeemPoints)}
+                  placeholder="Jumlah poin ditukar"
+                  onChange={(e) => setRedeemPoints(Math.min(maxUsefulPoints, Number(e.target.value.replace(/\D/g, '')) || 0))}
+                  className="h-9 bg-white"
+                />
+                <span className="tabular shrink-0 text-[12.5px] font-bold text-purple">-{Fmt.rupiah(pointsDiscount)}</span>
+              </div>
+              <p className="mt-1 text-[11.5px] text-sub">1 poin = potongan {Fmt.rupiah(pointValueRp)}</p>
+            </div>
+          ) : null}
           {method === 'balance' ? (
             <Field label="Member yang membayar" as="div">
               <MemberPicker value={memberId} onChange={(m) => setMemberId(m?.id ?? null)} minBalance={total} />

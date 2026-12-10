@@ -22,7 +22,7 @@ func User(u entity.User) response.UserResponse {
 }
 
 func Tenant(t entity.Tenant, now time.Time) response.TenantResponse {
-	out := response.TenantResponse{Id: t.Id, Name: t.Name, Status: t.Status, IsPlatform: t.IsPlatform(), Access: t.Access(now), SyncMode: t.SyncMode}
+	out := response.TenantResponse{Id: t.Id, Name: t.Name, Slug: t.Slug, Status: t.Status, IsPlatform: t.IsPlatform(), Access: t.Access(now), SyncMode: t.SyncMode}
 	// Tenant platform bukan rental: tidak punya masa uji coba / langganan.
 	if !out.IsPlatform {
 		out.TrialEndsAt, out.DaysLeft = t.TrialEndsAt, t.DaysLeft(now)
@@ -36,7 +36,11 @@ func Setting(s entity.Setting) response.SettingResponse {
 		BusinessName: s.BusinessName, Address: s.Address, Phone: s.Phone,
 		WarnBeforeMinutes: s.WarnBeforeMinutes, TaxPercent: s.TaxPercent,
 		ReceiptFooter: s.ReceiptFooter, IdleMessage: s.IdleMessage, BookingHoldMinutes: s.BookingHoldMinutes,
-		PcOfflineGraceMinutes: s.PcOfflineGraceMinutes, HasQris: s.HasQris, QrisUpdatedAt: s.QrisUpdatedAt, UpdatedAt: s.UpdatedAt,
+		PcOfflineGraceMinutes: s.PcOfflineGraceMinutes,
+		LoyaltyEnabled:        s.LoyaltyEnabled,
+		LoyaltyEarnPerRp:      s.LoyaltyEarnPerRp,
+		LoyaltyPointValueRp:   s.LoyaltyPointValueRp,
+		HasQris:               s.HasQris, QrisUpdatedAt: s.QrisUpdatedAt, UpdatedAt: s.UpdatedAt,
 	}
 }
 
@@ -53,9 +57,18 @@ func RatePlan(r entity.RatePlan, stationCount int, rules []entity.RateRule) resp
 }
 
 func Package(p entity.Package) response.PackageResponse {
+	items := make([]response.PackageItemResponse, 0, len(p.Items))
+	for _, it := range p.Items {
+		items = append(items, response.PackageItemResponse{
+			ProductId:    it.ProductId,
+			ProductName:  it.ProductName,
+			ProductPrice: it.ProductPrice,
+			Qty:          it.Qty,
+		})
+	}
 	return response.PackageResponse{
 		Id: p.Id, Name: p.Name, ConsoleType: p.ConsoleType, DurationMinutes: p.DurationMinutes,
-		Price: p.Price, IsActive: p.IsActive,
+		Price: p.Price, IsActive: p.IsActive, Items: items,
 	}
 }
 
@@ -77,7 +90,7 @@ func Product(p entity.Product, soldToday int) response.ProductResponse {
 func SessionOrder(o entity.SessionOrder) response.SessionOrderResponse {
 	return response.SessionOrderResponse{
 		Id: o.Id, ProductId: o.ProductId, ProductName: o.ProductName, Price: o.Price, Qty: o.Qty,
-		Subtotal: o.Price * int64(o.Qty), CreatedAt: o.CreatedAt,
+		Subtotal: o.Price * int64(o.Qty), Note: o.Note, IsCombo: o.IsCombo, CreatedAt: o.CreatedAt,
 	}
 }
 
@@ -97,8 +110,12 @@ func SessionEvents(items []entity.SessionEvent) []response.SessionEventResponse 
 }
 
 func DeviceCall(c entity.DeviceCall) response.DeviceCallResponse {
+	source := c.Source
+	if source == "" {
+		source = entity.CallSourceDevice
+	}
 	out := response.DeviceCallResponse{
-		Id: c.Id, DeviceId: c.DeviceId, StationId: c.StationId, StationName: c.StationName, Kind: c.Kind,
+		Id: c.Id, DeviceId: c.DeviceId, StationId: c.StationId, StationName: c.StationName, Source: source, Kind: c.Kind,
 		Message: c.Message, Items: []response.CallItem{}, PackageId: c.Payload.PackageId, PackageName: c.Payload.PackageName,
 		Status: c.Status, HandledBy: c.HandledBy, CreatedAt: c.CreatedAt, HandledAt: c.HandledAt,
 	}
@@ -137,7 +154,9 @@ func Transaction(t entity.Transaction, items []entity.TransactionItem) response.
 		Id: t.Id, Number: t.Number, SessionId: t.SessionId, StationName: t.StationName, CustomerName: t.CustomerName,
 		RentalAmount: t.RentalAmount, FnbAmount: t.FnbAmount, Discount: t.Discount, Tax: t.Tax, Total: t.Total,
 		Paid: t.Paid, ChangeAmount: t.ChangeAmount, PaymentMethod: t.PaymentMethod, PlaySeconds: t.PlaySeconds,
-		Status: t.Status, Note: t.Note, CashierName: t.CashierName, MemberId: t.MemberId, CreatedAt: t.CreatedAt, VoidedAt: t.VoidedAt,
+		Status: t.Status, Note: t.Note, CashierName: t.CashierName, MemberId: t.MemberId,
+		PointsEarned: t.PointsEarned, PointsRedeemed: t.PointsRedeemed, PointsDiscount: t.PointsDiscount,
+		CreatedAt: t.CreatedAt, VoidedAt: t.VoidedAt,
 	}
 	for _, it := range items {
 		out.Items = append(out.Items, response.TransactionItemResponse{
@@ -156,8 +175,8 @@ func RateRule(r entity.RateRule) response.RateRuleResponse {
 
 func Member(m entity.Member, st entity.MemberStats) response.MemberResponse {
 	return response.MemberResponse{
-		Id: m.Id, Code: m.Code, Name: m.Name, Phone: m.Phone, Balance: m.Balance, Note: m.Note, IsActive: m.IsActive,
-		Visits: st.Visits, TotalSpent: st.TotalSpent, LastVisit: st.LastVisit, CreatedAt: m.CreatedAt,
+		Id: m.Id, Code: m.Code, Name: m.Name, Phone: m.Phone, Balance: m.Balance, LoyaltyPoints: m.LoyaltyPoints,
+		Note: m.Note, IsActive: m.IsActive, Visits: st.Visits, TotalSpent: st.TotalSpent, LastVisit: st.LastVisit, CreatedAt: m.CreatedAt,
 	}
 }
 
@@ -165,6 +184,13 @@ func MemberLedger(l entity.MemberLedger) response.MemberLedgerResponse {
 	return response.MemberLedgerResponse{
 		Id: l.Id, Type: l.Type, Amount: l.Amount, Bonus: l.Bonus, BalanceAfter: l.BalanceAfter, PaymentMethod: l.PaymentMethod,
 		Paid: l.Paid, TransactionId: l.TransactionId, Note: l.Note, UserName: l.UserName, CreatedAt: l.CreatedAt,
+	}
+}
+
+func MemberPointLedger(l entity.MemberPointLedger) response.MemberPointLedgerResponse {
+	return response.MemberPointLedgerResponse{
+		Id: l.Id, TransactionId: l.TransactionId, Delta: l.Delta, BalanceAfter: l.BalanceAfter,
+		Kind: l.Kind, Note: l.Note, UserName: l.UserName, CreatedAt: l.CreatedAt,
 	}
 }
 

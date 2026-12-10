@@ -1,12 +1,13 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { Save, Store } from 'lucide-react'
+import { Save, Star, Store } from 'lucide-react'
 import { useState } from 'react'
 import { api, errorMessage } from '@/api/client'
 import { qk } from '@/api/hooks'
 import { Pill } from '@/components/ui/badges'
 import { Button } from '@/components/ui/button'
 import { SectionCard } from '@/components/ui/card'
-import { Field, Input, Textarea } from '@/components/ui/input'
+import { Field, Input, MoneyInput, Textarea } from '@/components/ui/input'
+import { Switch } from '@/components/ui/misc'
 import { toast } from '@/components/ui/toast'
 import type { Settings } from '@/types/api'
 
@@ -43,6 +44,9 @@ export function SettingsForm({ setting, enabled }: { setting: Settings; enabled:
   const [warn, setWarn] = useState(setting.warn_before_minutes)
   const [hold, setHold] = useState(Math.min(60, Math.max(5, setting.booking_hold_minutes || 15)))
   const [grace, setGrace] = useState(setting.pc_offline_grace_minutes ?? 10)
+  const [loyaltyEnabled, setLoyaltyEnabled] = useState(setting.loyalty_enabled ?? false)
+  const [earnPerRp, setEarnPerRp] = useState(setting.loyalty_earn_per_rp ?? 10000)
+  const [pointValueRp, setPointValueRp] = useState(setting.loyalty_point_value_rp ?? 500)
   const [saving, setSaving] = useState(false)
 
   const taxValue = Number(tax.replace(',', '.')) || 0
@@ -56,6 +60,9 @@ export function SettingsForm({ setting, enabled }: { setting: Settings; enabled:
     idle_message: idle.trim(),
     booking_hold_minutes: hold,
     pc_offline_grace_minutes: grace,
+    loyalty_enabled: loyaltyEnabled,
+    loyalty_earn_per_rp: earnPerRp,
+    loyalty_point_value_rp: pointValueRp,
   }
   const dirty =
     body.business_name !== setting.business_name ||
@@ -66,7 +73,10 @@ export function SettingsForm({ setting, enabled }: { setting: Settings; enabled:
     body.receipt_footer !== setting.receipt_footer ||
     body.idle_message !== setting.idle_message ||
     hold !== setting.booking_hold_minutes ||
-    grace !== (setting.pc_offline_grace_minutes ?? 10)
+    grace !== (setting.pc_offline_grace_minutes ?? 10) ||
+    loyaltyEnabled !== (setting.loyalty_enabled ?? false) ||
+    earnPerRp !== (setting.loyalty_earn_per_rp ?? 10000) ||
+    pointValueRp !== (setting.loyalty_point_value_rp ?? 500)
 
   const save = async () => {
     if (!body.business_name) return toast.error('Gagal', 'Nama rental wajib diisi')
@@ -127,6 +137,28 @@ export function SettingsForm({ setting, enabled }: { setting: Settings; enabled:
           <Field label="Catatan kaki struk">
             <Input value={footer} onChange={(e) => setFooter(e.target.value)} />
           </Field>
+        </div>
+
+        <div className="space-y-3 rounded-2xl border border-line bg-surface-alt/60 p-4">
+          <label className="flex cursor-pointer items-center gap-3">
+            <div className="min-w-0 flex-1">
+              <p className="flex items-center gap-1.5 text-[14px] font-bold">
+                <Star className="size-4 text-primary" /> Poin Loyalitas Member
+              </p>
+              <p className="text-[12.5px] text-sub">Member otomatis mendapat poin tiap transaksi & bisa menukarnya menjadi diskon atau saldo.</p>
+            </div>
+            <Switch checked={loyaltyEnabled} onCheckedChange={setLoyaltyEnabled} disabled={!enabled} />
+          </label>
+          {loyaltyEnabled ? (
+            <div className="grid grid-cols-1 gap-3 pt-1 sm:grid-cols-2">
+              <Field label="Belanja per 1 poin (Rp)" hint="Contoh: Rp10.000 = 1 poin">
+                <MoneyInput value={earnPerRp} onChange={setEarnPerRp} placeholder="10000" />
+              </Field>
+              <Field label="Nilai tukar 1 poin (Rp)" hint="Contoh: 1 poin = potongan Rp500">
+                <MoneyInput value={pointValueRp} onChange={setPointValueRp} placeholder="500" />
+              </Field>
+            </div>
+          ) : null}
         </div>
         {enabled ? (
           <div className="flex justify-end pt-1">

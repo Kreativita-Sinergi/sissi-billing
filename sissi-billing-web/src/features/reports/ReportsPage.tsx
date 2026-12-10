@@ -13,6 +13,7 @@ import { Fmt } from '@/lib/format'
 import type { Report } from '@/types/api'
 import { DonutChart, HourlyAreaChart, RankingBars, RevenueBarChart } from '@/features/dashboard/charts'
 import { KpiCard } from '@/features/dashboard/KpiCard'
+import { BranchesCard } from './BranchesCard'
 import { DateRangeBar } from './DateRangeBar'
 import { exportReportCsv, parseDay, useReportRange } from './range'
 
@@ -138,6 +139,10 @@ function ReportBody({ report: r }: { report: Report }) {
           <RankingBars items={list(r.by_cashier)} valueLabel={(e) => Fmt.rupiah(e.value)} captionOf={(e) => `${e.count} trx`} />
         </SectionCard>
       </Pair>
+
+      <motion.div {...fade(0.44)}>
+        <BranchesCard />
+      </motion.div>
     </div>
   )
 }

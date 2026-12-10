@@ -1,9 +1,9 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { AlertTriangle, ArrowDownLeft, ArrowUpRight, Banknote, CreditCard, Landmark, Minus, PencilLine, Plus, QrCode, SlidersHorizontal, Trash2, UserRound, UserRoundPlus, Wallet } from 'lucide-react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { AlertTriangle, ArrowDownLeft, ArrowUpRight, Banknote, CreditCard, Gift, Landmark, Minus, PencilLine, Plus, QrCode, SlidersHorizontal, Star, Trash2, UserRound, UserRoundPlus, Wallet } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useState, type ReactNode } from 'react'
-import { api, errorMessage } from '@/api/client'
-import { qk, useCurrentShift } from '@/api/hooks'
+import { api, errorMessage, list } from '@/api/client'
+import { qk, useCurrentShift, useSettings } from '@/api/hooks'
 import { Pill } from '@/components/ui/badges'
 import { Button } from '@/components/ui/button'
 import { confirm } from '@/components/ui/confirm-store'
@@ -15,7 +15,7 @@ import { toast } from '@/components/ui/toast'
 import { Fmt } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { useIsOwner } from '@/store/auth'
-import type { Member, MemberDetail, MemberLedger } from '@/types/api'
+import type { Member, MemberDetail, MemberLedger, MemberPointLedger, RedeemPointsResult } from '@/types/api'
 import { ledgerTypeLabel, TOPUP_PRESETS, useMemberDetail } from './member-utils'
 
 // Semua dialog di sini merender isinya hanya saat terbuka, jadi isian selalu
@@ -148,10 +148,18 @@ export function MemberDetailDialog(props: { memberId: string | null; onClose: ()
 
 function MemberDetailBody({ id, onClose }: { id: string; onClose: () => void }) {
   const owner = useIsOwner()
+  const settings = useSettings().data
   const q = useMemberDetail(id)
+  const pointsQ = useQuery({
+    queryKey: qk.memberPoints(id),
+    queryFn: async () => list(await api.get<MemberPointLedger[]>(`/members/${id}/points`)),
+  })
   const m = q.data
-  const [dlg, setDlg] = useState<'edit' | 'topup' | 'adjust' | null>(null)
+  const [dlg, setDlg] = useState<'edit' | 'topup' | 'adjust' | 'redeem' | null>(null)
+  const [histTab, setHistTab] = useState<'balance' | 'points'>('balance')
   const ledger = m?.ledger ?? []
+  const pointLedger = pointsQ.data ?? []
+  const loyaltyPts = m?.loyalty_points ?? 0
 
   return (
     <>
@@ -161,7 +169,7 @@ function MemberDetailBody({ id, onClose }: { id: string; onClose: () => void }) 
         title={m?.name ?? 'Member'}
         subtitle={m ? `${m.code}${m.phone ? ` · ${m.phone}` : ''}` : undefined}
         icon={<UserRound />}
-        width={640}
+        width={660}
         actions={
           m ? (
             <>
@@ -171,6 +179,11 @@ function MemberDetailBody({ id, onClose }: { id: string; onClose: () => void }) 
               {owner ? (
                 <Button variant="outline" onClick={() => setDlg('adjust')}>
                   <SlidersHorizontal /> Koreksi saldo
+                </Button>
+              ) : null}
+              {settings?.loyalty_enabled && loyaltyPts > 0 ? (
+                <Button variant="outline" onClick={() => setDlg('redeem')}>
+                  <Gift /> Tukar poin
                 </Button>
               ) : null}
               <Button onClick={() => setDlg('topup')}>
@@ -188,7 +201,7 @@ function MemberDetailBody({ id, onClose }: { id: string; onClose: () => void }) 
           <div className="space-y-5 pb-2">
             <div className="relative overflow-hidden rounded-[18px] bg-gradient-to-br from-charcoal to-charcoal-deep p-5 text-white">
               <div className="pointer-events-none absolute -top-10 -right-10 size-40 rounded-full bg-primary/25 blur-2xl" />
-              <div className="relative flex items-end gap-6">
+              <div className="relative flex flex-wrap items-end gap-5">
                 <div className="min-w-0 flex-1">
                   <p className="flex items-center gap-2 text-[13px] text-white/70">
                     <Wallet className="size-4 text-primary" /> Saldo
@@ -202,6 +215,7 @@ function MemberDetailBody({ id, onClose }: { id: string; onClose: () => void }) 
                     {m.last_visit ? ` · terakhir datang ${Fmt.ago(m.last_visit)}` : ''}
                   </p>
                 </div>
+                <DarkStat label="Poin loyalitas" value={`${Fmt.number(loyaltyPts)} pt`} />
                 <DarkStat label="Kunjungan" value={Fmt.number(m.visits)} />
                 <DarkStat label="Total belanja" value={Fmt.rupiahCompact(m.total_spent)} />
               </div>
@@ -209,17 +223,54 @@ function MemberDetailBody({ id, onClose }: { id: string; onClose: () => void }) 
             {m.note ? <p className="rounded-xl bg-surface-alt px-4 py-2.5 text-[13px] text-sub">📝 {m.note}</p> : null}
 
             <div>
-              <div className="mb-2 flex items-baseline justify-between">
-                <p className="text-[15px] font-extrabold">Riwayat saldo</p>
-                {ledger.length ? <p className="text-[12px] text-muted">{ledger.length} mutasi terakhir</p> : null}
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <Segmented<'balance' | 'points'>
+                  value={histTab}
+                  onChange={setHistTab}
+                  options={[
+                    { value: 'balance', label: `Riwayat saldo (${ledger.length})`, icon: <Wallet /> },
+                    { value: 'points', label: `Riwayat poin (${pointLedger.length})`, icon: <Star /> },
+                  ]}
+                />
               </div>
-              {ledger.length === 0 ? (
-                <p className="rounded-xl border border-dashed border-line-strong px-4 py-6 text-center text-[13.5px] text-sub">Belum ada mutasi saldo.</p>
+              {histTab === 'balance' ? (
+                ledger.length === 0 ? (
+                  <p className="rounded-xl border border-dashed border-line-strong px-4 py-6 text-center text-[13.5px] text-sub">Belum ada mutasi saldo.</p>
+                ) : (
+                  <div>
+                    {ledger.map((l, i) => (
+                      <LedgerRow key={l.id} l={l} index={i} />
+                    ))}
+                  </div>
+                )
+              ) : pointLedger.length === 0 ? (
+                <p className="rounded-xl border border-dashed border-line-strong px-4 py-6 text-center text-[13.5px] text-sub">Belum ada mutasi poin loyalitas.</p>
               ) : (
                 <div>
-                  {ledger.map((l, i) => (
-                    <LedgerRow key={l.id} l={l} index={i} />
-                  ))}
+                  {pointLedger.map((p) => {
+                    const plus = p.delta >= 0
+                    return (
+                      <div key={p.id} className="flex items-center gap-3 border-b border-line py-2.5 last:border-0">
+                        <div className={cn('grid size-[34px] shrink-0 place-items-center rounded-[10px] [&_svg]:size-4', plus ? 'bg-lilac text-purple' : 'bg-warning-light text-warning')}>
+                          <Star />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-[13px] font-semibold">{p.note || p.kind}</p>
+                          <p className="truncate text-[12px] text-sub">
+                            {Fmt.dateTime(p.created_at)}
+                            {p.user_name ? ` · ${p.user_name}` : ''}
+                          </p>
+                        </div>
+                        <div className="shrink-0 text-right">
+                          <p className={cn('tabular text-[14px] font-bold', plus ? 'text-purple' : 'text-warning')}>
+                            {plus ? '+' : ''}
+                            {Fmt.number(p.delta)} pt
+                          </p>
+                          <p className="tabular text-[11.5px] text-muted">sisa {Fmt.number(p.balance_after)} pt</p>
+                        </div>
+                      </div>
+                    )
+                  })}
                 </div>
               )}
             </div>
@@ -231,6 +282,7 @@ function MemberDetailBody({ id, onClose }: { id: string; onClose: () => void }) 
           <MemberFormDialog open={dlg === 'edit'} member={m} onOpenChange={(o) => !o && setDlg(null)} onDeleted={onClose} />
           <TopupDialog open={dlg === 'topup'} member={m} onOpenChange={(o) => !o && setDlg(null)} />
           <AdjustBalanceDialog open={dlg === 'adjust'} member={m} onOpenChange={(o) => !o && setDlg(null)} />
+          <RedeemPointsDialog open={dlg === 'redeem'} member={m} onOpenChange={(o) => !o && setDlg(null)} />
         </>
       ) : null}
     </>
@@ -465,4 +517,84 @@ function AdjustBody({ member, onOpenChange }: { member: Member; onOpenChange: (o
 
 function Preview({ negative, children }: { negative: boolean; children: ReactNode }) {
   return <div className={cn('rounded-xl px-4 py-3 text-[14px]', negative ? 'bg-danger-light text-danger' : 'bg-info-light text-info')}>{children}</div>
+}
+
+// ---------------------------------------------------------------------------
+// Tukar poin loyalitas ke saldo / voucher
+
+function RedeemPointsDialog(props: { open: boolean; member: Member; onOpenChange: (o: boolean) => void }) {
+  return props.open ? <RedeemPointsBody member={props.member} onOpenChange={props.onOpenChange} /> : null
+}
+
+function RedeemPointsBody({ member, onOpenChange }: { member: Member; onOpenChange: (o: boolean) => void }) {
+  const qc = useQueryClient()
+  const settings = useSettings().data
+  const maxPts = member.loyalty_points ?? 0
+  const pointValue = settings?.loyalty_point_value_rp ?? 500
+  const [points, setPoints] = useState(maxPts)
+  const [mode, setMode] = useState<'balance' | 'voucher'>('balance')
+  const [note, setNote] = useState('')
+
+  const redeem = useMutation({
+    mutationFn: () => api.post<RedeemPointsResult>(`/members/${member.id}/redeem-points`, { points, mode, note: note.trim() }),
+    onSuccess: (res) => {
+      void qc.invalidateQueries({ queryKey: qk.member(member.id) })
+      void qc.invalidateQueries({ queryKey: qk.memberPoints(member.id) })
+      void qc.invalidateQueries({ queryKey: qk.members })
+      toast.success(
+        mode === 'balance' ? `Ditukar ke saldo ${Fmt.rupiah(res.value_rp)}` : `Voucher ${res.voucher_code} dibuat`,
+        `Sisa poin ${member.name}: ${Fmt.number(res.points_after)} poin.`,
+      )
+      onOpenChange(false)
+    },
+    onError: (e) => toast.error('Gagal menukar poin', errorMessage(e)),
+  })
+
+  const valueRp = points * pointValue
+
+  return (
+    <Dialog
+      open
+      onOpenChange={onOpenChange}
+      title="Tukar Poin Loyalitas"
+      subtitle={`${member.name} · tersedia ${Fmt.number(maxPts)} poin (1 poin = ${Fmt.rupiah(pointValue)})`}
+      icon={<Gift />}
+      width={460}
+      actions={
+        <>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>Batal</Button>
+          <Button loading={redeem.isPending} disabled={points < 1 || points > maxPts} onClick={() => redeem.mutate()}>
+            Tukar {Fmt.number(points)} Poin
+          </Button>
+        </>
+      }
+    >
+      <div className="space-y-4 pb-2">
+        <Segmented<'balance' | 'voucher'>
+          value={mode}
+          onChange={setMode}
+          className="flex w-full [&>button]:flex-1 [&>button]:justify-center [&>button]:py-2"
+          options={[
+            { value: 'balance', label: 'Tambah ke Saldo', icon: <Wallet /> },
+            { value: 'voucher', label: 'Voucher Hadiah', icon: <Gift /> },
+          ]}
+        />
+        <Field label="Jumlah poin ditukar" hint={`Maksimal ${Fmt.number(maxPts)} poin`}>
+          <Input
+            inputMode="numeric"
+            value={points === 0 ? '' : String(points)}
+            onChange={(e) => setPoints(Math.min(maxPts, Number(e.target.value.replace(/\D/g, '')) || 0))}
+            autoFocus
+          />
+        </Field>
+        <Field label="Catatan (opsional)">
+          <Input value={note} onChange={(e) => setNote(e.target.value)} placeholder="mis. tukar poin mingguan" />
+        </Field>
+        <div className="flex items-center justify-between rounded-xl bg-lilac px-4 py-3 text-purple">
+          <span className="text-[13.5px] font-semibold">{mode === 'balance' ? 'Masuk saldo deposit' : 'Nilai voucher'}</span>
+          <span className="tabular text-[20px] font-bold">{Fmt.rupiah(valueRp)}</span>
+        </div>
+      </div>
+    </Dialog>
+  )
 }

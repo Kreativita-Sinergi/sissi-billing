@@ -109,16 +109,19 @@ export function StartSessionDialog({ station: s, onClose }: DialogProps) {
                 <EmptyState icon={<Package />} title="Belum ada paket untuk konsol ini" className="py-8" />
               ) : (
                 <div className={grid}>
-                  {packages.map((p) => (
-                    <ChoiceCard
-                      key={p.id}
-                      selected={p.id === selected?.id}
-                      onClick={() => setPackageId(p.id)}
-                      title={p.name}
-                      subtitle={`${Fmt.minutes(p.duration_minutes)}${p.console_type === '' ? ' · semua konsol' : ''}`}
-                      trailing={Fmt.rupiah(p.price)}
-                    />
-                  ))}
+                  {packages.map((p) => {
+                    const comboText = p.items && p.items.length > 0 ? `Kombo: ${p.items.map((it) => `${it.qty}× ${it.product_name}`).join(', ')}` : ''
+                    return (
+                      <ChoiceCard
+                        key={p.id}
+                        selected={p.id === selected?.id}
+                        onClick={() => setPackageId(p.id)}
+                        title={p.items && p.items.length > 0 ? `${p.name} · Kombo` : p.name}
+                        subtitle={comboText || `${Fmt.minutes(p.duration_minutes)}${p.console_type === '' ? ' · semua konsol' : ''}`}
+                        trailing={Fmt.rupiah(p.price)}
+                      />
+                    )
+                  })}
                 </div>
               )
             ) : mode === 'custom' ? (

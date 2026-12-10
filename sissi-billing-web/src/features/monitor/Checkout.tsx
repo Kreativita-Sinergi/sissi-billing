@@ -30,7 +30,11 @@ export function CheckoutDialog({ station: live, onClose, onPaid }: { station: St
       amount: rental,
       caption: isPackage(session) ? `${Fmt.minutes(session.booked_minutes)} terpesan` : `${Fmt.duration(played)} × ${Fmt.rupiah(session.price_per_hour)}/jam`,
     },
-    ...(d.orders ?? []).map((o) => ({ label: `${o.qty}× ${o.product_name}`, amount: o.subtotal, caption: `@ ${Fmt.rupiah(o.price)}` })),
+    ...(d.orders ?? []).map((o) => ({
+      label: `${o.qty}× ${o.product_name}${o.is_combo ? ' (Kombo)' : ''}`,
+      amount: o.subtotal,
+      caption: o.is_combo ? 'Termasuk Paket Kombo' : `@ ${Fmt.rupiah(o.price)}`,
+    })),
   ]
   return (
     <PaymentDialog

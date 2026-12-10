@@ -43,7 +43,7 @@ func NewStationService(stations repository.StationRepository, sessions repositor
 	return &stationService{stations: stations, sessions: sessions, devices: devices, pricing: pricing, bookings: bookings, hub: hub}
 }
 
-func (s *stationService) entityFrom(ctx context.Context, in request.StationRequest) (entity.Station, error) {
+func (s *stationService) entityFrom(ctx context.Context, in request.StationRequest, existing *entity.Station) (entity.Station, error) {
 	if _, err := s.pricing.FindRatePlan(ctx, in.RatePlanId); err != nil {
 		return entity.Station{}, helper.NewBadRequest("Tarif yang dipilih tidak ditemukan")
 	}
@@ -51,15 +51,58 @@ func (s *stationService) entityFrom(ctx context.Context, in request.StationReque
 	if kind == "" {
 		kind = entity.StationKindConsole
 	}
-	return entity.Station{
+	st := entity.Station{
 		Code: strings.ToUpper(strings.TrimSpace(in.Code)), Name: strings.TrimSpace(in.Name), Kind: kind,
 		ConsoleType: strings.TrimSpace(in.ConsoleType), RatePlanId: in.RatePlanId, SortOrder: in.SortOrder,
 		IsActive: in.IsActive == nil || *in.IsActive, Note: in.Note,
-	}, nil
+		IotAutoOn: true, IotAutoOff: true, IotOffDelaySec: 15,
+	}
+	if existing != nil {
+		st.IotEnabled = existing.IotEnabled
+		st.IotProvider = existing.IotProvider
+		st.IotEndpoint = existing.IotEndpoint
+		st.IotDeviceId = existing.IotDeviceId
+		st.IotToken = existing.IotToken
+		st.IotAutoOn = existing.IotAutoOn
+		st.IotAutoOff = existing.IotAutoOff
+		st.IotOffDelaySec = existing.IotOffDelaySec
+	}
+	if in.IotEnabled != nil {
+		st.IotEnabled = *in.IotEnabled
+		st.IotProvider = strings.ToLower(strings.TrimSpace(in.IotProvider))
+		st.IotEndpoint = strings.TrimSpace(in.IotEndpoint)
+		st.IotDeviceId = strings.TrimSpace(in.IotDeviceId)
+	}
+	if in.IotToken != nil {
+		st.IotToken = strings.TrimSpace(*in.IotToken)
+	}
+	if in.IotAutoOn != nil {
+		st.IotAutoOn = *in.IotAutoOn
+	}
+	if in.IotAutoOff != nil {
+		st.IotAutoOff = *in.IotAutoOff
+	}
+	if in.IotOffDelaySec != nil {
+		st.IotOffDelaySec = *in.IotOffDelaySec
+	}
+	if st.IotEnabled {
+		if st.IotProvider == "" {
+			return entity.Station{}, helper.NewBadRequest("Pilih provider IoT saat kontrol daya diaktifkan")
+		}
+		if st.IotProvider != entity.IotProviderHdmiCec {
+			if _, err := ValidateIoTEndpoint(st.IotEndpoint); err != nil {
+				return entity.Station{}, err
+			}
+		}
+		if st.IotProvider == entity.IotProviderESPHome && st.IotDeviceId == "" {
+			return entity.Station{}, helper.NewBadRequest("Device ID wajib diisi untuk ESPHome")
+		}
+	}
+	return st, nil
 }
 
 func (s *stationService) Create(ctx context.Context, in request.StationRequest) (response.StationResponse, error) {
-	st, err := s.entityFrom(ctx, in)
+	st, err := s.entityFrom(ctx, in, nil)
 	if err != nil {
 		return response.StationResponse{}, err
 	}
@@ -74,7 +117,14 @@ func (s *stationService) Create(ctx context.Context, in request.StationRequest) 
 }
 
 func (s *stationService) Update(ctx context.Context, id uuid.UUID, in request.StationRequest) (response.StationResponse, error) {
-	st, err := s.entityFrom(ctx, in)
+	existing, err := s.stations.FindById(ctx, id)
+	if repository.IsNoRows(err) {
+		return response.StationResponse{}, helper.NewNotFound("Stasiun tidak ditemukan")
+	}
+	if err != nil {
+		return response.StationResponse{}, err
+	}
+	st, err := s.entityFrom(ctx, in, &existing)
 	if err != nil {
 		return response.StationResponse{}, err
 	}
@@ -224,7 +274,11 @@ func (s *stationService) buildViews(ctx context.Context, stations []entity.Stati
 		view := response.StationResponse{
 			Id: st.Id, Code: st.Code, Name: st.Name, Kind: st.Kind, ConsoleType: st.ConsoleType, RatePlanId: st.RatePlanId,
 			RatePlanName: plan.Name, PricePerHour: price, BasePricePerHour: plan.PricePerHour, ActiveRateName: rateName,
-			SortOrder: st.SortOrder, IsActive: st.IsActive, Note: st.Note, Status: StationIdle, ServerTime: now,
+			SortOrder: st.SortOrder, IsActive: st.IsActive, Note: st.Note,
+			IotEnabled: st.IotEnabled, IotProvider: st.IotProvider, IotEndpoint: st.IotEndpoint,
+			IotDeviceId: st.IotDeviceId, IotTokenSet: st.IotToken != "",
+			IotAutoOn: st.IotAutoOn, IotAutoOff: st.IotAutoOff, IotOffDelaySec: st.IotOffDelaySec,
+			Status: StationIdle, ServerTime: now,
 		}
 		if b, ok := nextBookings[st.Id]; ok {
 			view.NextBooking = &response.BookingBrief{

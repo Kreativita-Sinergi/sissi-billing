@@ -224,10 +224,10 @@ func (c *sessionConnection) FindRecentEvents(ctx context.Context, limit int) ([]
 		WHERE e.tenant_id=$2 ORDER BY e.created_at DESC LIMIT $1`, limit, tid))
 }
 
-const orderColumns = `id, session_id, product_id, product_name, price, qty, created_at`
+const orderColumns = `id, session_id, product_id, product_name, price, qty, note, is_combo, created_at`
 
 func scanOrder(row pgx.Row) (o entity.SessionOrder, err error) {
-	err = row.Scan(&o.Id, &o.SessionId, &o.ProductId, &o.ProductName, &o.Price, &o.Qty, &o.CreatedAt)
+	err = row.Scan(&o.Id, &o.SessionId, &o.ProductId, &o.ProductName, &o.Price, &o.Qty, &o.Note, &o.IsCombo, &o.CreatedAt)
 	return
 }
 
@@ -236,8 +236,8 @@ func (c *sessionConnection) AddOrder(ctx context.Context, o entity.SessionOrder)
 	if err != nil {
 		return entity.SessionOrder{}, err
 	}
-	return scanOrder(conn(ctx, c.db).QueryRow(ctx, `INSERT INTO session_orders (tenant_id, session_id, product_id, product_name, price, qty)
-		VALUES ($1,$2,$3,$4,$5,$6) RETURNING `+orderColumns, tid, o.SessionId, o.ProductId, o.ProductName, o.Price, o.Qty))
+	return scanOrder(conn(ctx, c.db).QueryRow(ctx, `INSERT INTO session_orders (tenant_id, session_id, product_id, product_name, price, qty, note, is_combo)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING `+orderColumns, tid, o.SessionId, o.ProductId, o.ProductName, o.Price, o.Qty, o.Note, o.IsCombo))
 }
 
 func (c *sessionConnection) FindOrder(ctx context.Context, id uuid.UUID) (entity.SessionOrder, error) {

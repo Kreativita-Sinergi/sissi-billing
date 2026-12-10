@@ -14,28 +14,31 @@ const (
 )
 
 type Transaction struct {
-	Id            uuid.UUID
-	Number        string
-	SessionId     *uuid.UUID
-	StationName   string
-	CustomerName  string
-	RentalAmount  int64
-	FnbAmount     int64
-	Discount      int64
-	Tax           int64
-	Total         int64
-	Paid          int64
-	ChangeAmount  int64
-	PaymentMethod string
-	PlaySeconds   int64
-	Status        string
-	Note          string
-	CashierId     *uuid.UUID
-	CashierName   string
-	ShiftId       *uuid.UUID
-	MemberId      *uuid.UUID
-	CreatedAt     time.Time
-	VoidedAt      *time.Time
+	Id             uuid.UUID
+	Number         string
+	SessionId      *uuid.UUID
+	StationName    string
+	CustomerName   string
+	RentalAmount   int64
+	FnbAmount      int64
+	Discount       int64
+	Tax            int64
+	Total          int64
+	Paid           int64
+	ChangeAmount   int64
+	PaymentMethod  string
+	PlaySeconds    int64
+	Status         string
+	Note           string
+	CashierId      *uuid.UUID
+	CashierName    string
+	ShiftId        *uuid.UUID
+	MemberId       *uuid.UUID
+	PointsEarned   int64
+	PointsRedeemed int64
+	PointsDiscount int64
+	CreatedAt      time.Time
+	VoidedAt       *time.Time
 }
 
 type TransactionItem struct {

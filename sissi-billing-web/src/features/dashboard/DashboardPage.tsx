@@ -29,8 +29,9 @@ import { ErrorState, LoadingState } from '@/components/ui/states'
 import { useNow } from '@/hooks/useNow'
 import { Fmt } from '@/lib/format'
 import { cn } from '@/lib/utils'
-import { useAuth } from '@/store/auth'
+import { useAuth, useIsOwner } from '@/store/auth'
 import { useRealtime } from '@/store/realtime'
+import { BranchesCard } from '@/features/reports/BranchesCard'
 import type { Booking, Dashboard, SessionEvent } from '@/types/api'
 import { DonutChart, HourlyAreaChart, RankingBars, RevenueBarChart } from './charts'
 import { parseDay } from './chartUtils'
@@ -94,6 +95,7 @@ export default function DashboardPage() {
 }
 
 function DashboardBody({ data }: { data: Dashboard }) {
+  const owner = useIsOwner()
   const delta = data.revenue_yesterday === 0 ? null : ((data.revenue_today - data.revenue_yesterday) * 100) / data.revenue_yesterday
   const used = data.stations_busy + data.stations_ended
   const usable = data.stations_total || 1
@@ -171,6 +173,12 @@ function DashboardBody({ data }: { data: Dashboard }) {
         </SectionCard>
         <UpcomingBookings className="@4xl:col-span-2" />
       </motion.div>
+
+      {owner ? (
+        <motion.div {...fade(0.48)}>
+          <BranchesCard />
+        </motion.div>
+      ) : null}
     </div>
   )
 }
