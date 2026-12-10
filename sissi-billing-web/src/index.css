@@ -1,0 +1,88 @@
+@import "tailwindcss";
+
+@font-face { font-family: 'Plus Jakarta Sans'; src: url('./assets/fonts/PlusJakartaSans-Regular.ttf') format('truetype'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Plus Jakarta Sans'; src: url('./assets/fonts/PlusJakartaSans-Medium.ttf') format('truetype'); font-weight: 500; font-display: swap; }
+@font-face { font-family: 'Plus Jakarta Sans'; src: url('./assets/fonts/PlusJakartaSans-SemiBold.ttf') format('truetype'); font-weight: 600; font-display: swap; }
+@font-face { font-family: 'Plus Jakarta Sans'; src: url('./assets/fonts/PlusJakartaSans-Bold.ttf') format('truetype'); font-weight: 700; font-display: swap; }
+@font-face { font-family: 'Plus Jakarta Sans'; src: url('./assets/fonts/PlusJakartaSans-ExtraBold.ttf') format('truetype'); font-weight: 800; font-display: swap; }
+
+/* Palet Sissi Billing — sama dengan AppColors di kasir Flutter: oranye logo
+   (#F1702C) untuk aksi utama, charcoal logo (#292E31) untuk teks & panel gelap. */
+@theme {
+  --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+
+  --color-primary: #F1702C;
+  --color-primary-dark: #D95A17;
+  --color-primary-light: #FFF1E8;
+  --color-primary-soft: #FFE3D1;
+  --color-charcoal: #292E31;
+  --color-charcoal-deep: #1C2023;
+
+  --color-peach: #FFF3EA;
+  --color-mint: #E7F7F0;
+  --color-sky: #E8F1FF;
+  --color-lilac: #F1ECFE;
+  --color-amber: #FFF7E0;
+  --color-rose: #FDEDED;
+
+  --color-success: #16A34A;
+  --color-success-light: #EAF8EF;
+  --color-warning: #E59E0B;
+  --color-warning-light: #FFF6DF;
+  --color-danger: #DC2626;
+  --color-danger-light: #FEF0F0;
+  --color-info: #2563EB;
+  --color-info-light: #EAF1FF;
+  --color-purple: #7C3AED;
+  --color-teal: #0D9488;
+
+  --color-page: #F7F5F3;
+  --color-surface-alt: #F3F1EE;
+  --color-line: #EAE6E1;
+  --color-line-strong: #D9D3CC;
+  --color-muted: #9A9590;
+  --color-sub: #6B6661;
+  --color-ink: #292E31;
+
+  --radius-card: 18px;
+  --shadow-card: 0 1px 2px rgb(41 46 49 / 0.04), 0 8px 24px -12px rgb(41 46 49 / 0.12);
+  --shadow-pop: 0 18px 48px -16px rgb(41 46 49 / 0.35);
+
+  --animate-pulse-soft: pulse-soft 2.4s ease-in-out infinite;
+  @keyframes pulse-soft {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.55; }
+  }
+}
+
+@layer base {
+  html, body, #root { height: 100%; }
+  body {
+    @apply bg-page text-ink font-sans antialiased;
+    font-feature-settings: 'tnum' 0;
+  }
+  .tabular { font-variant-numeric: tabular-nums; }
+  ::selection { background: var(--color-primary-soft); }
+  :focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+}
+
+/* Tablet: laci menu meluncur dari kiri. */
+@keyframes drawer-in {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(0); }
+}
+.drawer-in { animation: drawer-in 0.22s cubic-bezier(0.22, 1, 0.36, 1); }
+
+/* Tablet/HP: tombol & baris interaktif minimal 44 px untuk jari. */
+@media (pointer: coarse) {
+  button, [role='button'], a { touch-action: manipulation; }
+}
+
+/* Scrollbar tipis supaya panel padat tidak terasa berat. */
+.thin-scroll { scrollbar-width: thin; scrollbar-color: var(--color-line-strong) transparent; }
+
+@keyframes wiggle {
+  0%, 60%, 100% { transform: rotate(0); }
+  10%, 30%, 50% { transform: rotate(-12deg); }
+  20%, 40% { transform: rotate(12deg); }
+}
