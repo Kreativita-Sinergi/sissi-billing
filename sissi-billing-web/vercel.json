@@ -16,7 +16,7 @@
     },
     {
       "source": "/server",
-      "destination": "https://apibilling.sissi.id/download/sissi-billing-server-windows.zip",
+      "destination": "https://apibilling.sissi.id/download/Setup-Sissi-Billing-Server.exe",
       "permanent": false
     },
     {

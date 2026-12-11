@@ -88,15 +88,14 @@ memperpanjang `tenants.paid_until` dari `max(sekarang, paid_until)`. Migrasi `00
 
 ## Memasang di rental (Windows)
 
-1. **PostgreSQL** — instal PostgreSQL 15+ di PC server (bisa PC kasir yang sama),
-   buat database `sissi_billing`.
-2. **Server** — unduh paket siap pakai di **billing.sissi.id/server** (dirakit dengan
-   `deploy/windows/package.sh`) dan ekstrak. Klik kanan `install.bat` → *Run as
-   administrator*: pertama kali `.env` dibuka di Notepad untuk mengisi `DB_PASS`;
-   `JWT_SECRET` diisi acak dan password akun awal **admin** & **kasir** diminta saat
-   pemasangan (`set-passwords.bat`). Firewall (TCP 8080, UDP 47900) dibuka, server
-   menyala otomatis tiap Windows login, dan database di-backup harian. Migrasi & data
-   awal dibuat otomatis.
+1. **Server** — unduh **billing.sissi.id/server** (`Setup-Sissi-Billing-Server.exe`) di PC
+   server (bisa PC kasir yang sama), jalankan, buat password akun **admin** & **kasir**,
+   klik *Pasang*. PostgreSQL ikut di dalam installer; database, firewall (TCP 8080,
+   UDP 47900 untuk LAN), layanan Windows yang menyala tanpa login, dan backup harian
+   diatur otomatis. Ikon Sissi Billing di tray menampilkan status dan alamat IP server.
+   Rincian & cara merakit: `sissi-billing-service/deploy/windows/README.md`.
+2. **Tanpa installer** (Linux/manual) — PostgreSQL 15+ dan paket zip lama
+   (`deploy/windows/package.sh`, `install.bat`) tetap bisa dipakai.
 3. **Kasir** — di PC kasir atau tablet buka `http://<IP-PC-server>:8080` di
    Chrome/Edge (server menyajikan web kasir, lihat `WEB_DIR`), lalu menu ⋮ →
    *Instal Sissi Billing*. Login `admin` dengan password yang dibuat saat

@@ -379,17 +379,17 @@ export function AppDownloads() {
       icon: <Server />,
       platform: SERVER_PKG.platform,
       title: 'Server lokal (opsional)',
-      text: 'Agar rental tetap jalan walau internet mati. Dipasang di satu PC di rental; kasir, TV, dan PC tersambung lewat Wi-Fi/LAN, dan data dikirim ke cloud saat internet kembali.',
+      text: 'Agar rental tetap jalan walau internet mati. Satu installer berisi semuanya, termasuk database: tinggal klik Berikutnya sampai selesai. Kasir, TV, dan PC tersambung lewat Wi-Fi/LAN, dan data dikirim ke cloud saat internet kembali.',
       action: (
         <a href={SERVER_PKG.url} download className={cta('dark', 'md')}>
-          <Download /> Unduh ZIP ({SERVER_PKG.size})
+          <Download /> Unduh installer ({SERVER_PKG.size})
         </a>
       ),
-      meta: `Versi ${SERVER_PKG.version} · berisi server + kasir`,
+      meta: `Versi ${SERVER_PKG.version} · server, kasir & database dalam satu Setup`,
       steps: [
-        'Instal PostgreSQL 15+ di PC server dan buat database sissi_billing.',
-        <>Ekstrak zip, klik kanan <Code>install.bat</Code> → Run as administrator, lalu isi password database dan buat password akun admin &amp; kasir. {SMARTSCREEN}</>,
-        <>Buka kasir di <Code>http://IP-PC-server:8080</Code>; di TV pilih server tersebut lewat Ganti Server, di PC lewat pengaturan admin.</>,
+        <>Buka <Code>Setup-Sissi-Billing-Server.exe</Code> di PC server. {SMARTSCREEN}</>,
+        'Buat password akun admin & kasir, klik Pasang. Server menyala otomatis setiap PC hidup.',
+        'Alamat untuk TV, PC warnet, dan HP kasir ada di ikon Sissi Billing di pojok kanan bawah layar.',
       ],
       shortUrl: SERVER_PKG.shortUrl,
     },

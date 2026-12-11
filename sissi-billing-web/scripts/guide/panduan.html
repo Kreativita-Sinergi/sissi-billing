@@ -137,7 +137,7 @@
       <tr><td>Aplikasi PC warnet</td><td>billing.sissi.id/pc</td><td>PC Windows 10/11 64-bit, satu per PC warnet.</td></tr>
       <tr><td>Kasir</td><td>billing.sissi.id</td><td>Tidak perlu diunduh; buka di Chrome/Edge di PC, laptop, tablet, atau HP.</td></tr>
       <tr><td>Halaman pelanggan</td><td>billing.sissi.id/p/nama-rental</td><td>Tidak perlu diunduh; booking online dan QR meja dibuka dari HP pelanggan (Bagian 9).</td></tr>
-      <tr><td>Server lokal (opsional)</td><td>billing.sissi.id/server</td><td>Satu PC Windows di rental + PostgreSQL, agar tetap jalan tanpa internet (Bagian 10).</td></tr>
+      <tr><td>Server lokal (opsional)</td><td>billing.sissi.id/server</td><td>Installer untuk satu PC Windows di rental, agar tetap jalan tanpa internet (Bagian 10).</td></tr>
       <tr><td>Panduan ini</td><td>billing.sissi.id/panduan</td><td>Versi terbaru panduan dalam PDF.</td></tr>
     </tbody>
   </table>
@@ -462,19 +462,30 @@
   <h2>Yang dibutuhkan</h2>
   <ul>
     <li>Satu PC Windows 10/11 64-bit sebagai server (boleh PC kasir yang sama) yang menyala selama rental buka.</li>
-    <li>PostgreSQL 15 atau lebih baru (gratis, dari postgresql.org).</li>
     <li>UPS untuk PC server dan router, supaya mati lampu sebentar tidak menghentikan server.</li>
     <li>Kasir, TV, dan PC warnet di Wi-Fi/LAN yang sama dengan PC server.</li>
   </ul>
-  <h2>Memasang server</h2>
+  <p>Tidak perlu memasang database atau program lain: semuanya sudah ada di dalam installer.</p>
+  <h2>Memasang server <span class="new">BARU</span></h2>
   <ol class="steps">
-    <li>Instal PostgreSQL (centang <i>Command Line Tools</i>), catat password-nya, lalu buat database bernama <code>sissi_billing</code>.</li>
-    <li>Unduh <code>billing.sissi.id/server</code> dan ekstrak, mis. ke <code>C:\SissiBilling-Server</code>.</li>
-    <li>Klik kanan <code>install.bat</code> → <b>Run as administrator</b>. Pertama kali, Notepad terbuka: isi <code>DB_PASS</code> dengan password PostgreSQL, simpan, tutup, lalu jalankan <code>install.bat</code> lagi.</li>
-    <li>Buat password akun <b>admin</b> (pemilik) dan <b>kasir</b> saat diminta, minimal 6 karakter. Simpan password ini; dipakai untuk login kasir di server lokal.</li>
-    <li>Selesai. Server menyala otomatis setiap Windows login (tanpa jendela), port di Windows Firewall dibuka, dan database dibackup setiap hari jam 23:30 ke folder <code>backups</code> (disimpan 30 hari).</li>
+    <li>Unduh <code>billing.sissi.id/server</code> di PC server, lalu buka <code>Setup-Sissi-Billing-Server.exe</code>. Bila muncul "Windows melindungi PC Anda", pilih <b>Info selengkapnya → Tetap jalankan</b>.</li>
+    <li>Klik <b>Berikutnya</b>, lalu buat password akun <b>admin</b> (pemilik) dan <b>kasir</b>, minimal 6 karakter. Catat password ini; dipakai untuk login kasir.</li>
+    <li>Klik <b>Pasang</b> dan tunggu 1–2 menit sampai database disiapkan dan server menyala, lalu <b>Selesai</b>. Kasir langsung terbuka di browser.</li>
   </ol>
-  <div class="callout">Atur jaringan Wi-Fi/LAN rental sebagai <b>Private network</b> di Windows, dan buat IP PC server tetap (DHCP reservation di router) supaya TV dan PC selalu menemukannya.</div>
+  <p>Yang diatur otomatis oleh installer:</p>
+  <ul>
+    <li>Server dan database menyala sendiri setiap PC dinyalakan, <b>tanpa perlu login Windows</b>, dan dinyalakan ulang bila sempat mati.</li>
+    <li>Windows Firewall dibuka untuk Wi-Fi/LAN rental saja.</li>
+    <li>Database dibackup setiap hari jam 23:30 (disimpan 30 hari).</li>
+    <li>Ikon <b>Kasir Sissi Billing</b> di desktop dan ikon Sissi Billing di pojok kanan bawah layar (dekat jam).</li>
+  </ul>
+  <h3>Ikon Sissi Billing di pojok kanan bawah</h3>
+  <p>Titik <b>hijau</b> berarti server menyala, <b>merah</b> berarti mati. Klik ikonnya untuk:</p>
+  <ul>
+    <li><b>Alamat untuk TV &amp; PC</b>: IP PC server yang diketik di TV, PC warnet, dan HP kasir. Klik untuk menyalin.</li>
+    <li><b>Buka kasir</b>, <b>Backup sekarang</b>, <b>Buka folder backup</b>, <b>Nyalakan ulang server</b>, dan <b>Lihat log server</b>. Backup dan nyalakan ulang meminta izin Administrator.</li>
+  </ul>
+  <div class="callout"><b>Memperbarui</b>: unduh dan jalankan Setup versi terbaru. Data, password, dan pengaturan tetap. <b>Mencopot</b>: Pengaturan Windows → Aplikasi → Sissi Billing Server. Data rental tidak ikut terhapus dan tetap ada di <code>C:\ProgramData\Sissi Billing</code>, jadi bisa dipakai lagi saat dipasang ulang. Buat IP PC server tetap (DHCP reservation di router) supaya TV dan PC selalu menemukannya.</div>
   <h2>Menyambungkan kasir, TV &amp; PC</h2>
   <ul>
     <li><b>Kasir</b>: buka <code>http://IP-PC-server:8080</code> di Chrome/Edge (di PC server sendiri: <code>http://localhost:8080</code>). Masuk dengan username <b>admin</b> dan password yang dibuat saat pemasangan, lalu pasang sebagai aplikasi lewat menu ⋮ → <i>Instal Sissi Billing</i>.</li>
@@ -523,10 +534,10 @@
     <tbody>
       <tr><td>TV/PC tampil offline di kasir</td><td>Pastikan perangkat menyala, tersambung Wi-Fi/LAN, dan aplikasi terbuka. Perangkat menyambung sendiri.</td></tr>
       <tr><td>TV menampilkan "Menghubungkan ke server…"</td><td>Periksa jaringan di TV; aplikasi mencoba ulang otomatis atau tekan <b>Coba sekarang</b>.</td></tr>
-      <tr><td>TV tidak menemukan server lokal</td><td>Pastikan server menyala dan TV di Wi-Fi yang sama, jaringan Windows diset Private, lalu tekan <b>Cari Ulang</b> atau ketik IP server.</td></tr>
+      <tr><td>TV tidak menemukan server lokal</td><td>Pastikan ikon Sissi Billing di PC server hijau dan TV di Wi-Fi yang sama, lalu tekan <b>Cari Ulang</b> atau ketik alamat dari menu ikon itu.</td></tr>
       <tr><td>PC: "Server … tidak terjangkau"</td><td>Periksa kabel/Wi-Fi PC. Untuk server lokal, cek <b>Alamat server</b> di pengaturan admin PC.</td></tr>
       <tr><td>PC argo terkunci saat offline</td><td>Masa tenggang offline habis. PC terbuka lagi begitu tersambung; atur lamanya di Pengaturan.</td></tr>
-      <tr><td>Windows: "Windows melindungi PC Anda"</td><td>Pilih <b>Info selengkapnya → Tetap jalankan</b> (aplikasi PC dan <code>install.bat</code>).</td></tr>
+      <tr><td>Windows: "Windows melindungi PC Anda"</td><td>Pilih <b>Info selengkapnya → Tetap jalankan</b> (aplikasi PC dan Setup server lokal).</td></tr>
       <tr><td>Waktu Habis tidak muncul di atas game (TV)</td><td>Aktifkan izin <b>Tampilkan di atas aplikasi lain</b> untuk Sissi Billing di Setelan TV.</td></tr>
       <tr><td>Tombol Mulai Main tidak pindah ke PS</td><td>Atur <b>Input PlayStation</b> di Perangkat; bila TV tidak mendukung, pindah input lewat remote.</td></tr>
       <tr><td>QR meja: "Halaman rental tidak ditemukan"</td><td>Cetak ulang QR dari <b>Pengaturan → QR Meja &amp; Link Booking</b>; QR lama tidak berlaku bila kode stasiun diganti.</td></tr>
@@ -537,7 +548,7 @@
       <tr><td>Tampilan belum berubah setelah pembaruan</td><td>Tekan <span class="kbd">Ctrl/Cmd</span> + <span class="kbd">Shift</span> + <span class="kbd">R</span> sekali.</td></tr>
     </tbody>
   </table>
-  <div class="callout"><b>Data aman</b>: server online dibackup otomatis setiap hari dan disimpan 14 hari. Server lokal membuat backup harian di folder <code>backups</code> (30 hari); simpan salinannya di flashdisk atau cloud secara berkala.</div>
+  <div class="callout"><b>Data aman</b>: server online dibackup otomatis setiap hari dan disimpan 14 hari. Server lokal membuat backup harian (30 hari); buka lewat ikon Sissi Billing → <b>Buka folder backup</b> dan simpan salinannya di flashdisk atau cloud secara berkala.</div>
 </section>
 
 </body>

@@ -26,13 +26,13 @@ export const PC_APP = {
   platform: 'Windows 10/11 64-bit',
 }
 
-/** Server lokal (server + kasir web + skrip pasang) agar rental jalan tanpa internet. */
+/** Server lokal: satu Setup.exe (server, kasir web, PostgreSQL bawaan, ikon tray). */
 export const SERVER_PKG = {
-  url: `${DOWNLOAD_BASE}/sissi-billing-server-windows.zip`,
+  url: `${DOWNLOAD_BASE}/Setup-Sissi-Billing-Server.exe`,
   shortUrl: 'billing.sissi.id/server',
-  version: '1.0.0',
-  size: '12 MB',
-  platform: 'Windows 10/11 64-bit + PostgreSQL 15',
+  version: '1.1.0',
+  size: '59 MB',
+  platform: 'Windows 10/11 64-bit',
 }
 
 // Panduan pemakaian untuk pemilik & kasir (PDF, tanpa bagian Admin Sissi) di public/. billing.sissi.id/panduan diarahkan ke
