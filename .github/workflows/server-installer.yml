@@ -138,10 +138,13 @@ jobs:
       - name: Layanan menyala lagi setelah dimatikan paksa
         shell: pwsh
         run: |
-          Stop-Process -Name sissi-billing-server -Force
-          for ($i = 0; $i -lt 40; $i++) {
+          $old = (Get-Process sissi-billing-server).Id
+          Stop-Process -Id $old -Force
+          for ($i = 0; $i -lt 60; $i++) {
             Start-Sleep 1
-            try { Invoke-RestMethod http://127.0.0.1:8080/health | Out-Null; "pulih setelah $i detik"; exit 0 } catch {}
+            $new = (Get-Process sissi-billing-server -ErrorAction SilentlyContinue).Id
+            if (-not $new -or $new -eq $old) { continue }
+            try { Invoke-RestMethod http://127.0.0.1:8080/health | Out-Null; "proses $old dimatikan, $new menyala setelah $i detik"; exit 0 } catch {}
           }
           Get-Content "$env:DATA\logs\server.log" -Tail 30
           exit 1
@@ -171,6 +174,7 @@ jobs:
           if ($LASTEXITCODE -eq 0) { throw 'aturan firewall masih ada' }
           if (-not (Test-Path "$env:DATA\pgdata\PG_VERSION")) { throw 'data ikut terhapus' }
           if (-not (Test-Path "$env:DATA\.env")) { throw '.env ikut terhapus' }
+          exit 0  # netsh di atas memang gagal (aturan sudah tidak ada)
 
       - name: Pasang lagi — data lama langsung dipakai
         shell: pwsh
