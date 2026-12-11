@@ -197,12 +197,8 @@ func runInstall(args []string) error {
 	if *port != "" {
 		env["PORT"] = *port
 	}
-	if err := localsetup.WriteEnv(envPath, env); err != nil {
+	if err := writeEnvProtected(envPath, env); err != nil {
 		return err
-	}
-	// Hanya Administrator & SYSTEM: .env berisi password database.
-	if err := run("icacls", envPath, "/inheritance:r", "/grant:r", "*S-1-5-32-544:F", "*S-1-5-18:F", "/Q"); err != nil {
-		return fmt.Errorf("izin .env: %w", err)
 	}
 	if err := writeInfo(*data, env["PORT"]); err != nil {
 		return err
@@ -226,11 +222,24 @@ func runInstall(args []string) error {
 	if env["SEED_OWNER_PASSWORD"] != "" || env["SEED_KASIR_PASSWORD"] != "" {
 		delete(env, "SEED_OWNER_PASSWORD")
 		delete(env, "SEED_KASIR_PASSWORD")
-		if err := localsetup.WriteEnv(envPath, env); err != nil {
+		if err := writeEnvProtected(envPath, env); err != nil {
 			return err
 		}
 	}
 	step("Selesai. Kasir: http://localhost:%s", env["PORT"])
+	return nil
+}
+
+// writeEnvProtected menulis .env lalu membatasinya ke Administrator & SYSTEM
+// (berisi password database). WriteEnv membuat berkas baru setiap kali, yang
+// mewarisi izin folder — jadi izin dipasang ulang setiap menulis.
+func writeEnvProtected(path string, env map[string]string) error {
+	if err := localsetup.WriteEnv(path, env); err != nil {
+		return err
+	}
+	if err := run("icacls", path, "/inheritance:r", "/grant:r", "*S-1-5-32-544:F", "*S-1-5-18:F", "/Q"); err != nil {
+		return fmt.Errorf("izin .env: %w", err)
+	}
 	return nil
 }
 
