@@ -18,7 +18,7 @@ on:
 jobs:
   installer:
     runs-on: windows-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     env:
       OWNER_PASS: Pemilik-Uji-1
       KASIR_PASS: Kasir-Uji-22
@@ -59,10 +59,20 @@ jobs:
       - name: Pasang (diam, password dari parameter)
         shell: pwsh
         run: |
-          $p = Start-Process sissi-billing-service/dist/Setup-Sissi-Billing-Server.exe -Wait -PassThru -ArgumentList `
-            '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/LOG=setup1.log', "/OWNERPASS=$env:OWNER_PASS", "/KASIRPASS=$env:KASIR_PASS"
-          Get-Content "$env:DATA\logs\install.log" -ErrorAction SilentlyContinue
-          if ($p.ExitCode) { Get-Content setup1.log -Tail 40; exit 1 }
+          function Run-Setup([string]$exe, [string[]]$argList, [string]$log) {
+            $p = Start-Process $exe -PassThru -ArgumentList $argList
+            $null = $p.Handle  # simpan handle supaya ExitCode terbaca
+            # Bukan -Wait: itu ikut menunggu ikon tray yang dinyalakan Setup.
+            if (-not $p.WaitForExit(600000)) {
+              Get-Process | Where-Object Name -match 'sissi|postgres|pg_ctl|initdb|unins|Setup|vc_redist|cmd' | Format-Table Id, Name, StartTime
+              Get-Content "$env:DATA\logs\install.log" -ErrorAction SilentlyContinue
+              if ($log) { Get-Content $log -Tail 60 -ErrorAction SilentlyContinue }
+              throw "$exe belum selesai setelah 10 menit"
+            }
+            Get-Content "$env:DATA\logs\install.log" -ErrorAction SilentlyContinue
+            if ($p.ExitCode) { if ($log) { Get-Content $log -Tail 60 }; throw "$exe keluar dengan kode $($p.ExitCode)" }
+          }
+          Run-Setup sissi-billing-service/dist/Setup-Sissi-Billing-Server.exe @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/LOG=setup1.log', "/OWNERPASS=$env:OWNER_PASS", "/KASIRPASS=$env:KASIR_PASS") setup1.log
 
       - name: Server menyala, login, password bawaan ditolak, .env bersih
         shell: pwsh
@@ -105,9 +115,20 @@ jobs:
         shell: pwsh
         run: |
           $before = (Get-Content "$env:DATA\.env" | Select-String '^(DB_PASS|JWT_SECRET)=') -join "`n"
-          $p = Start-Process sissi-billing-service/dist/Setup-Sissi-Billing-Server.exe -Wait -PassThru -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/LOG=setup2.log'
-          Get-Content "$env:DATA\logs\install.log"
-          if ($p.ExitCode) { Get-Content setup2.log -Tail 40; exit 1 }
+          function Run-Setup([string]$exe, [string[]]$argList, [string]$log) {
+            $p = Start-Process $exe -PassThru -ArgumentList $argList
+            $null = $p.Handle  # simpan handle supaya ExitCode terbaca
+            # Bukan -Wait: itu ikut menunggu ikon tray yang dinyalakan Setup.
+            if (-not $p.WaitForExit(600000)) {
+              Get-Process | Where-Object Name -match 'sissi|postgres|pg_ctl|initdb|unins|Setup|vc_redist|cmd' | Format-Table Id, Name, StartTime
+              Get-Content "$env:DATA\logs\install.log" -ErrorAction SilentlyContinue
+              if ($log) { Get-Content $log -Tail 60 -ErrorAction SilentlyContinue }
+              throw "$exe belum selesai setelah 10 menit"
+            }
+            Get-Content "$env:DATA\logs\install.log" -ErrorAction SilentlyContinue
+            if ($p.ExitCode) { if ($log) { Get-Content $log -Tail 60 }; throw "$exe keluar dengan kode $($p.ExitCode)" }
+          }
+          Run-Setup sissi-billing-service/dist/Setup-Sissi-Billing-Server.exe @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/LOG=setup2.log') setup2.log
           $after = (Get-Content "$env:DATA\.env" | Select-String '^(DB_PASS|JWT_SECRET)=') -join "`n"
           if ($before -ne $after) { throw 'rahasia berubah saat pembaruan' }
           $body = @{ username = 'admin'; password = $env:OWNER_PASS } | ConvertTo-Json
@@ -128,8 +149,23 @@ jobs:
       - name: Copot — layanan & firewall hilang, data tetap
         shell: pwsh
         run: |
-          $p = Start-Process "$env:APP\unins000.exe" -Wait -PassThru -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART'
-          Start-Sleep 3
+          function Run-Setup([string]$exe, [string[]]$argList, [string]$log) {
+            $p = Start-Process $exe -PassThru -ArgumentList $argList
+            $null = $p.Handle  # simpan handle supaya ExitCode terbaca
+            # Bukan -Wait: itu ikut menunggu ikon tray yang dinyalakan Setup.
+            if (-not $p.WaitForExit(600000)) {
+              Get-Process | Where-Object Name -match 'sissi|postgres|pg_ctl|initdb|unins|Setup|vc_redist|cmd' | Format-Table Id, Name, StartTime
+              Get-Content "$env:DATA\logs\install.log" -ErrorAction SilentlyContinue
+              if ($log) { Get-Content $log -Tail 60 -ErrorAction SilentlyContinue }
+              throw "$exe belum selesai setelah 10 menit"
+            }
+            Get-Content "$env:DATA\logs\install.log" -ErrorAction SilentlyContinue
+            if ($p.ExitCode) { if ($log) { Get-Content $log -Tail 60 }; throw "$exe keluar dengan kode $($p.ExitCode)" }
+          }
+          Run-Setup "$env:APP\unins000.exe" @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART') ''
+          # unins000.exe menyalin diri ke folder sementara lalu keluar: tunggu hasilnya.
+          for ($i = 0; $i -lt 120 -and (Get-Service SissiBilling, SissiBillingDB -ErrorAction SilentlyContinue); $i++) { Start-Sleep 1 }
+          for ($i = 0; $i -lt 60 -and (Test-Path "$env:APP\sissi-billing-server.exe"); $i++) { Start-Sleep 1 }
           if (Get-Service SissiBilling, SissiBillingDB -ErrorAction SilentlyContinue) { throw 'layanan masih ada' }
           netsh advfirewall firewall show rule name="Sissi Billing API" | Out-Null
           if ($LASTEXITCODE -eq 0) { throw 'aturan firewall masih ada' }
@@ -139,9 +175,20 @@ jobs:
       - name: Pasang lagi — data lama langsung dipakai
         shell: pwsh
         run: |
-          $p = Start-Process sissi-billing-service/dist/Setup-Sissi-Billing-Server.exe -Wait -PassThru -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/LOG=setup3.log'
-          Get-Content "$env:DATA\logs\install.log"
-          if ($p.ExitCode) { Get-Content setup3.log -Tail 40; exit 1 }
+          function Run-Setup([string]$exe, [string[]]$argList, [string]$log) {
+            $p = Start-Process $exe -PassThru -ArgumentList $argList
+            $null = $p.Handle  # simpan handle supaya ExitCode terbaca
+            # Bukan -Wait: itu ikut menunggu ikon tray yang dinyalakan Setup.
+            if (-not $p.WaitForExit(600000)) {
+              Get-Process | Where-Object Name -match 'sissi|postgres|pg_ctl|initdb|unins|Setup|vc_redist|cmd' | Format-Table Id, Name, StartTime
+              Get-Content "$env:DATA\logs\install.log" -ErrorAction SilentlyContinue
+              if ($log) { Get-Content $log -Tail 60 -ErrorAction SilentlyContinue }
+              throw "$exe belum selesai setelah 10 menit"
+            }
+            Get-Content "$env:DATA\logs\install.log" -ErrorAction SilentlyContinue
+            if ($p.ExitCode) { if ($log) { Get-Content $log -Tail 60 }; throw "$exe keluar dengan kode $($p.ExitCode)" }
+          }
+          Run-Setup sissi-billing-service/dist/Setup-Sissi-Billing-Server.exe @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/LOG=setup3.log') setup3.log
           $body = @{ username = 'admin'; password = $env:OWNER_PASS } | ConvertTo-Json
           $r = Invoke-RestMethod -Method Post http://127.0.0.1:8080/api/v1/auth/login -ContentType 'application/json' -Body $body
           if (-not $r.status) { throw 'login gagal setelah pasang ulang' }
