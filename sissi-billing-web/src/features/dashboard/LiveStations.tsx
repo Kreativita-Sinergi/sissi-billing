@@ -1,4 +1,5 @@
 import { motion } from 'motion/react'
+import { useStationAccess } from '@/hooks/useStationAccess'
 import { MonitorPlay } from 'lucide-react'
 import { useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -28,6 +29,7 @@ export function LiveStations({ className }: { className?: string }) {
   const warn = (useSettings().data?.warn_before_minutes ?? 5) * 60
   const now = useNow()
   const navigate = useNavigate()
+  const { allows } = useStationAccess()
 
   const list = useMemo(() => {
     const urgency = (s: Station) => {
@@ -37,11 +39,12 @@ export function LiveStations({ className }: { className?: string }) {
       return liveRemainingSeconds(ss, now) ?? 5e7
     }
     return sortStations(stations)
+      .filter(allows)
       .map((s) => ({ s, u: urgency(s) }))
       .sort((a, b) => a.u - b.u)
       .slice(0, 7)
       .map((x) => x.s)
-  }, [stations, now])
+  }, [stations, now, allows])
 
   return (
     <SectionCard

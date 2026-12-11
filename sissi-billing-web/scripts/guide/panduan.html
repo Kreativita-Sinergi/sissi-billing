@@ -100,12 +100,12 @@
   <ol class="toc">
     <li><b>Mengenal Sissi Billing</b> <span>— kasir, server, TV, PC warnet, dan halaman pelanggan</span></li>
     <li><b>Daftar &amp; masuk</b> <span>— akun rental baru, login, masa coba 14 hari</span></li>
-    <li><b>Persiapan rental</b> <span>— pengaturan, QRIS, pengguna, stasiun &amp; tarif, produk</span></li>
+    <li><b>Persiapan rental</b> <span>— pengaturan &amp; jenis usaha, QRIS, pengguna &amp; akses kasir, stasiun &amp; tarif, produk</span><span class="new">BARU</span></li>
     <li><b>Memasang TV</b> <span>— unduh aplikasi, izin, kode pairing, port HDMI</span></li>
     <li><b>Memasang PC warnet</b> <span>— unduh, jalankan, pairing, pengaturan admin</span></li>
     <li><b>Kerja harian kasir</b> <span>— shift, mulai sesi, permintaan dari TV/PC/QR, pembayaran</span></li>
-    <li><b>Kasir F&amp;B, booking &amp; member</b></li>
-    <li><b>Laporan untuk pemilik</b></li>
+    <li><b>Kasir F&amp;B, booking &amp; member</b> <span>— termasuk saldo waktu member</span><span class="new">BARU</span></li>
+    <li><b>Laporan untuk pemilik</b> <span>— termasuk rekap bulanan</span><span class="new">BARU</span></li>
     <li><b>QR meja, booking online, kombo, poin, IoT &amp; multi-cabang</b><span class="new">BARU</span></li>
     <li><b>Server lokal, internet putus &amp; mati lampu</b> <span>— opsional</span></li>
     <li><b>Tips, pintasan &amp; jika ada masalah</b></li>
@@ -194,6 +194,7 @@
   <h2>Pengaturan</h2>
   <ul>
     <li><b>Profil rental</b>: nama, alamat, telepon (tercetak di struk dan tampil di TV).</li>
+    <li><b>Jenis usaha</b><span class="new">BARU</span>: nyalakan <b>Billing PlayStation</b>, <b>Billing PC warnet</b>, atau keduanya. Jenis yang dimatikan disembunyikan dari Monitor, Booking, dan Beranda, dan tidak bisa memulai sesi baru. Data lamanya tetap tersimpan. Minimal satu jenis harus menyala.</li>
     <li><b>Peringatan sebelum waktu habis</b>: misalnya 5 menit; TV dan PC menampilkan hitung mundur dan kasir mendapat bunyi.</li>
     <li><b>Masa tunggu booking</b>, <b>pesan layar tunggu</b> (tampil di TV dan layar kunci PC), <b>pajak (%)</b>, dan <b>catatan kaki struk</b>.</li>
     <li><b>PC warnet tetap terbuka saat offline</b>: berapa menit PC dengan sesi <b>argo</b> tetap terbuka bila tidak tersambung ke server (bawaan 10 menit), lalu terkunci sampai tersambung lagi.</li>
@@ -205,6 +206,17 @@
   <figure class="half"><img src="img/qris-card.jpg" alt="" style="max-width:55%" /></figure>
   <h2>Pengguna</h2>
   <p>Menu <b>Pengguna</b> (khusus pemilik): buat akun untuk setiap kasir dengan peran <b>Kasir</b>, atau tambah pemilik lain. Akun bisa dinonaktifkan kapan saja.</p>
+  <h3>Akses kasir per jenis stasiun<span class="new">BARU</span></h3>
+  <p>Untuk akun kasir, pilih <b>Boleh mengatur</b>:</p>
+  <table>
+    <thead><tr><th>Pilihan</th><th>Yang bisa dilakukan kasir</th></tr></thead>
+    <tbody>
+      <tr><td>PS &amp; PC</td><td>Mengurus stasiun PlayStation dan PC warnet (bawaan).</td></tr>
+      <tr><td>PlayStation</td><td>Hanya melihat dan mengatur stasiun PlayStation. Mis. <i>Kasir 1</i> untuk lantai PS.</td></tr>
+      <tr><td>PC warnet</td><td>Hanya melihat dan mengatur PC warnet. Mis. <i>Kasir 2</i> untuk ruang warnet.</td></tr>
+    </tbody>
+  </table>
+  <p>Perubahan akses langsung berlaku tanpa kasir login ulang. Kasir yang mencoba mengatur stasiun di luar aksesnya ditolak. Pemilik selalu bisa mengatur semuanya.</p>
   <h2>Stasiun &amp; Tarif</h2>
   <ul>
     <li><b>Tarif per jam</b>: harga per konsol atau kelas PC, minimal menit (mis. main 10 menit ditagih 30), dan pembulatan.</li>
@@ -300,7 +312,7 @@
   <h2>Mulai sesi dari Monitor (F2)</h2>
   <ul>
     <li>Setiap kartu menunjukkan status stasiun PlayStation maupun PC: <i>Siap dimainkan / Siap dipakai</i> (TV/PC online), <i>Belum ada TV/PC</i>, <i>TV/PC offline</i>, <i>Sedang perawatan</i>, <i>Sedang main</i>, <i>Dijeda</i>, atau <i>Waktu habis</i>. Filter <b>PlayStation / PC</b> menampilkan salah satu jenis saja.</li>
-    <li>Klik <b>▶ 1 jam / ▶ 2 jam</b> untuk mulai cepat, atau <b>⋯</b> untuk pilihan lengkap: <b>Paket</b> (hitung mundur, harga tetap, termasuk paket kombo), <b>Durasi bebas</b>, atau <b>Argo</b> (hitung naik, bayar sesuai lama main).</li>
+    <li>Klik <b>▶ 1 jam / ▶ 2 jam</b> untuk mulai cepat, atau <b>⋯</b> untuk pilihan lengkap: <b>Paket</b> (hitung mundur, harga tetap, termasuk paket kombo), <b>Durasi bebas</b>, <b>Argo</b> (hitung naik, bayar sesuai lama main), atau <b>Saldo member</b><span class="new">BARU</span> (memakai saldo waktu yang sudah dibeli member, tidak ditagih lagi — lihat Bagian 7).</li>
     <li>Isi nama pelanggan dan member bila ada (opsional).</li>
     <li>Tampilan <b>Kartu / Ringkas</b> bisa dipilih; di layar pendek otomatis ringkas. Di tablet, menu utama ada di bilah bawah.</li>
     <li>Stasiun dengan kontrol daya IoT menampilkan baris <b>Daya IoT</b> dengan tombol <b>Nyala</b> / <b>Mati</b>.</li>
@@ -354,6 +366,15 @@
     <li>Saat bayar, pilih metode <b>Saldo</b>: saldo langsung terpotong. Riwayat mutasi tercatat per member.</li>
     <li>Bila poin loyalitas aktif, detail member juga menampilkan <b>Poin loyalitas</b> dan <b>Riwayat poin</b> (Bagian 9).</li>
   </ul>
+  <h3>Saldo waktu member<span class="new">BARU</span></h3>
+  <p>Member bisa membeli jam main di depan, lalu memakainya kapan saja.</p>
+  <ol class="steps">
+    <li><b>Beli waktu</b>: buka detail member → <b>Beli waktu</b>, pilih paket (mis. 5 jam) atau isi menit dan harga sendiri, lalu pilih cara bayar (tunai, QRIS, transfer, debit, atau saldo member). Pembelian ini tercatat sebagai transaksi biasa: masuk laporan, struk, dan kas shift.</li>
+    <li><b>Main</b>: di Monitor buka <b>⋯</b> → <b>Saldo member</b>, pilih membernya, lalu pakai <b>Semua</b> saldo waktunya atau sebagian (30 menit, 1 jam, …). Saldo waktu juga bisa dipakai untuk <b>Tambah waktu</b>.</li>
+    <li><b>Berhenti lebih awal</b>: tekan <b>Stop</b>. Sisa menit yang belum terpakai otomatis kembali ke saldo waktu member dan bisa dipakai lain hari. Bila sesi <b>dibatalkan</b>, semua menitnya kembali.</li>
+  </ol>
+  <p>Detail member menampilkan <b>Saldo waktu</b> dan tab riwayatnya (beli, dipakai, sisa kembali, koreksi). Pemilik bisa menekan <b>Koreksi waktu</b>, mis. untuk kompensasi PC error. Bila transaksi pembelian dibatalkan, saldo waktu yang masih tersisa ditarik kembali.</p>
+  <div class="callout">Saldo waktu berlaku di semua stasiun (PlayStation maupun PC). Jual paket waktu dengan harga yang sesuai untuk stasiun yang biasa dipakai member.</div>
   <figure><img src="img/member-saldo.jpg" alt="" /><figcaption>Detail member dengan riwayat saldo.</figcaption></figure>
 </section>
 
@@ -363,7 +384,8 @@
   <h1>Laporan untuk pemilik</h1>
   <ul>
     <li><b>Beranda</b> (F1): pendapatan hari ini vs kemarin, stasiun terpakai, total jam main, grafik 7 hari, jam ramai, F&amp;B terlaris, aktivitas terbaru.</li>
-    <li><b>Laporan</b>: pilih rentang tanggal untuk pendapatan per stasiun, konsol, metode bayar, kasir, dan produk; ekspor ke CSV (Excel). Di bagian bawah ada ringkasan <b>Multi-Cabang</b> (Bagian 9).</li>
+    <li><b>Laporan</b>: pilih rentang tanggal untuk pendapatan per stasiun, konsol, metode bayar, kasir, dan produk; ekspor ke CSV (Excel). Pilihan cepat: <b>Hari ini</b>, <b>Kemarin</b>, <b>7 hari</b>, <b>30 hari</b>, <b>Bulan ini</b>, <b>Bulan lalu</b><span class="new">BARU</span>, atau <b>Pilih tanggal → Satu bulan</b> untuk bulan mana pun. Di bagian bawah ada ringkasan <b>Multi-Cabang</b> (Bagian 9).</li>
+    <li><b>Rekap bulanan</b><span class="new">BARU</span>: di bawah Laporan, tabel 12 bulan dalam setahun (pilih tahun dengan tombol ‹ ›) berisi pendapatan, sewa, F&amp;B, diskon, jumlah transaksi &amp; pembatalan, jam main, dan <b>uang masuk</b> (pendapatan − yang dibayar pakai saldo + isi ulang saldo), lengkap dengan total setahun. Klik sebuah bulan untuk membuka laporan lengkap bulan itu; tombol <b>CSV</b> mengekspor rekapnya ke Excel.</li>
     <li><b>Riwayat Transaksi</b> (F4): cari, cetak ulang struk, batalkan transaksi yang salah (stok F&amp;B, saldo, dan poin kembali), ekspor CSV.</li>
     <li><b>Shift Kasir</b> (F5): riwayat setiap shift beserta selisih kasnya.</li>
   </ul>

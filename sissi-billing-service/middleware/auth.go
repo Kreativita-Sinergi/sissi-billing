@@ -143,6 +143,15 @@ func AuthorizeJWT(jwtService service.JWTService, tenants service.TenantService) 
 		c.Set("user_id", userID)
 		c.Set("user_name", name)
 		c.Set("role", role)
+		// Akses kasir per jenis stasiun dibaca dari database supaya perubahan
+		// oleh pemilik langsung berlaku tanpa login ulang.
+		scope := entity.ScopeAll
+		if role != entity.RoleOwner {
+			if scope, err = tenants.UserScope(c.Request.Context(), uid); err != nil {
+				scope = entity.ScopeAll
+			}
+		}
+		c.Set("station_scope", scope)
 		withTenant(c, tenant.Id)
 		c.Next()
 	}

@@ -37,8 +37,10 @@ type Transaction struct {
 	PointsEarned   int64
 	PointsRedeemed int64
 	PointsDiscount int64
-	CreatedAt      time.Time
-	VoidedAt       *time.Time
+	// MemberTimeMinutes: menit saldo waktu member yang dibeli di transaksi ini.
+	MemberTimeMinutes int
+	CreatedAt         time.Time
+	VoidedAt          *time.Time
 }
 
 type TransactionItem struct {

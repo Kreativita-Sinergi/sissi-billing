@@ -1,4 +1,4 @@
-import { Search, UserRoundPlus, UsersRound, UserRoundCheck, Wallet } from 'lucide-react'
+import { Hourglass, Search, UserRoundPlus, UsersRound, UserRoundCheck, Wallet } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useMemo, useState } from 'react'
 import { errorMessage } from '@/api/client'
@@ -30,12 +30,14 @@ export default function MembersPage() {
   const totalBalance = all.reduce((a, m) => a + m.balance, 0)
   const activeMonth = all.filter((m) => m.last_visit && now - Date.parse(m.last_visit) < 30 * 86400_000).length
   const withBalance = all.filter((m) => m.balance > 0).length
+  const totalTime = all.reduce((a, m) => a + (m.time_minutes ?? 0), 0)
+  const withTime = all.filter((m) => (m.time_minutes ?? 0) > 0).length
 
   return (
     <div>
       <PageHeader
         title="Member & Saldo"
-        subtitle="Pelanggan tetap dengan saldo deposit. Isi ulang di kasir, main dipotong dari saldo."
+        subtitle="Pelanggan tetap dengan saldo deposit & saldo waktu main. Sisa waktu yang belum terpakai bisa dipakai kapan saja."
         actions={
           <Button onClick={() => setCreating(true)}>
             <UserRoundPlus /> Member baru
@@ -51,6 +53,7 @@ export default function MembersPage() {
         <>
           <div className="mb-5 grid grid-cols-[repeat(auto-fit,minmax(230px,1fr))] gap-4">
             <KpiHighlight label="Saldo member beredar" value={Fmt.rupiah(totalBalance)} icon={<Wallet />} hint={`Uang titipan pelanggan · ${withBalance} member punya saldo`} />
+            <StatCard label="Saldo waktu member" value={Fmt.minutes(totalTime)} icon={<Hourglass />} tone="bg-peach text-primary" hint={`${withTime} member punya sisa waktu main`} />
             <StatCard label="Jumlah member" value={Fmt.number(all.length)} icon={<UsersRound />} tone="bg-info-light text-info" hint={`${all.filter((m) => !m.is_active).length} nonaktif`} />
             <StatCard label="Member aktif bulan ini" value={Fmt.number(activeMonth)} icon={<UserRoundCheck />} tone="bg-success-light text-success" hint="Datang dalam 30 hari terakhir" progress={all.length ? activeMonth / all.length : 0} />
           </div>
@@ -125,6 +128,7 @@ function MemberCard({ member: m, onOpen }: { member: Member; onOpen: () => void 
       <div className="shrink-0 text-right">
         <p className="text-[11.5px] text-sub">Saldo</p>
         <p className={cn('tabular text-[16px] font-extrabold', m.balance > 0 ? 'text-primary' : 'text-muted')}>{Fmt.rupiah(m.balance)}</p>
+        {(m.time_minutes ?? 0) > 0 ? <p className="tabular mt-0.5 text-[11.5px] font-bold text-info">⏱ {Fmt.minutes(m.time_minutes ?? 0)}</p> : null}
         {(m.loyalty_points ?? 0) > 0 ? (
           <p className="tabular mt-0.5 text-[11.5px] font-bold text-purple">{Fmt.number(m.loyalty_points ?? 0)} poin</p>
         ) : null}

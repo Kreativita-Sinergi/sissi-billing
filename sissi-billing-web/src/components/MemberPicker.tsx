@@ -29,7 +29,9 @@ export function MemberPicker({ value, onChange, className, minBalance }: { value
         <div className="grid size-9 place-items-center rounded-full bg-white text-primary"><UserRound className="size-[18px]" /></div>
         <div className="min-w-0 flex-1">
           <p className="truncate text-[14px] font-extrabold">{selected.name} · {selected.code}</p>
-          <p className={cn('text-[12.5px] font-semibold', short ? 'text-danger' : 'text-sub')}>Saldo {Fmt.rupiah(selected.balance)}{short ? ' — tidak cukup' : ''}</p>
+          <p className={cn('text-[12.5px] font-semibold', short ? 'text-danger' : 'text-sub')}>Saldo {Fmt.rupiah(selected.balance)}{short ? ' — tidak cukup' : ''}
+            {selected.time_minutes ? ` · Waktu ${Fmt.minutes(selected.time_minutes)}` : ''}
+          </p>
         </div>
         <button type="button" onClick={() => onChange(null)} className="rounded-lg p-1.5 text-sub hover:bg-white" aria-label="Ganti member">
           <X className="size-4" />
@@ -49,7 +51,11 @@ export function MemberPicker({ value, onChange, className, minBalance }: { value
             <button key={m.id} type="button" onClick={() => onChange(m)} className="flex w-full items-center gap-3 border-b border-line px-3.5 py-2.5 text-left last:border-0 hover:bg-surface-alt">
               <div className="min-w-0 flex-1">
                 <p className="truncate text-[13.5px] font-bold">{m.name}</p>
-                <p className="truncate text-[12px] text-sub">{m.code}{m.phone ? ` · ${m.phone}` : ''}</p>
+                <p className="truncate text-[12px] text-sub">
+                  {m.code}
+                  {m.phone ? ` · ${m.phone}` : ''}
+                  {m.time_minutes ? ` · Waktu ${Fmt.minutes(m.time_minutes)}` : ''}
+                </p>
               </div>
               <span className="tabular text-[13.5px] font-extrabold text-primary">{Fmt.rupiah(m.balance)}</span>
             </button>

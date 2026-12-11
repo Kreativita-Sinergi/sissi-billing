@@ -81,7 +81,10 @@ memperpanjang `tenants.paid_until` dari `max(sekarang, paid_until)`. Migrasi `00
 - **Multi-cabang**: pemilik menautkan beberapa rental ke satu grup dan melihat ringkasan semua cabang di Laporan.
 - **Ekspor CSV** transaksi & laporan (terbuka rapi di Excel), shortcut **F1–F8**.
 - Keamanan: batas percobaan login, wajib ganti password bawaan.
-- Peran **Pemilik** & **Kasir**.
+- Peran **Pemilik** & **Kasir**; akses kasir bisa dibatasi ke **PlayStation saja**, **PC warnet saja**, atau keduanya.
+- **Jenis usaha** di Pengaturan: nyalakan billing PlayStation, PC warnet, atau keduanya.
+- **Saldo waktu member**: member membeli paket jam, main kapan saja dari Monitor (mode *Saldo member*); sisa waktu saat dihentikan kembali ke saldonya.
+- **Rekap bulanan** di Laporan (pilih tahun, klik bulan untuk laporan lengkap, ekspor CSV) dan pilihan **Bulan lalu** / pilih bulan tertentu.
 
 ## Memasang di rental (Windows)
 

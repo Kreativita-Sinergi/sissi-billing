@@ -29,6 +29,8 @@ type TenantService interface {
 	// dihapus / dinonaktifkan (token lamanya ikut tidak berlaku).
 	ForUser(ctx context.Context, userID uuid.UUID) (entity.Tenant, error)
 	Find(ctx context.Context, id uuid.UUID) (entity.Tenant, error)
+	// UserScope: stasiun yang boleh diatur akun kasir (all · console · pc).
+	UserScope(ctx context.Context, userID uuid.UUID) (string, error)
 	// CheckAccess: nil bila rental boleh memakai aplikasi sekarang. Error
 	// ErrTenantSuspended selalu; ErrTrialExpired / ErrSubscriptionExpired
 	// hanya bila pemblokiran menyala (pengaturan platform enforce_expiry
@@ -124,4 +126,8 @@ func CheckTenantAccess(t entity.Tenant, now time.Time, enforce bool) error {
 		return ErrSubscriptionExpired
 	}
 	return nil
+}
+
+func (s *tenantService) UserScope(ctx context.Context, userID uuid.UUID) (string, error) {
+	return s.tenants.UserScope(ctx, userID)
 }

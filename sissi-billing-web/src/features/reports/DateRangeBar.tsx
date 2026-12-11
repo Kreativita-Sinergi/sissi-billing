@@ -7,7 +7,7 @@ import { Chip } from '@/components/ui/misc'
 import { useNow } from '@/hooks/useNow'
 import { Fmt } from '@/lib/format'
 import { cn } from '@/lib/utils'
-import { parseDay, presets } from './range'
+import { monthRange, parseDay, presets } from './range'
 
 /** Pilihan rentang cepat + pemilih tanggal sendiri (padanan DateRangeBar Flutter). */
 export function DateRangeBar({ from, to, onChange }: { from: string; to: string; onChange: (from: string, to: string) => void }) {
@@ -49,9 +49,24 @@ export function DateRangeBar({ from, to, onChange }: { from: string; to: string;
 function CustomRange({ from, to, max, onApply }: { from: string; to: string; max: string; onApply: (from: string, to: string) => void }) {
   const [f, setF] = useState(from)
   const [t, setT] = useState(to)
+  const [month, setMonth] = useState(from.slice(0, 7))
   const valid = !!f && !!t && f <= t && t <= max && f >= '2024-01-01'
+  const monthValid = /^\d{4}-\d{2}$/.test(month) && month <= max.slice(0, 7) && month >= '2024-01'
+  const applyMonth = () => {
+    const [y, m] = month.split('-').map(Number)
+    const r = monthRange(y, m - 1, parseDay(max))
+    onApply(r.from, r.to)
+  }
   return (
     <div className="space-y-3">
+      <p className="text-[14px] font-extrabold">Satu bulan</p>
+      <div className="flex gap-2">
+        <Input type="month" value={month} min="2024-01" max={max.slice(0, 7)} onChange={(e) => setMonth(e.target.value)} className="flex-1 px-2.5 text-[13.5px]" />
+        <Button variant="outline" disabled={!monthValid} onClick={applyMonth}>
+          Pilih
+        </Button>
+      </div>
+      <div className="border-t border-line" />
       <p className="text-[14px] font-extrabold">Rentang tanggal</p>
       <div className="grid grid-cols-2 gap-3">
         <Field label="Dari">

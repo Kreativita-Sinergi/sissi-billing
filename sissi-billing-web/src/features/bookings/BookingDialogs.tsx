@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useStationAccess } from '@/hooks/useStationAccess'
 import { AlertTriangle, CalendarCheck2, CalendarDays, CalendarPlus, Clock3, Info, Package, Play, UserRoundSearch, UserRoundX } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { api, errorMessage } from '@/api/client'
@@ -47,7 +48,8 @@ function sessionEnd(st: Station | undefined, now: number) {
 function BookingFormBody({ onOpenChange, booking, stationId, start: initialStart }: BookingFormProps) {
   const qc = useQueryClient()
   const stationsMap = useRealtime((s) => s.stations)
-  const stations = sortStations(stationsMap).filter((s) => s.is_active)
+  const access = useStationAccess()
+  const stations = sortStations(stationsMap).filter((s) => s.is_active && access.allows(s))
   const { data: allPackages = [] } = usePackages()
   const [station, setStation] = useState<string | null>(booking?.station_id ?? stationId ?? null)
   const [member, setMember] = useState<string | null>(booking?.member_id ?? null)

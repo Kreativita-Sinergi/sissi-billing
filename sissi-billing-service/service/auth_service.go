@@ -330,7 +330,7 @@ func (s *authService) CreateUser(ctx context.Context, in request.UserRequest) (r
 	// Akun baru selalu milik rental pemilik yang membuatnya (tenant di ctx).
 	user, err := s.users.Create(ctx, entity.User{
 		Name: strings.TrimSpace(in.Name), Username: username, PasswordHash: hash,
-		Role: in.Role, IsActive: in.IsActive == nil || *in.IsActive,
+		Role: in.Role, IsActive: in.IsActive == nil || *in.IsActive, StationScope: entity.NormalizeScope(in.StationScope),
 	})
 	if repository.IsUniqueViolation(err) {
 		return response.UserResponse{}, helper.NewConflict(usernameTaken)
@@ -355,6 +355,9 @@ func (s *authService) UpdateUser(ctx context.Context, id uuid.UUID, in request.U
 	}
 	user.Username = username
 	user.Role = in.Role
+	if in.StationScope != "" {
+		user.StationScope = entity.NormalizeScope(in.StationScope)
+	}
 	if in.IsActive != nil {
 		user.IsActive = *in.IsActive
 	}

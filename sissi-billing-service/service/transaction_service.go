@@ -206,6 +206,9 @@ func (s *transactionService) Void(ctx context.Context, actor helper.Actor, id uu
 				}
 			}
 		}
+		if err := voidMemberTime(ctx, s.members, trx, actor.Name); err != nil {
+			return err
+		}
 		// Dibayar pakai saldo atau ada poin loyalitas: kembalikan saldo & koreksi poin.
 		if trx.MemberId != nil && (trx.PaymentMethod == entity.PaymentBalance || trx.PointsEarned > 0 || trx.PointsRedeemed > 0) {
 			m, err := s.members.FindForUpdate(ctx, *trx.MemberId)

@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"fmt"
 	"time"
 
 	"sissi-billing/data/response"
@@ -11,6 +12,8 @@ import (
 )
 
 type ReportService interface {
+	// Monthly: rekap per bulan untuk satu tahun (bulan yang belum terjadi bernilai 0).
+	Monthly(ctx context.Context, year int) (response.MonthlyRecapResponse, error)
 	Dashboard(ctx context.Context) (response.DashboardResponse, error)
 	Report(ctx context.Context, from, to string) (response.ReportResponse, error)
 }
@@ -143,4 +146,48 @@ func (s *reportService) Report(ctx context.Context, fromStr, toStr string) (resp
 	}
 	out.TopProducts, err = s.reports.TopProducts(ctx, from, to, 10)
 	return out, err
+}
+
+func (s *reportService) Monthly(ctx context.Context, year int) (response.MonthlyRecapResponse, error) {
+	now := time.Now()
+	if year < 2000 || year > now.Year()+1 {
+		year = now.Year()
+	}
+	out := response.MonthlyRecapResponse{Year: year, Months: make([]response.MonthRecap, 0, 12)}
+	for m := time.January; m <= time.December; m++ {
+		from := time.Date(year, m, 1, 0, 0, 0, 0, time.Local)
+		row := response.MonthRecap{Month: int(m), Label: from.Format("2006-01")}
+		if from.Before(now) {
+			t, err := s.reports.Totals(ctx, from, from.AddDate(0, 1, 0))
+			if err != nil {
+				return out, err
+			}
+			row.Revenue, row.Rental, row.Fnb, row.Discount = t.Revenue, t.Rental, t.Fnb, t.Discount
+			row.Transactions, row.Sessions, row.PlaySeconds, row.Voided = t.Transactions, t.Sessions, t.PlaySeconds, t.Voided
+			row.Topups, row.BalanceUsed = t.Topups, t.BalanceUsed
+			// Uang yang benar-benar masuk: penjualan yang tidak dibayar pakai
+			// saldo + uang isi ulang saldo.
+			row.CashIn = t.Revenue - t.BalanceUsed + t.Topups
+			if t.Transactions > 0 {
+				row.AvgTicket = t.Revenue / t.Transactions
+			}
+		}
+		out.Months = append(out.Months, row)
+		out.Total.Revenue += row.Revenue
+		out.Total.Rental += row.Rental
+		out.Total.Fnb += row.Fnb
+		out.Total.Discount += row.Discount
+		out.Total.Transactions += row.Transactions
+		out.Total.Sessions += row.Sessions
+		out.Total.PlaySeconds += row.PlaySeconds
+		out.Total.Voided += row.Voided
+		out.Total.Topups += row.Topups
+		out.Total.BalanceUsed += row.BalanceUsed
+		out.Total.CashIn += row.CashIn
+	}
+	if out.Total.Transactions > 0 {
+		out.Total.AvgTicket = out.Total.Revenue / out.Total.Transactions
+	}
+	out.Total.Label = fmt.Sprintf("%d", year)
+	return out, nil
 }

@@ -10,7 +10,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-const userColumns = `id, tenant_id, name, username, password_hash, role, is_active, must_change_password, last_login_at, created_at, updated_at`
+const userColumns = `id, tenant_id, name, username, password_hash, role, is_active, must_change_password, last_login_at, created_at, updated_at, station_scope`
 
 // UserRepository: semua method disaring tenant di ctx, kecuali
 // FindByUsername (login memakai username yang unik global) dan TouchLogin.
@@ -38,7 +38,7 @@ type userConnection struct{ db *pgxpool.Pool }
 func NewUserRepository(db *pgxpool.Pool) UserRepository { return &userConnection{db: db} }
 
 func scanUser(row pgx.Row) (u entity.User, err error) {
-	err = row.Scan(&u.Id, &u.TenantId, &u.Name, &u.Username, &u.PasswordHash, &u.Role, &u.IsActive, &u.MustChangePassword, &u.LastLoginAt, &u.CreatedAt, &u.UpdatedAt)
+	err = row.Scan(&u.Id, &u.TenantId, &u.Name, &u.Username, &u.PasswordHash, &u.Role, &u.IsActive, &u.MustChangePassword, &u.LastLoginAt, &u.CreatedAt, &u.UpdatedAt, &u.StationScope)
 	return
 }
 
@@ -47,8 +47,8 @@ func (c *userConnection) Create(ctx context.Context, u entity.User) (entity.User
 	if err != nil {
 		return entity.User{}, err
 	}
-	return scanUser(conn(ctx, c.db).QueryRow(ctx, `INSERT INTO users (tenant_id, name, username, password_hash, role, is_active, must_change_password)
-		VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING `+userColumns, tid, u.Name, u.Username, u.PasswordHash, u.Role, u.IsActive, u.MustChangePassword))
+	return scanUser(conn(ctx, c.db).QueryRow(ctx, `INSERT INTO users (tenant_id, name, username, password_hash, role, is_active, must_change_password, station_scope)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING `+userColumns, tid, u.Name, u.Username, u.PasswordHash, u.Role, u.IsActive, u.MustChangePassword, entity.NormalizeScope(u.StationScope)))
 }
 
 func (c *userConnection) Update(ctx context.Context, u entity.User) (entity.User, error) {
@@ -57,8 +57,8 @@ func (c *userConnection) Update(ctx context.Context, u entity.User) (entity.User
 		return entity.User{}, err
 	}
 	return scanUser(conn(ctx, c.db).QueryRow(ctx, `UPDATE users SET name=$1, username=$2, password_hash=$3, role=$4,
-		is_active=$5, updated_at=NOW() WHERE id=$6 AND tenant_id=$7 AND deleted_at IS NULL RETURNING `+userColumns,
-		u.Name, u.Username, u.PasswordHash, u.Role, u.IsActive, u.Id, tid))
+		is_active=$5, station_scope=$8, updated_at=NOW() WHERE id=$6 AND tenant_id=$7 AND deleted_at IS NULL RETURNING `+userColumns,
+		u.Name, u.Username, u.PasswordHash, u.Role, u.IsActive, u.Id, tid, entity.NormalizeScope(u.StationScope)))
 }
 
 func (c *userConnection) Delete(ctx context.Context, id uuid.UUID) error {

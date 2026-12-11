@@ -42,8 +42,13 @@ type Session struct {
 	Note            string
 	CreatedBy       *uuid.UUID
 	MemberId        *uuid.UUID
-	CreatedAt       time.Time
-	UpdatedAt       time.Time
+	// MemberMinutes: menit yang diambil dari saldo waktu member saat sesi
+	// dimulai (sudah dibayar saat membeli, jadi tidak ditagih lagi).
+	// MemberMinutesReturned: sisa yang sudah dikembalikan ke member.
+	MemberMinutes         int
+	MemberMinutesReturned int
+	CreatedAt             time.Time
+	UpdatedAt             time.Time
 }
 
 // IsActive: sesi masih menempati stasiun (belum dibayar / dibatalkan).

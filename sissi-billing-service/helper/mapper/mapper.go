@@ -18,6 +18,7 @@ func User(u entity.User) response.UserResponse {
 		IsActive: u.IsActive, LastLoginAt: u.LastLoginAt, CreatedAt: u.CreatedAt,
 		IsPlatformAdmin:    u.IsActive && helper.IsPlatformAdmin(u.Username, u.TenantId),
 		MustChangePassword: u.MustChangePassword,
+		StationScope:       u.EffectiveScope(),
 	}
 }
 
@@ -40,6 +41,8 @@ func Setting(s entity.Setting) response.SettingResponse {
 		LoyaltyEnabled:        s.LoyaltyEnabled,
 		LoyaltyEarnPerRp:      s.LoyaltyEarnPerRp,
 		LoyaltyPointValueRp:   s.LoyaltyPointValueRp,
+		EnableConsole:         s.EnableConsole,
+		EnablePc:              s.EnablePc,
 		HasQris:               s.HasQris, QrisUpdatedAt: s.QrisUpdatedAt, UpdatedAt: s.UpdatedAt,
 	}
 }
@@ -156,7 +159,7 @@ func Transaction(t entity.Transaction, items []entity.TransactionItem) response.
 		Paid: t.Paid, ChangeAmount: t.ChangeAmount, PaymentMethod: t.PaymentMethod, PlaySeconds: t.PlaySeconds,
 		Status: t.Status, Note: t.Note, CashierName: t.CashierName, MemberId: t.MemberId,
 		PointsEarned: t.PointsEarned, PointsRedeemed: t.PointsRedeemed, PointsDiscount: t.PointsDiscount,
-		CreatedAt: t.CreatedAt, VoidedAt: t.VoidedAt,
+		CreatedAt: t.CreatedAt, VoidedAt: t.VoidedAt, BoughtMinutes: t.MemberTimeMinutes,
 	}
 	for _, it := range items {
 		out.Items = append(out.Items, response.TransactionItemResponse{
@@ -175,7 +178,7 @@ func RateRule(r entity.RateRule) response.RateRuleResponse {
 
 func Member(m entity.Member, st entity.MemberStats) response.MemberResponse {
 	return response.MemberResponse{
-		Id: m.Id, Code: m.Code, Name: m.Name, Phone: m.Phone, Balance: m.Balance, LoyaltyPoints: m.LoyaltyPoints,
+		Id: m.Id, Code: m.Code, Name: m.Name, Phone: m.Phone, Balance: m.Balance, LoyaltyPoints: m.LoyaltyPoints, TimeMinutes: m.TimeMinutes,
 		Note: m.Note, IsActive: m.IsActive, Visits: st.Visits, TotalSpent: st.TotalSpent, LastVisit: st.LastVisit, CreatedAt: m.CreatedAt,
 	}
 }
@@ -257,5 +260,12 @@ func AuditEntry(e entity.AuditEntry) response.AuditEntryResponse {
 	return response.AuditEntryResponse{
 		Id: e.Id, ActorId: e.ActorId, ActorName: e.ActorName, Action: e.Action, TenantId: e.TenantId,
 		TenantName: e.TenantName, Target: e.Target, Detail: detail, CreatedAt: e.CreatedAt,
+	}
+}
+
+func MemberTimeLedger(l entity.MemberTimeLedger) response.MemberTimeLedgerResponse {
+	return response.MemberTimeLedgerResponse{
+		Id: l.Id, Kind: l.Kind, DeltaMinutes: l.DeltaMinutes, BalanceAfter: l.BalanceAfter, TransactionId: l.TransactionId,
+		SessionId: l.SessionId, Note: l.Note, UserName: l.UserName, CreatedAt: l.CreatedAt,
 	}
 }

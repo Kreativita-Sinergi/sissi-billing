@@ -30,7 +30,11 @@ export interface User {
   is_platform_admin?: boolean
   /** Login berikutnya wajib ganti password (mis. setelah direset Admin Sissi). */
   must_change_password?: boolean
+  /** Stasiun yang boleh diatur: all (PS & PC) · console (PlayStation) · pc (PC warnet). Pemilik selalu all. */
+  station_scope?: StationScope
 }
+
+export type StationScope = 'all' | 'console' | 'pc'
 
 export type TenantStatus = 'trial' | 'active' | 'suspended'
 
@@ -95,6 +99,9 @@ export interface Settings {
   loyalty_enabled?: boolean
   loyalty_earn_per_rp?: number
   loyalty_point_value_rp?: number
+  /** Billing PlayStation / PC warnet menyala (minimal salah satu). Server lama: tidak ada = menyala. */
+  enable_console?: boolean
+  enable_pc?: boolean
   /** Gambar QRIS statis sudah di-upload (ambil lewat GET /settings/qris). */
   has_qris: boolean
   qris_updated_at: string | null
@@ -210,6 +217,9 @@ export interface Session {
   current_price_per_hour: number
   active_rate_name: string
   member_id: string | null
+  /** Menit dari saldo waktu member (sisa yang belum terpakai kembali saat dihentikan). */
+  member_minutes?: number
+  member_minutes_returned?: number
   min_minutes: number
   rounding_minutes: number
   booked_minutes: number
@@ -377,6 +387,10 @@ export interface Transaction {
   points_earned?: number
   points_redeemed?: number
   points_discount?: number
+  /** Saldo waktu member setelah membeli (hanya di respons beli). */
+  member_time_minutes?: number
+  /** Menit saldo waktu member yang dibeli di transaksi ini. */
+  bought_minutes?: number
   created_at: string
   voided_at: string | null
   items?: TransactionItem[]
@@ -498,6 +512,8 @@ export interface Member {
   phone: string
   balance: number
   loyalty_points?: number
+  /** Sisa saldo waktu main (menit). */
+  time_minutes?: number
   note: string
   is_active: boolean
   visits: number
@@ -543,6 +559,7 @@ export interface MemberLedger {
 
 export interface MemberDetail extends Member {
   ledger: MemberLedger[] | null
+  time_ledger?: MemberTimeLedger[] | null
 }
 
 // ── Admin Sissi (lintas rental) ─────────────────────────────────────────
@@ -864,4 +881,41 @@ export interface BranchesSummary {
   revenue_30d: number
   branches: BranchSummaryItem[]
   server_time: string
+}
+
+export interface MemberTimeLedger {
+  id: string
+  kind: 'buy' | 'use' | 'return' | 'adjust' | 'void' | string
+  delta_minutes: number
+  balance_after: number
+  transaction_id: string | null
+  session_id: string | null
+  note: string
+  user_name: string
+  created_at: string
+}
+
+/** `GET /reports/monthly?year=` */
+export interface MonthRecap {
+  month: number
+  label: string
+  revenue: number
+  rental: number
+  fnb: number
+  discount: number
+  transactions: number
+  sessions: number
+  play_seconds: number
+  voided: number
+  topups: number
+  balance_used: number
+  /** Uang masuk = pendapatan − dibayar pakai saldo + isi ulang saldo. */
+  cash_in: number
+  avg_ticket: number
+}
+
+export interface MonthlyRecap {
+  year: number
+  months: MonthRecap[]
+  total: MonthRecap
 }

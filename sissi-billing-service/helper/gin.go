@@ -38,11 +38,24 @@ type Actor struct {
 	Id   uuid.UUID
 	Name string
 	Role string
+	// Scope: stasiun yang boleh diatur (all · console · pc).
+	Scope string
+}
+
+// CanManage: aktor boleh mengatur stasiun jenis [kind] ("console" / "pc").
+func (a Actor) CanManage(kind string) bool {
+	if a.Role == "owner" || a.Scope == "" || a.Scope == "all" {
+		return true
+	}
+	if kind == "" {
+		kind = "console"
+	}
+	return a.Scope == kind
 }
 
 func GetActor(ctx *gin.Context) Actor {
 	id, _ := uuid.Parse(ctx.GetString("user_id"))
-	return Actor{Id: id, Name: ctx.GetString("user_name"), Role: ctx.GetString("role")}
+	return Actor{Id: id, Name: ctx.GetString("user_name"), Role: ctx.GetString("role"), Scope: ctx.GetString("station_scope")}
 }
 
 func QueryInt(ctx *gin.Context, key string, fallback int) int {

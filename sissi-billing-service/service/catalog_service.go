@@ -67,7 +67,9 @@ func (s *catalogService) SaveSetting(ctx context.Context, in request.SettingRequ
 	loyaltyEnabled := false
 	loyaltyEarnPerRp := int64(10000)
 	loyaltyPointValueRp := int64(500)
+	enableConsole, enablePc := true, true
 	if curErr == nil {
+		enableConsole, enablePc = current.EnableConsole, current.EnablePc
 		grace = current.PcOfflineGraceMinutes
 		loyaltyEnabled = current.LoyaltyEnabled
 		loyaltyEarnPerRp = current.LoyaltyEarnPerRp
@@ -75,6 +77,15 @@ func (s *catalogService) SaveSetting(ctx context.Context, in request.SettingRequ
 	}
 	if in.PcOfflineGraceMinutes != nil {
 		grace = *in.PcOfflineGraceMinutes
+	}
+	if in.EnableConsole != nil {
+		enableConsole = *in.EnableConsole
+	}
+	if in.EnablePc != nil {
+		enablePc = *in.EnablePc
+	}
+	if !enableConsole && !enablePc {
+		return response.SettingResponse{}, helper.NewBadRequest("Nyalakan minimal satu: billing PlayStation atau PC warnet")
 	}
 	if in.LoyaltyEnabled != nil {
 		loyaltyEnabled = *in.LoyaltyEnabled
@@ -93,6 +104,8 @@ func (s *catalogService) SaveSetting(ctx context.Context, in request.SettingRequ
 		LoyaltyEnabled:        loyaltyEnabled,
 		LoyaltyEarnPerRp:      loyaltyEarnPerRp,
 		LoyaltyPointValueRp:   loyaltyPointValueRp,
+		EnableConsole:         enableConsole,
+		EnablePc:              enablePc,
 	})
 	if err != nil {
 		return response.SettingResponse{}, err

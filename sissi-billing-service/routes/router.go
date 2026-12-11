@@ -76,6 +76,7 @@ func NewRouter(workerCtx context.Context, db *pgxpool.Pool, version, httpPort st
 	deviceService := service.NewDeviceService(deviceRepo, stationRepo, productRepo, pricingRepo, hub, realtimeService)
 	shiftService := service.NewShiftService(txManager, shiftRepo, memberRepo, realtimeService)
 	memberService := service.NewMemberService(txManager, memberRepo, settingRepo, realtimeService)
+	memberTimeService := service.NewMemberTimeService(txManager, memberRepo, pricingRepo, transactionRepo, settingRepo, numbers, realtimeService)
 	bookingService := service.NewBookingService(txManager, bookingRepo, stationRepo, memberRepo, pricingRepo, settingRepo,
 		sessionService, realtimeService)
 	publicService := service.NewPublicService(tenantRepo, settingRepo, stationRepo, pricingRepo, productRepo, deviceRepo,
@@ -119,6 +120,7 @@ func NewRouter(workerCtx context.Context, db *pgxpool.Pool, version, httpPort st
 	shiftController := controller.NewShiftController(shiftService, sessionService)
 	memberBookingController := controller.NewMemberBookingController(memberService, bookingService, catalogService)
 	adminController := controller.NewAdminController(adminService)
+	memberTimeController := controller.NewMemberTimeController(memberTimeService)
 	platformController := controller.NewPlatformController(platformService)
 	syncController := controller.NewSyncController(syncService)
 	outageController := controller.NewOutageController(outageService)
@@ -233,6 +235,7 @@ func NewRouter(workerCtx context.Context, db *pgxpool.Pool, version, httpPort st
 	auth.POST("/members", memberBookingController.CreateMember)
 	auth.PUT("/members/:id", memberBookingController.UpdateMember)
 	auth.POST("/members/:id/topup", memberBookingController.Topup)
+	auth.POST("/members/:id/time", memberTimeController.Buy)
 	auth.GET("/members/:id/points", memberBookingController.MemberPoints)
 	auth.POST("/members/:id/redeem-points", memberBookingController.RedeemPoints)
 
@@ -246,6 +249,7 @@ func NewRouter(workerCtx context.Context, db *pgxpool.Pool, version, httpPort st
 	// ── Khusus pemilik ───────────────────────────────────────────────────
 	owner := auth.Group("", middleware.OwnerOnly())
 	owner.GET("/reports", transactionController.Report)
+	owner.GET("/reports/monthly", transactionController.Monthly)
 	owner.GET("/branches/summary", branchController.Summary)
 	owner.POST("/branches/link", branchController.Link)
 	owner.POST("/transactions/:id/void", transactionController.Void)
@@ -271,6 +275,7 @@ func NewRouter(workerCtx context.Context, db *pgxpool.Pool, version, httpPort st
 
 	owner.DELETE("/members/:id", memberBookingController.DeleteMember)
 	owner.POST("/members/:id/adjust", memberBookingController.Adjust)
+	owner.POST("/members/:id/time/adjust", memberTimeController.Adjust)
 
 	owner.GET("/sync/status", syncController.Status)
 	owner.POST("/sync/key", syncController.CreateKey)

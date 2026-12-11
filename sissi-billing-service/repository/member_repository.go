@@ -10,7 +10,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-const memberColumns = `id, code, name, phone, balance, loyalty_points, note, is_active, created_at, updated_at`
+const memberColumns = `id, code, name, phone, balance, loyalty_points, note, is_active, created_at, updated_at, time_minutes`
 const ledgerColumns = `id, member_id, type, amount, bonus, balance_after, payment_method, paid, transaction_id, shift_id, note, user_name, created_at`
 const pointLedgerColumns = `id, member_id, transaction_id, delta, balance_after, kind, note, user_name, created_at`
 
@@ -37,6 +37,11 @@ type MemberRepository interface {
 	// ApplyPoints mengubah loyalty_points dan mencatat di member_point_ledger.
 	ApplyPoints(ctx context.Context, m entity.Member, l entity.MemberPointLedger) (entity.MemberPointLedger, error)
 	FindPointLedger(ctx context.Context, memberID uuid.UUID, limit int) ([]entity.MemberPointLedger, error)
+
+	// ApplyTime mengubah saldo waktu (members.time_minutes = l.BalanceAfter)
+	// dan mencatat mutasinya; panggil di dalam transaksi setelah FindForUpdate.
+	ApplyTime(ctx context.Context, memberID uuid.UUID, l entity.MemberTimeLedger) (entity.MemberTimeLedger, error)
+	FindTimeLedger(ctx context.Context, memberID uuid.UUID, limit int) ([]entity.MemberTimeLedger, error)
 }
 
 type memberConnection struct{ db *pgxpool.Pool }
@@ -44,7 +49,7 @@ type memberConnection struct{ db *pgxpool.Pool }
 func NewMemberRepository(db *pgxpool.Pool) MemberRepository { return &memberConnection{db: db} }
 
 func scanMember(row pgx.Row) (m entity.Member, err error) {
-	err = row.Scan(&m.Id, &m.Code, &m.Name, &m.Phone, &m.Balance, &m.LoyaltyPoints, &m.Note, &m.IsActive, &m.CreatedAt, &m.UpdatedAt)
+	err = row.Scan(&m.Id, &m.Code, &m.Name, &m.Phone, &m.Balance, &m.LoyaltyPoints, &m.Note, &m.IsActive, &m.CreatedAt, &m.UpdatedAt, &m.TimeMinutes)
 	return
 }
 
@@ -272,6 +277,50 @@ func (c *memberConnection) FindPointLedger(ctx context.Context, memberID uuid.UU
 	out := []entity.MemberPointLedger{}
 	for rows.Next() {
 		l, err := scanPointLedger(rows)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, l)
+	}
+	return out, rows.Err()
+}
+
+const timeLedgerColumns = `id, member_id, kind, delta_minutes, balance_after, transaction_id, session_id, note, user_name, created_at`
+
+func scanTimeLedger(row pgx.Row) (l entity.MemberTimeLedger, err error) {
+	err = row.Scan(&l.Id, &l.MemberId, &l.Kind, &l.DeltaMinutes, &l.BalanceAfter, &l.TransactionId, &l.SessionId, &l.Note, &l.UserName, &l.CreatedAt)
+	return
+}
+
+func (c *memberConnection) ApplyTime(ctx context.Context, memberID uuid.UUID, l entity.MemberTimeLedger) (entity.MemberTimeLedger, error) {
+	tid, err := tenantID(ctx)
+	if err != nil {
+		return entity.MemberTimeLedger{}, err
+	}
+	db := conn(ctx, c.db)
+	if _, err := db.Exec(ctx, `UPDATE members SET time_minutes=$1, updated_at=NOW() WHERE id=$2 AND tenant_id=$3`,
+		l.BalanceAfter, memberID, tid); err != nil {
+		return entity.MemberTimeLedger{}, err
+	}
+	return scanTimeLedger(db.QueryRow(ctx, `INSERT INTO member_time_ledger (tenant_id, member_id, kind, delta_minutes, balance_after,
+		transaction_id, session_id, note, user_name) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING `+timeLedgerColumns,
+		tid, memberID, l.Kind, l.DeltaMinutes, l.BalanceAfter, l.TransactionId, l.SessionId, l.Note, l.UserName))
+}
+
+func (c *memberConnection) FindTimeLedger(ctx context.Context, memberID uuid.UUID, limit int) ([]entity.MemberTimeLedger, error) {
+	tid, err := tenantID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := conn(ctx, c.db).Query(ctx, `SELECT `+timeLedgerColumns+` FROM member_time_ledger
+		WHERE member_id=$1 AND tenant_id=$2 ORDER BY created_at DESC LIMIT $3`, memberID, tid, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []entity.MemberTimeLedger{}
+	for rows.Next() {
+		l, err := scanTimeLedger(rows)
 		if err != nil {
 			return nil, err
 		}

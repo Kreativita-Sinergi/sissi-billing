@@ -29,7 +29,7 @@ const (
 var SyncTables = []string{
 	"settings", "rate_plans", "rate_rules", "packages", "products", "stations",
 	"members", "shifts", "sessions", "session_events", "session_orders", "session_pauses",
-	"transactions", "transaction_items", "member_ledger", "bookings",
+	"transactions", "transaction_items", "member_ledger", "bookings", "member_time_ledger",
 }
 
 // IsSyncTable: tabel boleh diterima /sync/push.

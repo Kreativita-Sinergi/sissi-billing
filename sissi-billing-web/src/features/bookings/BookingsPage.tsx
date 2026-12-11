@@ -1,4 +1,5 @@
 import { CalendarDays, CalendarPlus, CalendarRange, ChevronLeft, ChevronRight, Clock3, UserCheck } from 'lucide-react'
+import { useStationAccess } from '@/hooks/useStationAccess'
 import { motion } from 'motion/react'
 import { useState } from 'react'
 import { errorMessage } from '@/api/client'
@@ -26,7 +27,8 @@ export default function BookingsPage() {
   const [form, setForm] = useState<FormState>(null)
   const [detail, setDetail] = useState<Booking | null>(null)
   const stationsMap = useRealtime((s) => s.stations)
-  const stations = sortStations(stationsMap).filter((s) => s.is_active)
+  const access = useStationAccess()
+  const stations = sortStations(stationsMap).filter((s) => s.is_active && access.allows(s))
   const q = useBookingsOn(date)
   const bookings = q.data ?? []
   const today = sameDay(date, new Date(now))

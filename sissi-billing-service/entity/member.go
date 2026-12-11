@@ -27,10 +27,12 @@ type Member struct {
 	Phone         string
 	Balance       int64
 	LoyaltyPoints int64
-	Note          string
-	IsActive      bool
-	CreatedAt     time.Time
-	UpdatedAt     time.Time
+	// TimeMinutes: sisa saldo waktu main yang sudah dibeli.
+	TimeMinutes int
+	Note        string
+	IsActive    bool
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
 }
 
 type MemberPointLedger struct {
@@ -62,6 +64,28 @@ type MemberLedger struct {
 	Paid          int64
 	TransactionId *uuid.UUID
 	ShiftId       *uuid.UUID
+	Note          string
+	UserName      string
+	CreatedAt     time.Time
+}
+
+// Jenis mutasi saldo waktu member.
+const (
+	TimeBuy    = "buy"
+	TimeUse    = "use"
+	TimeReturn = "return"
+	TimeAdjust = "adjust"
+	TimeVoid   = "void"
+)
+
+type MemberTimeLedger struct {
+	Id            uuid.UUID
+	MemberId      uuid.UUID
+	Kind          string
+	DeltaMinutes  int
+	BalanceAfter  int
+	TransactionId *uuid.UUID
+	SessionId     *uuid.UUID
 	Note          string
 	UserName      string
 	CreatedAt     time.Time

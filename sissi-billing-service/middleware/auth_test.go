@@ -27,6 +27,10 @@ func (f fakeTenants) ForUser(_ context.Context, id uuid.UUID) (entity.Tenant, er
 	return t, nil
 }
 
+func (f fakeTenants) UserScope(context.Context, uuid.UUID) (string, error) {
+	return entity.ScopeAll, nil
+}
+
 func (f fakeTenants) Find(context.Context, uuid.UUID) (entity.Tenant, error) {
 	return entity.Tenant{}, nil
 }

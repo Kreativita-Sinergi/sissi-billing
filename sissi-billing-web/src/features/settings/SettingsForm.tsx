@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { Save, Star, Store } from 'lucide-react'
+import { Gamepad2, Monitor, Save, Star, Store } from 'lucide-react'
 import { useState } from 'react'
 import { api, errorMessage } from '@/api/client'
 import { qk } from '@/api/hooks'
@@ -47,6 +47,8 @@ export function SettingsForm({ setting, enabled }: { setting: Settings; enabled:
   const [loyaltyEnabled, setLoyaltyEnabled] = useState(setting.loyalty_enabled ?? false)
   const [earnPerRp, setEarnPerRp] = useState(setting.loyalty_earn_per_rp ?? 10000)
   const [pointValueRp, setPointValueRp] = useState(setting.loyalty_point_value_rp ?? 500)
+  const [enableConsole, setEnableConsole] = useState(setting.enable_console ?? true)
+  const [enablePc, setEnablePc] = useState(setting.enable_pc ?? true)
   const [saving, setSaving] = useState(false)
 
   const taxValue = Number(tax.replace(',', '.')) || 0
@@ -63,6 +65,8 @@ export function SettingsForm({ setting, enabled }: { setting: Settings; enabled:
     loyalty_enabled: loyaltyEnabled,
     loyalty_earn_per_rp: earnPerRp,
     loyalty_point_value_rp: pointValueRp,
+    enable_console: enableConsole,
+    enable_pc: enablePc,
   }
   const dirty =
     body.business_name !== setting.business_name ||
@@ -76,7 +80,9 @@ export function SettingsForm({ setting, enabled }: { setting: Settings; enabled:
     grace !== (setting.pc_offline_grace_minutes ?? 10) ||
     loyaltyEnabled !== (setting.loyalty_enabled ?? false) ||
     earnPerRp !== (setting.loyalty_earn_per_rp ?? 10000) ||
-    pointValueRp !== (setting.loyalty_point_value_rp ?? 500)
+    pointValueRp !== (setting.loyalty_point_value_rp ?? 500) ||
+    enableConsole !== (setting.enable_console ?? true) ||
+    enablePc !== (setting.enable_pc ?? true)
 
   const save = async () => {
     if (!body.business_name) return toast.error('Gagal', 'Nama rental wajib diisi')
@@ -110,6 +116,23 @@ export function SettingsForm({ setting, enabled }: { setting: Settings; enabled:
           <Field label="Telepon">
             <Input value={phone} inputMode="tel" onChange={(e) => setPhone(e.target.value)} />
           </Field>
+        </div>
+        <div className="space-y-3 rounded-2xl border border-line bg-surface-alt/60 p-4">
+          <div>
+            <p className="text-[14px] font-bold">Jenis usaha</p>
+            <p className="text-[12.5px] text-sub">Matikan yang tidak dipakai: stasiunnya disembunyikan dari Monitor, Booking, dan Beranda. Data lama tetap tersimpan.</p>
+          </div>
+          <label className="flex cursor-pointer items-center gap-3">
+            <Gamepad2 className="size-5 text-primary" />
+            <span className="min-w-0 flex-1 text-[14px] font-bold">Billing PlayStation</span>
+            <Switch checked={enableConsole} onCheckedChange={(v) => (v || enablePc) && setEnableConsole(v)} disabled={!enabled} />
+          </label>
+          <label className="flex cursor-pointer items-center gap-3">
+            <Monitor className="size-5 text-primary" />
+            <span className="min-w-0 flex-1 text-[14px] font-bold">Billing PC warnet</span>
+            <Switch checked={enablePc} onCheckedChange={(v) => (v || enableConsole) && setEnablePc(v)} disabled={!enabled} />
+          </label>
+          {!enableConsole || !enablePc ? <p className="text-[12.5px] text-muted">Minimal satu jenis harus menyala.</p> : null}
         </div>
         <Field label="Peringatan sebelum waktu habis" hint={warn === 0 ? 'Peringatan dimatikan' : `TV dan monitor memberi tahu ${warn} menit sebelum paket habis`}>
           <MinuteSlider value={warn} min={0} max={30} onChange={setWarn} disabled={!enabled} />

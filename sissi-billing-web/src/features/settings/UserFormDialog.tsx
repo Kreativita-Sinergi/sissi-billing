@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { Crown, ReceiptText, UserRound } from 'lucide-react'
+import { Crown, Gamepad2, Layers, Monitor, ReceiptText, UserRound } from 'lucide-react'
 import { useState } from 'react'
 import { api, errorMessage } from '@/api/client'
 import { qk } from '@/api/hooks'
@@ -10,7 +10,7 @@ import { Field, Input } from '@/components/ui/input'
 import { Segmented, Switch } from '@/components/ui/misc'
 import { toast } from '@/components/ui/toast'
 import { useAuth } from '@/store/auth'
-import type { Role, User } from '@/types/api'
+import type { Role, StationScope, User } from '@/types/api'
 
 interface Props {
   open: boolean
@@ -34,6 +34,7 @@ function UserFormBody({ onOpenChange, user }: Props) {
   const [password, setPassword] = useState('')
   const [role, setRole] = useState<Role>(user?.role ?? 'kasir')
   const [active, setActive] = useState(user?.is_active ?? true)
+  const [scope, setScope] = useState<StationScope>(user?.station_scope ?? 'all')
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [deleting, setDeleting] = useState(false)
@@ -44,7 +45,7 @@ function UserFormBody({ onOpenChange, user }: Props) {
     setSaving(true)
     setError(null)
     try {
-      const body = { name: name.trim(), username: username.trim(), password, role, is_active: active }
+      const body = { name: name.trim(), username: username.trim(), password, role, is_active: active, station_scope: role === 'owner' ? 'all' : scope }
       const saved = editing ? await api.put<User>(`/users/${user.id}`, body) : await api.post<User>('/users', body)
       if (isMe && saved) updateMe({ ...me, ...saved })
       void qc.invalidateQueries({ queryKey: qk.users })
@@ -123,6 +124,27 @@ function UserFormBody({ onOpenChange, user }: Props) {
             {isMe ? 'Peran akun Anda sendiri tidak bisa diubah.' : role === 'owner' ? 'Bisa melihat laporan dan mengubah data master.' : 'Mengurus sesi main dan pembayaran.'}
           </p>
         </div>
+        {role === 'kasir' ? (
+          <div>
+            <span className="mb-1.5 block text-[13px] font-bold text-ink">Boleh mengatur</span>
+            <Segmented<StationScope>
+              value={scope}
+              onChange={setScope}
+              options={[
+                { value: 'all', label: 'PS & PC', icon: <Layers /> },
+                { value: 'console', label: 'PlayStation', icon: <Gamepad2 /> },
+                { value: 'pc', label: 'PC warnet', icon: <Monitor /> },
+              ]}
+            />
+            <p className="mt-1 text-[12.5px] text-muted">
+              {scope === 'all'
+                ? 'Kasir ini mengurus stasiun PlayStation dan PC warnet.'
+                : scope === 'console'
+                  ? 'Kasir ini hanya melihat dan mengatur stasiun PlayStation.'
+                  : 'Kasir ini hanya melihat dan mengatur PC warnet.'}
+            </p>
+          </div>
+        ) : null}
         {!isMe ? (
           <label className="flex cursor-pointer items-center gap-3 rounded-xl bg-surface-alt p-3">
             <div className="min-w-0 flex-1">

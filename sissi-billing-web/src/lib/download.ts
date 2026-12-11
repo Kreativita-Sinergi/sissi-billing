@@ -42,5 +42,5 @@ export const GUIDE_PDF = {
   url: '/panduan-sissi-billing.pdf',
   shortUrl: 'billing.sissi.id/panduan',
   pages: 27,
-  size: '3,5 MB',
+  size: '3,6 MB',
 }

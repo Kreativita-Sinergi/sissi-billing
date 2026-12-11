@@ -172,6 +172,7 @@ func buildSessionView(sess entity.Session, orders []entity.SessionOrder, now tim
 		BookedMinutes: sess.BookedMinutes, StartedAt: sess.StartedAt, EndsAt: sess.EndsAt, EndedAt: sess.EndedAt,
 		PausedAt: sess.PausedAt, PlayedSeconds: sess.PlayedSeconds(now), RemainingSeconds: sess.RemainingSeconds(now),
 		RentalAmount: pb.rental(sess, now), CurrentPricePerHour: price, ActiveRateName: rateName, MemberId: sess.MemberId,
+		MemberMinutes: sess.MemberMinutes, MemberMinutesReturned: sess.MemberMinutesReturned,
 		Note: sess.Note, Orders: []response.SessionOrderResponse{}, ServerTime: now,
 	}
 	for _, o := range orders {

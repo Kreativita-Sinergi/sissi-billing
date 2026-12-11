@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { SCOPE_LABEL } from '@/hooks/useStationAccess'
 import { UserPlus } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useState } from 'react'
@@ -69,6 +70,7 @@ export default function UsersPage() {
                   <p className="truncate text-[13px] text-sub">@{u.username}</p>
                   <div className="mt-1.5 flex flex-wrap gap-1.5">
                     <Pill tone={owner ? 'primary' : 'dark'}>{owner ? 'Pemilik' : 'Kasir'}</Pill>
+                    {!owner && u.station_scope && u.station_scope !== 'all' ? <Pill tone="info">{SCOPE_LABEL[u.station_scope]}</Pill> : null}
                     {!u.is_active ? <Pill tone="danger">Nonaktif</Pill> : null}
                   </div>
                 </div>

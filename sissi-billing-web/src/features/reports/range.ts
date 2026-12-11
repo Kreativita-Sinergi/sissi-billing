@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { Fmt } from '@/lib/format'
-import type { Report } from '@/types/api'
+import type { MonthlyRecap, MonthRecap, Report } from '@/types/api'
 import { downloadCsv } from '@/lib/csv'
 import { list } from '@/api/client'
 
@@ -25,7 +25,24 @@ export function presets(today: Date): Preset[] {
     { label: '7 hari', from: iso(addDays(t, -6)), to: iso(t) },
     { label: '30 hari', from: iso(addDays(t, -29)), to: iso(t) },
     { label: 'Bulan ini', from: iso(new Date(t.getFullYear(), t.getMonth(), 1)), to: iso(t) },
+    { label: 'Bulan lalu', ...monthRange(t.getFullYear(), t.getMonth() - 1, t) },
   ]
+}
+
+export const MONTHS = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember']
+
+/** Rentang satu bulan penuh (month 0–11, boleh negatif/lebih), dipotong sampai [today]. */
+export function monthRange(year: number, month: number, today: Date): { from: string; to: string } {
+  const first = new Date(year, month, 1)
+  const last = new Date(first.getFullYear(), first.getMonth() + 1, 0)
+  const t = startOfDay(today)
+  return { from: Fmt.isoDate(first), to: Fmt.isoDate(last > t ? t : last) }
+}
+
+/** "2026-03" → "Maret 2026". */
+export const monthLabel = (ym: string) => {
+  const [y, m] = ym.split('-').map(Number)
+  return `${MONTHS[(m ?? 1) - 1]} ${y}`
 }
 
 interface RangeState {
@@ -35,6 +52,7 @@ interface RangeState {
 }
 
 /** Rentang laporan bertahan selama aplikasi terbuka (seperti ReportRange di Flutter). Default 7 hari. */
+// Bawaan: 7 hari (indeks 2).
 export const useReportRange = create<RangeState>()((set) => {
   const p = presets(new Date())[2]
   return { from: p.from, to: p.to, set: (from, to) => set(from <= to ? { from, to } : { from: to, to: from }) }
@@ -64,5 +82,17 @@ export function exportReportCsv(r: Report) {
     ...section('Metode bayar', ['Metode', 'Total', 'Transaksi'], list(r.by_payment_method).map((e) => [Fmt.paymentMethod(e.name), e.value, e.count])),
     ...section('Produk terlaris', ['Produk', 'Pendapatan', 'Terjual'], list(r.top_products).map((e) => [e.name, e.value, e.count])),
     ...section('Per kasir', ['Kasir', 'Total', 'Transaksi'], list(r.by_cashier).map((e) => [e.name, e.value, e.count])),
+  ])
+}
+
+/** Ekspor rekap bulanan satu tahun ke CSV. */
+export function exportMonthlyCsv(r: MonthlyRecap) {
+  const row = (label: string, m: MonthRecap) => [label, m.revenue, m.rental, m.fnb, m.discount, m.transactions, m.sessions, hours1(m.play_seconds), m.topups, m.balance_used, m.cash_in, m.voided]
+  downloadCsv(`rekap_bulanan_${r.year}.csv`, [
+    ['Rekap bulanan Sissi Billing', String(r.year)],
+    [],
+    ['Bulan', 'Pendapatan', 'Sewa', 'F&B', 'Diskon', 'Transaksi', 'Sesi', 'Jam main', 'Isi ulang saldo', 'Dibayar pakai saldo', 'Uang masuk', 'Dibatalkan'],
+    ...r.months.map((m) => row(MONTHS[m.month - 1], m)),
+    row('Total', r.total),
   ])
 }

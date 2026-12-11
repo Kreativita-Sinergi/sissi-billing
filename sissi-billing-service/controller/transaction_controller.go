@@ -19,6 +19,7 @@ type TransactionController interface {
 	Void(ctx *gin.Context)
 	Dashboard(ctx *gin.Context)
 	Report(ctx *gin.Context)
+	Monthly(ctx *gin.Context)
 }
 
 type transactionController struct {
@@ -71,5 +72,11 @@ func (c *transactionController) Dashboard(ctx *gin.Context) {
 func (c *transactionController) Report(ctx *gin.Context) {
 	handleList(ctx, func() (response.ReportResponse, error) {
 		return c.reports.Report(ctx.Request.Context(), ctx.Query("from"), ctx.Query("to"))
+	})
+}
+
+func (c *transactionController) Monthly(ctx *gin.Context) {
+	handleList(ctx, func() (response.MonthlyRecapResponse, error) {
+		return c.reports.Monthly(ctx.Request.Context(), helper.QueryInt(ctx, "year", 0))
 	})
 }

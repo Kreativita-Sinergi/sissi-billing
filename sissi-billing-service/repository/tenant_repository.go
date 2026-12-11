@@ -24,6 +24,8 @@ type TenantRepository interface {
 	// FindByUser: tenant pemilik akun yang masih aktif (tidak dihapus /
 	// dinonaktifkan). Dipakai middleware di setiap request.
 	FindByUser(ctx context.Context, userID uuid.UUID) (entity.Tenant, error)
+	// UserScope: stasiun yang boleh diatur akun (users.station_scope).
+	UserScope(ctx context.Context, userID uuid.UUID) (string, error)
 }
 
 type tenantConnection struct{ db *pgxpool.Pool }
@@ -74,4 +76,9 @@ func (c *tenantConnection) FindBySlug(ctx context.Context, slug string) (entity.
 func (c *tenantConnection) FindByUser(ctx context.Context, userID uuid.UUID) (entity.Tenant, error) {
 	return scanTenant(conn(ctx, c.db).QueryRow(ctx, `SELECT `+tenantColumns+` FROM users u JOIN tenants t ON t.id = u.tenant_id
 		WHERE u.id=$1 AND u.deleted_at IS NULL AND u.is_active`, userID))
+}
+
+func (c *tenantConnection) UserScope(ctx context.Context, userID uuid.UUID) (scope string, err error) {
+	err = conn(ctx, c.db).QueryRow(ctx, `SELECT station_scope FROM users WHERE id=$1 AND deleted_at IS NULL`, userID).Scan(&scope)
+	return entity.NormalizeScope(scope), err
 }

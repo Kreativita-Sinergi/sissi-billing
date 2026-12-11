@@ -218,6 +218,7 @@ Rute bertanda 👑 hanya untuk `role = owner`.
 | POST | `/transactions/sale` | Jual F&B tanpa sesi: `{items:[{product_id, qty}], customer_name, discount, payment_method, paid}` |
 | POST 👑 | `/transactions/:id/void` | Batalkan transaksi (stok dikembalikan) |
 | GET 👑 | `/reports?from=YYYY-MM-DD&to=YYYY-MM-DD` | `ReportResponse` |
+| GET 👑 | `/reports/monthly?year=YYYY` | `MonthlyRecapResponse`: 12 bulan (`revenue, rental, fnb, discount, transactions, sessions, play_seconds, voided, topups, balance_used, cash_in, avg_ticket`) + `total` |
 | GET / POST 👑 / PUT 👑 / DELETE 👑 | `/products`, `/packages`, `/rate-plans` | Data master |
 | GET / PUT 👑 | `/settings` | Pengaturan rental |
 | GET · PUT 👑 · DELETE 👑 | `/settings/qris` | Gambar QRIS statis `{image}` (data URL PNG/JPEG/WebP, ≤ 1 MB). `GET` → `{image, updated_at}`; `/settings` hanya membawa `has_qris`. |
@@ -239,6 +240,8 @@ Rute bertanda 👑 hanya untuk `role = owner`.
 | GET | `/members/:id` | Detail + 100 mutasi saldo terakhir |
 | POST / PUT | `/members`, `/members/:id` | `{code?, name, phone, note, is_active}` (kode otomatis `M0001` bila kosong) |
 | POST | `/members/:id/topup` | `{amount, bonus, payment_method, note}` — saldo bertambah `amount + bonus`; isi ulang tunai masuk kas shift |
+| POST | `/members/:id/time` | Beli saldo waktu main: `{package_id}` atau `{minutes, price}` + `{payment_method (cash/qris/transfer/debit/balance), paid, discount}` → `TransactionResponse` (masuk laporan & shift; dibatalkan = saldo waktu yang tersisa ditarik) |
+| POST 👑 | `/members/:id/time/adjust` | `{minutes (±), note}` — koreksi saldo waktu |
 | POST 👑 | `/members/:id/adjust` | `{amount (+/-), note}` koreksi saldo |
 | DELETE 👑 | `/members/:id` | Hanya bila saldo 0 |
 | GET | `/bookings?from&to` | Booking pada rentang tanggal |
@@ -447,3 +450,18 @@ dihitung dengan cara yang sama untuk rentang waktu yang akan dimainkan.
 dua potret server.
 
 `StationResponse.next_booking` (bila ada, ≤ 24 jam ke depan): `{id, customer_name, start_at, end_at, duration_minutes}`.
+
+## Akses kasir, jenis usaha, saldo waktu member
+
+- **Jenis usaha**: `settings.enable_console` / `enable_pc` (minimal satu `true`). Jenis yang mati
+  tidak bisa memulai sesi baru (409) dan disembunyikan di kasir web.
+- **Akses kasir**: `users.station_scope` = `all` · `console` · `pc` (`UserRequest.station_scope`,
+  ikut di `UserResponse`). Pemilik selalu `all`. Dibaca dari database di setiap request, jadi
+  perubahan langsung berlaku. Semua aksi sesi (mulai, tambah, jeda, stop, pindah, batal, pesanan,
+  bayar, setujui panggilan TV) pada stasiun di luar akses → 403.
+- **Saldo waktu member**: `members.time_minutes`, mutasinya di `MemberDetailResponse.time_ledger`
+  (`buy · use · return · adjust · void`). Mulai sesi dengan
+  `{billing_mode: "package", member_id, use_member_time: true, minutes?}` (`minutes` kosong = semua
+  saldo); tambah waktu dengan `{use_member_time: true, minutes?}`. Sesi mencatat `member_minutes`;
+  menit itu tidak ditagih lagi. Saat sesi dihentikan / dibayar sebelum habis, sisa menit penuh
+  kembali ke member (`member_minutes_returned`); sesi dibatalkan = semua kembali.

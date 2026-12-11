@@ -28,6 +28,8 @@ type UserRequest struct {
 	Password string `json:"password"`
 	Role     string `json:"role" binding:"required,oneof=owner kasir"`
 	IsActive *bool  `json:"is_active"`
+	// StationScope: all · console · pc. Kosong = all (saat ubah: tidak diubah).
+	StationScope string `json:"station_scope" binding:"omitempty,oneof=all console pc"`
 }
 
 type ChangePasswordRequest struct {
@@ -50,6 +52,9 @@ type SettingRequest struct {
 	LoyaltyEnabled        *bool  `json:"loyalty_enabled"`
 	LoyaltyEarnPerRp      *int64 `json:"loyalty_earn_per_rp" binding:"omitempty,min=0"`
 	LoyaltyPointValueRp   *int64 `json:"loyalty_point_value_rp" binding:"omitempty,min=0"`
+	// Billing PlayStation / PC warnet menyala. nil = tidak diubah.
+	EnableConsole *bool `json:"enable_console"`
+	EnablePc      *bool `json:"enable_pc"`
 }
 
 type RatePlanRequest struct {
@@ -115,11 +120,35 @@ type StartSessionRequest struct {
 	CustomerName string     `json:"customer_name"`
 	Note         string     `json:"note"`
 	MemberId     *uuid.UUID `json:"member_id"`
+	// UseMemberTime: main memakai saldo waktu member (billing_mode package).
+	// Minutes = menit yang diambil; 0 = seluruh saldo waktu member.
+	UseMemberTime bool `json:"use_member_time"`
 }
 
 type ExtendSessionRequest struct {
 	PackageId *uuid.UUID `json:"package_id"`
 	Minutes   int        `json:"minutes"`
+	// UseMemberTime: tambah waktu dari saldo waktu member sesi ini
+	// (Minutes 0 = seluruh saldonya).
+	UseMemberTime bool `json:"use_member_time"`
+}
+
+// BuyMemberTimeRequest: member membeli saldo waktu main (paket atau menit bebas).
+type BuyMemberTimeRequest struct {
+	PackageId *uuid.UUID `json:"package_id"`
+	// Menit & harga bebas bila tanpa paket.
+	Minutes       int    `json:"minutes" binding:"min=0,max=100000"`
+	Price         int64  `json:"price" binding:"min=0"`
+	Discount      int64  `json:"discount" binding:"min=0"`
+	PaymentMethod string `json:"payment_method" binding:"required,oneof=cash qris transfer debit balance"`
+	Paid          int64  `json:"paid" binding:"min=0"`
+	Note          string `json:"note"`
+}
+
+// AdjustMemberTimeRequest: koreksi saldo waktu (positif menambah, negatif mengurangi).
+type AdjustMemberTimeRequest struct {
+	Minutes int    `json:"minutes" binding:"required"`
+	Note    string `json:"note" binding:"required"`
 }
 
 type MoveSessionRequest struct {

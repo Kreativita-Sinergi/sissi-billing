@@ -15,6 +15,7 @@ import { DonutChart, HourlyAreaChart, RankingBars, RevenueBarChart } from '@/fea
 import { KpiCard } from '@/features/dashboard/KpiCard'
 import { BranchesCard } from './BranchesCard'
 import { DateRangeBar } from './DateRangeBar'
+import { MonthlyRecapCard } from './MonthlyRecapCard'
 import { exportReportCsv, parseDay, useReportRange } from './range'
 
 export default function ReportsPage() {
@@ -55,6 +56,9 @@ export default function ReportsPage() {
           <ReportBody report={q.data} />
         </motion.div>
       )}
+      <div className="mt-[18px]">
+        <MonthlyRecapCard onPickMonth={set} />
+      </div>
     </div>
   )
 }

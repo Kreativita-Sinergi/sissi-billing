@@ -1,9 +1,9 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { ArrowLeftRight, CalendarDays, Clock3, Coffee, CookingPot, Cookie, CupSoda, Infinity as InfinityIcon, Info, MessageSquare, Minus, Package, PlayCircle, Plus, Search, Timer, TimerReset, UserRound } from 'lucide-react'
+import { ArrowLeftRight, CalendarDays, Clock3, Coffee, CookingPot, Cookie, CupSoda, Hourglass, Infinity as InfinityIcon, Info, MessageSquare, Minus, Package, PlayCircle, Plus, Search, Timer, TimerReset, UserRound } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useState, type ReactNode } from 'react'
 import { errorMessage } from '@/api/client'
-import { packagesFor, usePackages, useProducts } from '@/api/hooks'
+import { packagesFor, useMembers, usePackages, useProducts } from '@/api/hooks'
 import { MemberPicker } from '@/components/MemberPicker'
 import { Pill } from '@/components/ui/badges'
 import { Button } from '@/components/ui/button'
@@ -32,7 +32,7 @@ const grid = 'grid grid-cols-2 gap-2.5 sm:grid-cols-3'
 
 // ── Mulai sesi ──────────────────────────────────────────────────────────────
 
-type StartMode = 'package' | 'custom' | 'open'
+type StartMode = 'package' | 'custom' | 'open' | 'member'
 
 export function StartSessionDialog({ station: s, onClose }: DialogProps) {
   const packages = packagesFor(usePackages().data ?? [], s.console_type)
@@ -46,10 +46,15 @@ export function StartSessionDialog({ station: s, onClose }: DialogProps) {
   const [memberId, setMemberId] = useState<string | null>(null)
   const [showMember, setShowMember] = useState(false)
   const [loading, setLoading] = useState(false)
+  // Mode saldo member: 0 = pakai semua saldo waktu.
+  const [takeMinutes, setTakeMinutes] = useState(0)
+  const member = (useMembers().data ?? []).find((m) => m.id === memberId) ?? null
+  const memberTime = member?.time_minutes ?? 0
+  const take = takeMinutes > 0 ? Math.min(takeMinutes, memberTime) : memberTime
 
   const selected = mode === 'package' ? (packages.find((p) => p.id === packageId) ?? packages[0] ?? null) : null
-  const dur = mode === 'package' ? selected?.duration_minutes : mode === 'custom' ? minutes : undefined
-  const price = mode === 'package' ? selected?.price : mode === 'custom' ? priceFor(minutes, s.price_per_hour) : undefined
+  const dur = mode === 'package' ? selected?.duration_minutes : mode === 'custom' ? minutes : mode === 'member' ? take : undefined
+  const price = mode === 'package' ? selected?.price : mode === 'custom' ? priceFor(minutes, s.price_per_hour) : mode === 'member' ? 0 : undefined
   const endsAt = dur != null ? new Date(now + dur * 60_000) : null
   const special = hasSpecialRate(s)
   const next = s.next_booking
@@ -61,11 +66,16 @@ export function StartSessionDialog({ station: s, onClose }: DialogProps) {
       return
     }
     if (mode === 'custom' && minutes < 1) return
+    if (mode === 'member' && (!member || memberTime <= 0)) {
+      toast.error(member ? 'Saldo waktu kosong' : 'Pilih member', member ? 'Beli paket waktu untuk member ini di menu Member & Saldo.' : 'Mode ini memakai saldo waktu milik member.')
+      return
+    }
     setLoading(true)
     const ok = await sessionActions.start(s, {
       mode: mode === 'open' ? 'open' : 'package',
       packageId: mode === 'package' ? selected?.id : undefined,
-      minutes: mode === 'custom' ? minutes : undefined,
+      minutes: mode === 'custom' ? minutes : mode === 'member' && takeMinutes > 0 ? take : undefined,
+      memberTime: mode === 'member',
       customer: customer.trim(),
       note: note.trim(),
       memberId,
@@ -99,6 +109,7 @@ export function StartSessionDialog({ station: s, onClose }: DialogProps) {
           { value: 'package', label: 'Paket', icon: <Package /> },
           { value: 'custom', label: 'Durasi bebas', icon: <Timer /> },
           { value: 'open', label: 'Argo (bayar akhir)', icon: <InfinityIcon /> },
+          { value: 'member', label: 'Saldo member', icon: <Hourglass /> },
         ]}
       />
       <div className="mt-4">
@@ -149,6 +160,42 @@ export function StartSessionDialog({ station: s, onClose }: DialogProps) {
                   </div>
                 </Field>
               </div>
+            ) : mode === 'member' ? (
+              <div className="space-y-3">
+                <Field label="Member">
+                  <MemberPicker
+                    value={memberId}
+                    onChange={(m) => {
+                      setMemberId(m?.id ?? null)
+                      setTakeMinutes(0)
+                      if (m) setCustomer(m.name)
+                    }}
+                  />
+                </Field>
+                {member ? (
+                  memberTime > 0 ? (
+                    <div>
+                      <p className="mb-2 text-[13px] font-bold">Saldo waktu {member.name}: {Fmt.minutes(memberTime)} · pakai</p>
+                      <div className="flex flex-wrap gap-2">
+                        <Chip selected={takeMinutes === 0} onClick={() => setTakeMinutes(0)}>
+                          Semua ({Fmt.minutes(memberTime)})
+                        </Chip>
+                        {[30, 60, 120, 180].filter((m) => m < memberTime).map((m) => (
+                          <Chip key={m} selected={takeMinutes === m} onClick={() => setTakeMinutes(m)}>
+                            {Fmt.minutes(m)}
+                          </Chip>
+                        ))}
+                      </div>
+                      <p className="mt-2 text-[12.5px] text-sub">Bila dihentikan lebih awal, sisa waktunya kembali ke saldo member dan bisa dipakai kapan saja.</p>
+                    </div>
+                  ) : (
+                    <div className="flex gap-3 rounded-[14px] bg-warning-light p-4 text-[#B7791F]">
+                      <Info className="mt-0.5 size-5 shrink-0" />
+                      <p className="text-[13.5px] font-semibold">{member.name} belum punya saldo waktu. Beli paket waktu di menu Member & Saldo.</p>
+                    </div>
+                  )
+                ) : null}
+              </div>
             ) : (
               <div className="flex gap-3 rounded-[14px] bg-info-light p-4 text-info">
                 <Info className="mt-0.5 size-5 shrink-0" />
@@ -162,7 +209,7 @@ export function StartSessionDialog({ station: s, onClose }: DialogProps) {
       </div>
 
       <div className="mt-4">
-        {showMember || memberId ? (
+        {mode === 'member' ? null : showMember || memberId ? (
           <Field label="Member (opsional)">
             <MemberPicker
               value={memberId}
@@ -199,7 +246,11 @@ export function StartSessionDialog({ station: s, onClose }: DialogProps) {
       <div className="mt-4 mb-2 grid grid-cols-3 gap-3 rounded-2xl bg-gradient-to-br from-charcoal to-charcoal-deep p-4">
         <Summary label="Durasi" value={dur == null ? 'Bebas' : Fmt.minutes(dur)} />
         <Summary label="Selesai sekitar" value={endsAt == null ? 'Saat distop' : Fmt.time(endsAt)} />
-        <Summary label="Bayar" value={price == null ? `${Fmt.rupiah(s.price_per_hour)}/jam` : `${mode === 'custom' && special ? '≈ ' : ''}${Fmt.rupiah(price)}`} accent />
+        <Summary
+          label="Bayar"
+          value={mode === 'member' ? 'Sudah dibayar' : price == null ? `${Fmt.rupiah(s.price_per_hour)}/jam` : `${mode === 'custom' && special ? '≈ ' : ''}${Fmt.rupiah(price)}`}
+          accent
+        />
       </div>
     </Dialog>
   )
@@ -227,19 +278,22 @@ export function ExtendSessionDialog({ station: s, onClose }: DialogProps) {
   const [custom, setCustom] = useState(true)
   const [minutes, setMinutes] = useState(30)
   const [packageId, setPackageId] = useState<string | null>(null)
+  const [fromMember, setFromMember] = useState(false)
   const [loading, setLoading] = useState(false)
+  const member = (useMembers().data ?? []).find((m) => m.id === session?.member_id) ?? null
+  const memberTime = member?.time_minutes ?? 0
   if (!session) return null
 
   const pkg = packages.find((p) => p.id === packageId)
-  const addMinutes = custom ? minutes : (pkg?.duration_minutes ?? 0)
-  const addPrice = custom ? priceFor(minutes, session.price_per_hour) : (pkg?.price ?? 0)
+  const addMinutes = fromMember ? memberTime : custom ? minutes : (pkg?.duration_minutes ?? 0)
+  const addPrice = fromMember ? 0 : custom ? priceFor(minutes, session.price_per_hour) : (pkg?.price ?? 0)
   const ended = session.status === 'ended'
   const remaining = ended ? 0 : (liveRemainingSeconds(session, now) ?? 0)
   const newEnd = new Date(now + (remaining + addMinutes * 60) * 1000)
 
   const submit = async () => {
     setLoading(true)
-    const ok = await sessionActions.extend(s, custom ? { minutes } : { packageId: packageId ?? undefined })
+    const ok = await sessionActions.extend(s, fromMember ? { memberTime: true } : custom ? { minutes } : { packageId: packageId ?? undefined })
     setLoading(false)
     if (ok) onClose()
   }
@@ -256,15 +310,26 @@ export function ExtendSessionDialog({ station: s, onClose }: DialogProps) {
         <>
           <Button variant="outline" onClick={onClose}>Batal</Button>
           <Button loading={loading} disabled={addMinutes === 0} onClick={() => void submit()}>
-            {addMinutes === 0 ? 'Pilih durasi' : `Tambah ${Fmt.minutes(addMinutes)} · ${Fmt.rupiah(addPrice)}`}
+            {addMinutes === 0 ? 'Pilih durasi' : fromMember ? `Tambah ${Fmt.minutes(addMinutes)} dari saldo member` : `Tambah ${Fmt.minutes(addMinutes)} · ${Fmt.rupiah(addPrice)}`}
           </Button>
         </>
       }
     >
+      {member && memberTime > 0 ? (
+        <div className="mb-4">
+          <ChoiceCard
+            selected={fromMember}
+            onClick={() => setFromMember(true)}
+            title={`Saldo waktu ${member.name}`}
+            subtitle={`Pakai semua sisa ${Fmt.minutes(memberTime)}`}
+            trailing="Rp0"
+          />
+        </div>
+      ) : null}
       <p className="mb-2 text-[13px] font-bold">Cepat</p>
       <div className="flex flex-wrap gap-2">
         {[15, 30, 45, 60, 90, 120].map((m) => (
-          <Chip key={m} selected={custom && minutes === m} onClick={() => (setCustom(true), setMinutes(m))}>
+          <Chip key={m} selected={!fromMember && custom && minutes === m} onClick={() => (setFromMember(false), setCustom(true), setMinutes(m))}>
             +{Fmt.minutes(m)} · {Fmt.rupiahCompact(priceFor(m, session.price_per_hour))}
           </Chip>
         ))}
@@ -276,8 +341,8 @@ export function ExtendSessionDialog({ station: s, onClose }: DialogProps) {
             {packages.map((p) => (
               <ChoiceCard
                 key={p.id}
-                selected={!custom && packageId === p.id}
-                onClick={() => (setCustom(false), setPackageId(p.id))}
+                selected={!fromMember && !custom && packageId === p.id}
+                onClick={() => (setFromMember(false), setCustom(false), setPackageId(p.id))}
                 title={p.name}
                 subtitle={Fmt.minutes(p.duration_minutes)}
                 trailing={Fmt.rupiah(p.price)}

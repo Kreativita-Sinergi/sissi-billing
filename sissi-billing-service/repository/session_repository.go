@@ -13,7 +13,7 @@ import (
 
 const sessionColumns = `id, number, station_id, rate_plan_id, package_id, package_name, billing_mode, status, customer_name,
 	price_per_hour, min_minutes, rounding_minutes, booked_minutes, booked_amount, rental_amount, started_at, ends_at, ended_at,
-	paused_at, paused_seconds, warned_at, note, created_by, member_id, created_at, updated_at`
+	paused_at, paused_seconds, warned_at, note, created_by, member_id, created_at, updated_at, member_minutes, member_minutes_returned`
 
 // SessionRepository: sesi beserta jeda, kejadian, dan pesanan F&B-nya.
 // Semua method disaring tenant di ctx kecuali TenantsWithRunningPackages.
@@ -58,7 +58,8 @@ func NewSessionRepository(db *pgxpool.Pool) SessionRepository { return &sessionC
 func scanSession(row pgx.Row) (s entity.Session, err error) {
 	err = row.Scan(&s.Id, &s.Number, &s.StationId, &s.RatePlanId, &s.PackageId, &s.PackageName, &s.BillingMode, &s.Status,
 		&s.CustomerName, &s.PricePerHour, &s.MinMinutes, &s.RoundingMinutes, &s.BookedMinutes, &s.BookedAmount, &s.RentalAmount,
-		&s.StartedAt, &s.EndsAt, &s.EndedAt, &s.PausedAt, &s.PausedSeconds, &s.WarnedAt, &s.Note, &s.CreatedBy, &s.MemberId, &s.CreatedAt, &s.UpdatedAt)
+		&s.StartedAt, &s.EndsAt, &s.EndedAt, &s.PausedAt, &s.PausedSeconds, &s.WarnedAt, &s.Note, &s.CreatedBy, &s.MemberId, &s.CreatedAt, &s.UpdatedAt,
+		&s.MemberMinutes, &s.MemberMinutesReturned)
 	return
 }
 
@@ -85,10 +86,10 @@ func (c *sessionConnection) Create(ctx context.Context, s entity.Session) (entit
 	}
 	return scanSession(conn(ctx, c.db).QueryRow(ctx, `INSERT INTO sessions (tenant_id, number, station_id, rate_plan_id, package_id, package_name,
 		billing_mode, status, customer_name, price_per_hour, min_minutes, rounding_minutes, booked_minutes, booked_amount,
-		started_at, ends_at, note, created_by, member_id)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19) RETURNING `+sessionColumns,
+		started_at, ends_at, note, created_by, member_id, member_minutes)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20) RETURNING `+sessionColumns,
 		tid, s.Number, s.StationId, s.RatePlanId, s.PackageId, s.PackageName, s.BillingMode, s.Status, s.CustomerName, s.PricePerHour,
-		s.MinMinutes, s.RoundingMinutes, s.BookedMinutes, s.BookedAmount, s.StartedAt, s.EndsAt, s.Note, s.CreatedBy, s.MemberId))
+		s.MinMinutes, s.RoundingMinutes, s.BookedMinutes, s.BookedAmount, s.StartedAt, s.EndsAt, s.Note, s.CreatedBy, s.MemberId, s.MemberMinutes))
 }
 
 func (c *sessionConnection) Save(ctx context.Context, s entity.Session) (entity.Session, error) {
@@ -98,9 +99,9 @@ func (c *sessionConnection) Save(ctx context.Context, s entity.Session) (entity.
 	}
 	return scanSession(conn(ctx, c.db).QueryRow(ctx, `UPDATE sessions SET station_id=$1, package_id=$2, package_name=$3, status=$4,
 		customer_name=$5, booked_minutes=$6, booked_amount=$7, rental_amount=$8, ends_at=$9, ended_at=$10, paused_at=$11,
-		paused_seconds=$12, warned_at=$13, note=$14, member_id=$15, updated_at=NOW() WHERE id=$16 AND tenant_id=$17 RETURNING `+sessionColumns,
+		paused_seconds=$12, warned_at=$13, note=$14, member_id=$15, member_minutes=$18, member_minutes_returned=$19, updated_at=NOW() WHERE id=$16 AND tenant_id=$17 RETURNING `+sessionColumns,
 		s.StationId, s.PackageId, s.PackageName, s.Status, s.CustomerName, s.BookedMinutes, s.BookedAmount, s.RentalAmount,
-		s.EndsAt, s.EndedAt, s.PausedAt, s.PausedSeconds, s.WarnedAt, s.Note, s.MemberId, s.Id, tid))
+		s.EndsAt, s.EndedAt, s.PausedAt, s.PausedSeconds, s.WarnedAt, s.Note, s.MemberId, s.Id, tid, s.MemberMinutes, s.MemberMinutesReturned))
 }
 
 func (c *sessionConnection) MarkWarned(ctx context.Context, id uuid.UUID) (bool, error) {

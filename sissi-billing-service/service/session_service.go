@@ -133,6 +133,103 @@ func (s *sessionService) lockActive(ctx context.Context, id uuid.UUID) (entity.S
 	return sess, nil
 }
 
+// lockActiveFor: lockActive + akun boleh mengatur stasiun sesi ini.
+func (s *sessionService) lockActiveFor(ctx context.Context, actor helper.Actor, id uuid.UUID) (entity.Session, error) {
+	sess, err := s.lockActive(ctx, id)
+	if err != nil {
+		return sess, err
+	}
+	if _, err := s.guardStation(ctx, actor, sess.StationId); err != nil {
+		return sess, err
+	}
+	return sess, nil
+}
+
+// guardStation menolak kasir yang hanya boleh mengatur jenis stasiun lain
+// (mis. kasir PS membuka PC warnet).
+func (s *sessionService) guardStation(ctx context.Context, actor helper.Actor, stationID uuid.UUID) (entity.Station, error) {
+	station, err := s.stations.FindById(ctx, stationID)
+	if err != nil {
+		return station, helper.NewNotFound("Stasiun tidak ditemukan")
+	}
+	if !actor.CanManage(station.Kind) {
+		return station, helper.NewForbidden(ScopeDeniedMessage(actor.Scope))
+	}
+	return station, nil
+}
+
+// ScopeDeniedMessage: pesan untuk kasir yang membuka stasiun di luar aksesnya.
+func ScopeDeniedMessage(scope string) string {
+	if scope == entity.ScopePC {
+		return "Akun ini hanya boleh mengatur PC warnet"
+	}
+	return "Akun ini hanya boleh mengatur stasiun PlayStation"
+}
+
+// takeMemberTime mengambil [want] menit (0 = semua) dari saldo waktu member
+// dan mencatat mutasinya. Panggil di dalam transaksi.
+func (s *sessionService) takeMemberTime(ctx context.Context, memberID uuid.UUID, want int, sessionID *uuid.UUID, user string) (int, error) {
+	m, err := s.members.FindForUpdate(ctx, memberID)
+	if err != nil || !m.IsActive {
+		return 0, helper.NewBadRequest("Member tidak ditemukan atau nonaktif")
+	}
+	if m.TimeMinutes <= 0 {
+		return 0, helper.NewConflict("Saldo waktu " + m.Name + " kosong. Beli paket waktu dulu di menu Member.")
+	}
+	take := want
+	if take <= 0 {
+		take = m.TimeMinutes
+	}
+	if take > m.TimeMinutes {
+		return 0, helper.NewConflict("Saldo waktu " + m.Name + " tinggal " + formatMinutes(m.TimeMinutes))
+	}
+	_, err = s.members.ApplyTime(ctx, m.Id, entity.MemberTimeLedger{
+		Kind: entity.TimeUse, DeltaMinutes: -take, BalanceAfter: m.TimeMinutes - take, SessionId: sessionID,
+		Note: "Main " + formatMinutes(take), UserName: user,
+	})
+	return take, err
+}
+
+// returnMemberTime mengembalikan menit saldo waktu member yang belum
+// terpakai (all = semuanya, mis. sesi dibatalkan). Menit yang kembali juga
+// dikurangi dari jatah sesi supaya tidak bisa dimainkan dua kali.
+func (s *sessionService) returnMemberTime(ctx context.Context, sess *entity.Session, now time.Time, all bool, user string) (int, error) {
+	if sess.MemberId == nil || sess.MemberMinutes <= 0 {
+		return 0, nil
+	}
+	back := sess.MemberMinutes
+	if !all {
+		left := sess.RemainingSeconds(now)
+		if left == nil {
+			return 0, nil
+		}
+		if mins := int(*left / 60); mins < back {
+			back = mins
+		}
+	}
+	if back <= 0 {
+		return 0, nil
+	}
+	m, err := s.members.FindForUpdate(ctx, *sess.MemberId)
+	if err != nil {
+		return 0, err
+	}
+	sid := sess.Id
+	if _, err := s.members.ApplyTime(ctx, m.Id, entity.MemberTimeLedger{
+		Kind: entity.TimeReturn, DeltaMinutes: back, BalanceAfter: m.TimeMinutes + back, SessionId: &sid,
+		Note: "Sisa waktu " + sess.Number, UserName: user,
+	}); err != nil {
+		return 0, err
+	}
+	sess.MemberMinutes -= back
+	sess.MemberMinutesReturned += back
+	sess.BookedMinutes -= back
+	if sess.BookedMinutes < 0 {
+		sess.BookedMinutes = 0
+	}
+	return back, nil
+}
+
 func endsAtFrom(sess entity.Session, now time.Time) *time.Time {
 	remaining := sess.RemainingSeconds(now)
 	if remaining == nil {
@@ -225,6 +322,17 @@ func (s *sessionService) Start(ctx context.Context, actor helper.Actor, stationI
 		if !station.IsActive {
 			return helper.NewConflict("Stasiun sedang dalam perawatan")
 		}
+		if !actor.CanManage(station.Kind) {
+			return helper.NewForbidden(ScopeDeniedMessage(actor.Scope))
+		}
+		if setting, err := s.settings.Get(ctx); err == nil {
+			if station.Kind == entity.StationKindPC && !setting.EnablePc {
+				return helper.NewConflict("Billing PC warnet sedang dimatikan di Pengaturan")
+			}
+			if station.Kind != entity.StationKindPC && !setting.EnableConsole {
+				return helper.NewConflict("Billing PlayStation sedang dimatikan di Pengaturan")
+			}
+		}
 		plan, err := s.pricing.FindRatePlan(ctx, station.RatePlanId)
 		if err != nil {
 			return helper.NewBadRequest("Tarif stasiun belum diatur")
@@ -260,7 +368,36 @@ func (s *sessionService) Start(ctx context.Context, actor helper.Actor, stationI
 			message += " (" + rateName + ")"
 		}
 		var comboItems []entity.PackageItem
-		if in.BillingMode == entity.BillingPackage {
+		memberTime := in.UseMemberTime
+		if memberTime {
+			if sess.MemberId == nil {
+				return helper.NewBadRequest("Pilih member yang memakai saldo waktu")
+			}
+			sess.BillingMode = entity.BillingPackage
+		}
+		if memberTime {
+			// Menit diambil setelah sesi tersimpan (mutasi mencatat id sesi);
+			// di sini hanya dicek supaya jatah sesi sudah benar saat dibuat.
+			m, err := s.members.FindForUpdate(ctx, *sess.MemberId)
+			if err != nil {
+				return helper.NewBadRequest("Member tidak ditemukan atau nonaktif")
+			}
+			take := in.Minutes
+			if take <= 0 {
+				take = m.TimeMinutes
+			}
+			if m.TimeMinutes <= 0 {
+				return helper.NewConflict("Saldo waktu " + m.Name + " kosong. Beli paket waktu dulu di menu Member.")
+			}
+			if take > m.TimeMinutes {
+				return helper.NewConflict("Saldo waktu " + m.Name + " tinggal " + formatMinutes(m.TimeMinutes))
+			}
+			sess.PackageName = "Saldo waktu member"
+			sess.BookedMinutes, sess.BookedAmount, sess.MemberMinutes = take, 0, take
+			end := now.Add(time.Duration(take) * time.Minute)
+			sess.EndsAt = &end
+			message = fmt.Sprintf("Main pakai saldo waktu %s · %s", m.Name, formatMinutes(take))
+		} else if in.BillingMode == entity.BillingPackage {
 			switch {
 			case in.PackageId != nil:
 				pkg, err := s.pricing.FindPackage(ctx, *in.PackageId)
@@ -291,6 +428,12 @@ func (s *sessionService) Start(ctx context.Context, actor helper.Actor, stationI
 		if err != nil {
 			return err
 		}
+		if memberTime {
+			sid := sess.Id
+			if _, err := s.takeMemberTime(ctx, *sess.MemberId, sess.MemberMinutes, &sid, actor.Name); err != nil {
+				return err
+			}
+		}
 		if len(comboItems) > 0 {
 			labels, err := s.applyComboItems(ctx, sess.Id, comboItems)
 			if err != nil {
@@ -312,7 +455,7 @@ func (s *sessionService) Start(ctx context.Context, actor helper.Actor, stationI
 func (s *sessionService) Extend(ctx context.Context, actor helper.Actor, id uuid.UUID, in request.ExtendSessionRequest) (response.StationResponse, error) {
 	var stationID uuid.UUID
 	err := s.tx.Do(ctx, func(ctx context.Context) error {
-		sess, err := s.lockActive(ctx, id)
+		sess, err := s.lockActiveFor(ctx, actor, id)
 		if err != nil {
 			return err
 		}
@@ -324,7 +467,17 @@ func (s *sessionService) Extend(ctx context.Context, actor helper.Actor, id uuid
 		var amount int64
 		var comboItems []entity.PackageItem
 		label := ""
+		fromMember := 0
 		switch {
+		case in.UseMemberTime:
+			if sess.MemberId == nil {
+				return helper.NewBadRequest("Sesi ini belum terhubung ke member")
+			}
+			sid := sess.Id
+			if fromMember, err = s.takeMemberTime(ctx, *sess.MemberId, in.Minutes, &sid, actor.Name); err != nil {
+				return err
+			}
+			minutes, amount, label = fromMember, 0, "saldo waktu member "+formatMinutes(fromMember)
 		case in.PackageId != nil:
 			pkg, err := s.pricing.FindPackage(ctx, *in.PackageId)
 			if err != nil || !pkg.IsActive {
@@ -357,6 +510,7 @@ func (s *sessionService) Extend(ctx context.Context, actor helper.Actor, id uuid
 		}
 		sess.BookedMinutes += minutes
 		sess.BookedAmount += amount
+		sess.MemberMinutes += fromMember
 		sess.WarnedAt = nil
 		if sess.Status == entity.SessionRunning {
 			sess.EndsAt = endsAtFrom(sess, now)
@@ -386,7 +540,7 @@ func (s *sessionService) Extend(ctx context.Context, actor helper.Actor, id uuid
 func (s *sessionService) Pause(ctx context.Context, actor helper.Actor, id uuid.UUID) (response.StationResponse, error) {
 	var stationID uuid.UUID
 	err := s.tx.Do(ctx, func(ctx context.Context) error {
-		sess, err := s.lockActive(ctx, id)
+		sess, err := s.lockActiveFor(ctx, actor, id)
 		if err != nil {
 			return err
 		}
@@ -414,7 +568,7 @@ func (s *sessionService) Pause(ctx context.Context, actor helper.Actor, id uuid.
 func (s *sessionService) Resume(ctx context.Context, actor helper.Actor, id uuid.UUID) (response.StationResponse, error) {
 	var stationID uuid.UUID
 	err := s.tx.Do(ctx, func(ctx context.Context) error {
-		sess, err := s.lockActive(ctx, id)
+		sess, err := s.lockActiveFor(ctx, actor, id)
 		if err != nil {
 			return err
 		}
@@ -445,7 +599,7 @@ func (s *sessionService) Resume(ctx context.Context, actor helper.Actor, id uuid
 func (s *sessionService) Stop(ctx context.Context, actor helper.Actor, id uuid.UUID) (response.StationResponse, error) {
 	var stationID uuid.UUID
 	err := s.tx.Do(ctx, func(ctx context.Context) error {
-		sess, err := s.lockActive(ctx, id)
+		sess, err := s.lockActiveFor(ctx, actor, id)
 		if err != nil {
 			return err
 		}
@@ -457,11 +611,18 @@ func (s *sessionService) Stop(ctx context.Context, actor helper.Actor, id uuid.U
 		if err := s.finalize(ctx, &sess, now); err != nil {
 			return err
 		}
+		back, err := s.returnMemberTime(ctx, &sess, now, false, actor.Name)
+		if err != nil {
+			return err
+		}
 		if sess, err = s.sessions.Save(ctx, sess); err != nil {
 			return err
 		}
-		return s.event(ctx, sess, EventStop, fmt.Sprintf("Dihentikan · main %s · sewa %s",
-			formatMinutes(int(sess.PlayedSeconds(now)/60)), rupiah(sess.RentalAmount)), actor.Name)
+		msg := fmt.Sprintf("Dihentikan · main %s · sewa %s", formatMinutes(int(sess.PlayedSeconds(now)/60)), rupiah(sess.RentalAmount))
+		if back > 0 {
+			msg += " · sisa " + formatMinutes(back) + " kembali ke saldo member"
+		}
+		return s.event(ctx, sess, EventStop, msg, actor.Name)
 	})
 	if err != nil {
 		return response.StationResponse{}, err
@@ -475,7 +636,7 @@ func (s *sessionService) Stop(ctx context.Context, actor helper.Actor, id uuid.U
 func (s *sessionService) Move(ctx context.Context, actor helper.Actor, id uuid.UUID, in request.MoveSessionRequest) (response.StationResponse, error) {
 	var fromID uuid.UUID
 	err := s.tx.Do(ctx, func(ctx context.Context) error {
-		sess, err := s.lockActive(ctx, id)
+		sess, err := s.lockActiveFor(ctx, actor, id)
 		if err != nil {
 			return err
 		}
@@ -513,7 +674,7 @@ func (s *sessionService) Move(ctx context.Context, actor helper.Actor, id uuid.U
 func (s *sessionService) Cancel(ctx context.Context, actor helper.Actor, id uuid.UUID) (response.StationResponse, error) {
 	var stationID uuid.UUID
 	err := s.tx.Do(ctx, func(ctx context.Context) error {
-		sess, err := s.lockActive(ctx, id)
+		sess, err := s.lockActiveFor(ctx, actor, id)
 		if err != nil {
 			return err
 		}
@@ -532,6 +693,9 @@ func (s *sessionService) Cancel(ctx context.Context, actor helper.Actor, id uuid
 		}
 		now := time.Now()
 		if err := s.finalize(ctx, &sess, now); err != nil {
+			return err
+		}
+		if _, err := s.returnMemberTime(ctx, &sess, now, true, actor.Name); err != nil {
 			return err
 		}
 		sess.Status = entity.SessionCancelled
@@ -554,7 +718,7 @@ func (s *sessionService) AddOrder(ctx context.Context, actor helper.Actor, id uu
 	var sess entity.Session
 	err := s.tx.Do(ctx, func(ctx context.Context) error {
 		var err error
-		if sess, err = s.lockActive(ctx, id); err != nil {
+		if sess, err = s.lockActiveFor(ctx, actor, id); err != nil {
 			return err
 		}
 		product, err := s.products.FindForUpdate(ctx, in.ProductId)
@@ -585,7 +749,7 @@ func (s *sessionService) RemoveOrder(ctx context.Context, actor helper.Actor, id
 	var sess entity.Session
 	err := s.tx.Do(ctx, func(ctx context.Context) error {
 		var err error
-		if sess, err = s.lockActive(ctx, id); err != nil {
+		if sess, err = s.lockActiveFor(ctx, actor, id); err != nil {
 			return err
 		}
 		order, err := s.sessions.FindOrder(ctx, orderID)
@@ -657,7 +821,7 @@ func (s *sessionService) Checkout(ctx context.Context, actor helper.Actor, id uu
 	var stationID uuid.UUID
 	var payer *balancePayer
 	err := s.tx.Do(ctx, func(ctx context.Context) error {
-		sess, err := s.lockActive(ctx, id)
+		sess, err := s.lockActiveFor(ctx, actor, id)
 		if err != nil {
 			return err
 		}
@@ -665,6 +829,9 @@ func (s *sessionService) Checkout(ctx context.Context, actor helper.Actor, id uu
 		now := time.Now()
 		if sess.Status != entity.SessionEnded {
 			if err := s.finalize(ctx, &sess, now); err != nil {
+				return err
+			}
+			if _, err := s.returnMemberTime(ctx, &sess, now, false, actor.Name); err != nil {
 				return err
 			}
 		}

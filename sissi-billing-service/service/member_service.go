@@ -77,9 +77,17 @@ func (s *memberService) Detail(ctx context.Context, id uuid.UUID) (response.Memb
 	if err != nil {
 		return response.MemberDetailResponse{}, err
 	}
-	out := response.MemberDetailResponse{MemberResponse: mapper.Member(m, stats[id]), Ledger: []response.MemberLedgerResponse{}}
+	timeLedger, err := s.members.FindTimeLedger(ctx, id, 100)
+	if err != nil {
+		return response.MemberDetailResponse{}, err
+	}
+	out := response.MemberDetailResponse{MemberResponse: mapper.Member(m, stats[id]), Ledger: []response.MemberLedgerResponse{},
+		TimeLedger: []response.MemberTimeLedgerResponse{}}
 	for _, l := range ledger {
 		out.Ledger = append(out.Ledger, mapper.MemberLedger(l))
+	}
+	for _, l := range timeLedger {
+		out.TimeLedger = append(out.TimeLedger, mapper.MemberTimeLedger(l))
 	}
 	return out, nil
 }
@@ -134,6 +142,9 @@ func (s *memberService) Delete(ctx context.Context, id uuid.UUID) error {
 	}
 	if m.Balance > 0 {
 		return helper.NewConflict("Saldo " + m.Name + " masih " + rupiah(m.Balance) + ". Kosongkan saldonya dulu.")
+	}
+	if m.TimeMinutes > 0 {
+		return helper.NewConflict("Saldo waktu " + m.Name + " masih " + formatMinutes(m.TimeMinutes) + ". Kosongkan dulu.")
 	}
 	return s.members.Delete(ctx, id)
 }

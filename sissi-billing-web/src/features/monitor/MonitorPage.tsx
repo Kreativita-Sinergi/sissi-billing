@@ -1,6 +1,6 @@
 import { Banknote, ChevronRight, Gamepad2, LayoutGrid, Monitor, PauseCircle, PlayCircle, QrCode, RefreshCw, Rows3, Tv, Wallet } from 'lucide-react'
 import { motion } from 'motion/react'
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { packagesFor, usePackages, useSettings } from '@/api/hooks'
 import { QrLinksDialog } from '@/components/QrLinksDialog'
@@ -22,11 +22,13 @@ import { ExtendSessionDialog, MoveSessionDialog, OrderDialog, SendMessageDialog,
 import { StationCard, StationRow } from './StationCard'
 import { StationDetailSheet } from './StationDetail'
 import { useMonitorUi } from './store'
+import { useStationAccess } from '@/hooks/useStationAccess'
 
 export default function MonitorPage() {
   const stationsMap = useRealtime((s) => s.stations)
   const loaded = useRealtime((s) => s.loaded)
-  const all = useMemo(() => sortStations(stationsMap), [stationsMap])
+  const access = useStationAccess()
+  const all = sortStations(stationsMap).filter(access.allows)
   const warnSeconds = (useSettings().data?.warn_before_minutes ?? 5) * 60
   const packages = usePackages().data
   const [filter, setFilter] = useState<MonitorFilter>('all')

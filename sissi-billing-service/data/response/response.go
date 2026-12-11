@@ -20,6 +20,8 @@ type UserResponse struct {
 	// MustChangePassword: password sementara (reset Admin Sissi) yang wajib
 	// diganti saat login berikutnya.
 	MustChangePassword bool `json:"must_change_password"`
+	// StationScope: stasiun yang boleh diatur — all · console · pc. Pemilik selalu all.
+	StationScope string `json:"station_scope"`
 }
 
 // TenantResponse: rental pemilik akun yang sedang login.
@@ -71,6 +73,8 @@ type SettingResponse struct {
 	LoyaltyEnabled        bool       `json:"loyalty_enabled"`
 	LoyaltyEarnPerRp      int64      `json:"loyalty_earn_per_rp"`
 	LoyaltyPointValueRp   int64      `json:"loyalty_point_value_rp"`
+	EnableConsole         bool       `json:"enable_console"`
+	EnablePc              bool       `json:"enable_pc"`
 	HasQris               bool       `json:"has_qris"`
 	QrisUpdatedAt         *time.Time `json:"qris_updated_at"`
 	UpdatedAt             time.Time  `json:"updated_at"`
@@ -164,25 +168,29 @@ type SessionResponse struct {
 	PackageName  string    `json:"package_name"`
 	PricePerHour int64     `json:"price_per_hour"`
 	// Harga per jam yang berlaku saat ini (setelah aturan happy hour / malam).
-	CurrentPricePerHour int64                  `json:"current_price_per_hour"`
-	ActiveRateName      string                 `json:"active_rate_name"`
-	MemberId            *uuid.UUID             `json:"member_id"`
-	MinMinutes          int                    `json:"min_minutes"`
-	RoundingMinutes     int                    `json:"rounding_minutes"`
-	BookedMinutes       int                    `json:"booked_minutes"`
-	StartedAt           time.Time              `json:"started_at"`
-	EndsAt              *time.Time             `json:"ends_at"`
-	EndedAt             *time.Time             `json:"ended_at"`
-	PausedAt            *time.Time             `json:"paused_at"`
-	PlayedSeconds       int64                  `json:"played_seconds"`
-	RemainingSeconds    *int64                 `json:"remaining_seconds"`
-	RentalAmount        int64                  `json:"rental_amount"`
-	FnbAmount           int64                  `json:"fnb_amount"`
-	TotalAmount         int64                  `json:"total_amount"`
-	Note                string                 `json:"note"`
-	Orders              []SessionOrderResponse `json:"orders"`
-	Events              []SessionEventResponse `json:"events,omitempty"`
-	ServerTime          time.Time              `json:"server_time"`
+	CurrentPricePerHour int64      `json:"current_price_per_hour"`
+	ActiveRateName      string     `json:"active_rate_name"`
+	MemberId            *uuid.UUID `json:"member_id"`
+	// MemberMinutes: menit dari saldo waktu member (sisa yang tidak terpakai
+	// kembali ke member saat sesi dihentikan).
+	MemberMinutes         int                    `json:"member_minutes"`
+	MemberMinutesReturned int                    `json:"member_minutes_returned"`
+	MinMinutes            int                    `json:"min_minutes"`
+	RoundingMinutes       int                    `json:"rounding_minutes"`
+	BookedMinutes         int                    `json:"booked_minutes"`
+	StartedAt             time.Time              `json:"started_at"`
+	EndsAt                *time.Time             `json:"ends_at"`
+	EndedAt               *time.Time             `json:"ended_at"`
+	PausedAt              *time.Time             `json:"paused_at"`
+	PlayedSeconds         int64                  `json:"played_seconds"`
+	RemainingSeconds      *int64                 `json:"remaining_seconds"`
+	RentalAmount          int64                  `json:"rental_amount"`
+	FnbAmount             int64                  `json:"fnb_amount"`
+	TotalAmount           int64                  `json:"total_amount"`
+	Note                  string                 `json:"note"`
+	Orders                []SessionOrderResponse `json:"orders"`
+	Events                []SessionEventResponse `json:"events,omitempty"`
+	ServerTime            time.Time              `json:"server_time"`
 }
 
 type StationResponse struct {
@@ -310,27 +318,31 @@ type TransactionItemResponse struct {
 }
 
 type TransactionResponse struct {
-	Id             uuid.UUID                 `json:"id"`
-	Number         string                    `json:"number"`
-	SessionId      *uuid.UUID                `json:"session_id"`
-	StationName    string                    `json:"station_name"`
-	CustomerName   string                    `json:"customer_name"`
-	RentalAmount   int64                     `json:"rental_amount"`
-	FnbAmount      int64                     `json:"fnb_amount"`
-	Discount       int64                     `json:"discount"`
-	Tax            int64                     `json:"tax"`
-	Total          int64                     `json:"total"`
-	Paid           int64                     `json:"paid"`
-	ChangeAmount   int64                     `json:"change_amount"`
-	PaymentMethod  string                    `json:"payment_method"`
-	PlaySeconds    int64                     `json:"play_seconds"`
-	Status         string                    `json:"status"`
-	Note           string                    `json:"note"`
-	CashierName    string                    `json:"cashier_name"`
-	MemberId       *uuid.UUID                `json:"member_id"`
-	MemberName     string                    `json:"member_name"`
-	MemberBalance  *int64                    `json:"member_balance,omitempty"`
-	MemberPoints   *int64                    `json:"member_points,omitempty"`
+	Id            uuid.UUID  `json:"id"`
+	Number        string     `json:"number"`
+	SessionId     *uuid.UUID `json:"session_id"`
+	StationName   string     `json:"station_name"`
+	CustomerName  string     `json:"customer_name"`
+	RentalAmount  int64      `json:"rental_amount"`
+	FnbAmount     int64      `json:"fnb_amount"`
+	Discount      int64      `json:"discount"`
+	Tax           int64      `json:"tax"`
+	Total         int64      `json:"total"`
+	Paid          int64      `json:"paid"`
+	ChangeAmount  int64      `json:"change_amount"`
+	PaymentMethod string     `json:"payment_method"`
+	PlaySeconds   int64      `json:"play_seconds"`
+	Status        string     `json:"status"`
+	Note          string     `json:"note"`
+	CashierName   string     `json:"cashier_name"`
+	MemberId      *uuid.UUID `json:"member_id"`
+	MemberName    string     `json:"member_name"`
+	MemberBalance *int64     `json:"member_balance,omitempty"`
+	MemberPoints  *int64     `json:"member_points,omitempty"`
+	// MemberTimeMinutes: saldo waktu member setelah membeli (hanya di respons beli).
+	MemberTimeMinutes *int `json:"member_time_minutes,omitempty"`
+	// BoughtMinutes: menit saldo waktu member yang dibeli di transaksi ini.
+	BoughtMinutes  int                       `json:"bought_minutes"`
 	PointsEarned   int64                     `json:"points_earned"`
 	PointsRedeemed int64                     `json:"points_redeemed"`
 	PointsDiscount int64                     `json:"points_discount"`
@@ -475,18 +487,20 @@ type RateRuleResponse struct {
 }
 
 type MemberResponse struct {
-	Id            uuid.UUID  `json:"id"`
-	Code          string     `json:"code"`
-	Name          string     `json:"name"`
-	Phone         string     `json:"phone"`
-	Balance       int64      `json:"balance"`
-	LoyaltyPoints int64      `json:"loyalty_points"`
-	Note          string     `json:"note"`
-	IsActive      bool       `json:"is_active"`
-	Visits        int64      `json:"visits"`
-	TotalSpent    int64      `json:"total_spent"`
-	LastVisit     *time.Time `json:"last_visit"`
-	CreatedAt     time.Time  `json:"created_at"`
+	Id            uuid.UUID `json:"id"`
+	Code          string    `json:"code"`
+	Name          string    `json:"name"`
+	Phone         string    `json:"phone"`
+	Balance       int64     `json:"balance"`
+	LoyaltyPoints int64     `json:"loyalty_points"`
+	// TimeMinutes: sisa saldo waktu main.
+	TimeMinutes int        `json:"time_minutes"`
+	Note        string     `json:"note"`
+	IsActive    bool       `json:"is_active"`
+	Visits      int64      `json:"visits"`
+	TotalSpent  int64      `json:"total_spent"`
+	LastVisit   *time.Time `json:"last_visit"`
+	CreatedAt   time.Time  `json:"created_at"`
 }
 
 type MemberPointLedgerResponse struct {
@@ -526,7 +540,20 @@ type MemberLedgerResponse struct {
 
 type MemberDetailResponse struct {
 	MemberResponse
-	Ledger []MemberLedgerResponse `json:"ledger"`
+	Ledger     []MemberLedgerResponse     `json:"ledger"`
+	TimeLedger []MemberTimeLedgerResponse `json:"time_ledger"`
+}
+
+type MemberTimeLedgerResponse struct {
+	Id            uuid.UUID  `json:"id"`
+	Kind          string     `json:"kind"`
+	DeltaMinutes  int        `json:"delta_minutes"`
+	BalanceAfter  int        `json:"balance_after"`
+	TransactionId *uuid.UUID `json:"transaction_id"`
+	SessionId     *uuid.UUID `json:"session_id"`
+	Note          string     `json:"note"`
+	UserName      string     `json:"user_name"`
+	CreatedAt     time.Time  `json:"created_at"`
 }
 
 // ── Admin Sissi (lintas rental) ─────────────────────────────────────────
@@ -879,4 +906,29 @@ type BranchesSummaryResponse struct {
 	Revenue30d    int64               `json:"revenue_30d"`
 	Branches      []BranchSummaryItem `json:"branches"`
 	ServerTime    time.Time           `json:"server_time"`
+}
+
+// MonthRecap: angka satu bulan di rekap bulanan.
+type MonthRecap struct {
+	Month        int    `json:"month"`
+	Label        string `json:"label"`
+	Revenue      int64  `json:"revenue"`
+	Rental       int64  `json:"rental"`
+	Fnb          int64  `json:"fnb"`
+	Discount     int64  `json:"discount"`
+	Transactions int64  `json:"transactions"`
+	Sessions     int64  `json:"sessions"`
+	PlaySeconds  int64  `json:"play_seconds"`
+	Voided       int64  `json:"voided"`
+	Topups       int64  `json:"topups"`
+	BalanceUsed  int64  `json:"balance_used"`
+	// CashIn: uang masuk = pendapatan − dibayar pakai saldo + isi ulang saldo.
+	CashIn    int64 `json:"cash_in"`
+	AvgTicket int64 `json:"avg_ticket"`
+}
+
+type MonthlyRecapResponse struct {
+	Year   int          `json:"year"`
+	Months []MonthRecap `json:"months"`
+	Total  MonthRecap   `json:"total"`
 }

@@ -17,7 +17,11 @@ type Setting struct {
 	LoyaltyEnabled        bool
 	LoyaltyEarnPerRp      int64
 	LoyaltyPointValueRp   int64
-	HasQris               bool
-	QrisUpdatedAt         *time.Time
-	UpdatedAt             time.Time
+	// EnableConsole / EnablePc: billing PlayStation dan PC warnet yang
+	// dipakai rental ini (minimal salah satu menyala).
+	EnableConsole bool
+	EnablePc      bool
+	HasQris       bool
+	QrisUpdatedAt *time.Time
+	UpdatedAt     time.Time
 }

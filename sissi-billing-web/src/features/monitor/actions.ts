@@ -24,6 +24,8 @@ async function run(station: Station, call: () => Promise<Station>, title: string
     useRealtime.getState().apply(updated)
     toast.success(title, message)
     if (station.session) void invalidateSession(station.session.id)
+    // Saldo waktu member bisa berubah (dipakai / dikembalikan).
+    if (updated.session?.member_id || station.session?.member_id) void queryClient.invalidateQueries({ queryKey: qk.members })
     return true
   } catch (e) {
     toast.error('Gagal', errorMessage(e))
@@ -40,6 +42,8 @@ export interface StartInput {
   customer?: string
   note?: string
   memberId?: string | null
+  /** Main memakai saldo waktu member (minutes = menit diambil, kosong = semua). */
+  memberTime?: boolean
 }
 
 const sid = (s: Station) => s.session?.id ?? ''
@@ -54,15 +58,24 @@ export const sessionActions = {
           ...(i.packageId ? { package_id: i.packageId } : {}),
           ...(i.minutes ? { minutes: i.minutes } : {}),
           ...(i.memberId ? { member_id: i.memberId } : {}),
+          ...(i.memberTime ? { use_member_time: true } : {}),
           customer_name: i.customer ?? '',
           note: i.note ?? '',
         }),
       `${s.name} mulai main`,
-      'Layar TV sudah terbuka untuk pemain.',
+      i.memberTime ? 'Saldo waktu member dipakai. Sisanya kembali bila dihentikan lebih awal.' : 'Layar TV sudah terbuka untuk pemain.',
     ),
 
-  extend: (s: Station, i: { packageId?: string; minutes?: number }) =>
-    run(s, () => api.post<Station>(`/sessions/${sid(s)}/extend`, i.packageId ? { package_id: i.packageId } : { minutes: i.minutes }), `Waktu ${s.name} ditambah`),
+  extend: (s: Station, i: { packageId?: string; minutes?: number; memberTime?: boolean }) =>
+    run(
+      s,
+      () =>
+        api.post<Station>(
+          `/sessions/${sid(s)}/extend`,
+          i.memberTime ? { use_member_time: true, minutes: i.minutes ?? 0 } : i.packageId ? { package_id: i.packageId } : { minutes: i.minutes },
+        ),
+      `Waktu ${s.name} ditambah`,
+    ),
 
   pause: (s: Station) => run(s, () => api.post<Station>(`/sessions/${sid(s)}/pause`), `${s.name} dijeda`, 'Timer berhenti sampai dilanjutkan.'),
 
@@ -71,7 +84,9 @@ export const sessionActions = {
   async stop(s: Station) {
     const ok = await confirm({
       title: `Stop ${s.name}?`,
-      message: 'Timer berhenti dan layar TV terkunci. Tagihan dibekukan lalu bisa langsung dibayar.',
+      message: s.session?.member_minutes
+        ? 'Timer berhenti dan layar terkunci. Sisa waktu yang belum terpakai kembali ke saldo waktu member, bisa dipakai lain kali.'
+        : 'Timer berhenti dan layar TV terkunci. Tagihan dibekukan lalu bisa langsung dibayar.',
       confirmLabel: 'Stop sekarang',
     })
     if (!ok) return false

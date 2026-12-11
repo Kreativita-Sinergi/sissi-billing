@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { AlertTriangle, ArrowDownLeft, ArrowUpRight, Banknote, CreditCard, Gift, Landmark, Minus, PencilLine, Plus, QrCode, SlidersHorizontal, Star, Trash2, UserRound, UserRoundPlus, Wallet } from 'lucide-react'
+import { AlertTriangle, ArrowDownLeft, Hourglass, ArrowUpRight, Banknote, CreditCard, Gift, Landmark, Minus, PencilLine, Plus, QrCode, SlidersHorizontal, Star, Trash2, UserRound, UserRoundPlus, Wallet } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useState, type ReactNode } from 'react'
 import { api, errorMessage, list } from '@/api/client'
@@ -17,6 +17,7 @@ import { cn } from '@/lib/utils'
 import { useIsOwner } from '@/store/auth'
 import type { Member, MemberDetail, MemberLedger, MemberPointLedger, RedeemPointsResult } from '@/types/api'
 import { ledgerTypeLabel, TOPUP_PRESETS, useMemberDetail } from './member-utils'
+import { AdjustTimeDialog, BuyTimeDialog, TimeLedgerList } from './MemberTimeDialogs'
 
 // Semua dialog di sini merender isinya hanya saat terbuka, jadi isian selalu
 // mulai dari awal tanpa reset lewat useEffect.
@@ -155,8 +156,9 @@ function MemberDetailBody({ id, onClose }: { id: string; onClose: () => void }) 
     queryFn: async () => list(await api.get<MemberPointLedger[]>(`/members/${id}/points`)),
   })
   const m = q.data
-  const [dlg, setDlg] = useState<'edit' | 'topup' | 'adjust' | 'redeem' | null>(null)
-  const [histTab, setHistTab] = useState<'balance' | 'points'>('balance')
+  const [dlg, setDlg] = useState<'edit' | 'topup' | 'adjust' | 'redeem' | 'buyTime' | 'adjustTime' | null>(null)
+  const [histTab, setHistTab] = useState<'balance' | 'points' | 'time'>('balance')
+  const timeLedger = m?.time_ledger ?? []
   const ledger = m?.ledger ?? []
   const pointLedger = pointsQ.data ?? []
   const loyaltyPts = m?.loyalty_points ?? 0
@@ -186,6 +188,14 @@ function MemberDetailBody({ id, onClose }: { id: string; onClose: () => void }) 
                   <Gift /> Tukar poin
                 </Button>
               ) : null}
+              {owner ? (
+                <Button variant="outline" onClick={() => setDlg('adjustTime')}>
+                  <SlidersHorizontal /> Koreksi waktu
+                </Button>
+              ) : null}
+              <Button variant="outline" onClick={() => setDlg('buyTime')}>
+                <Hourglass /> Beli waktu
+              </Button>
               <Button onClick={() => setDlg('topup')}>
                 <Plus /> Isi ulang
               </Button>
@@ -215,6 +225,7 @@ function MemberDetailBody({ id, onClose }: { id: string; onClose: () => void }) 
                     {m.last_visit ? ` · terakhir datang ${Fmt.ago(m.last_visit)}` : ''}
                   </p>
                 </div>
+                <DarkStat label="Saldo waktu" value={Fmt.minutes(m.time_minutes ?? 0)} />
                 <DarkStat label="Poin loyalitas" value={`${Fmt.number(loyaltyPts)} pt`} />
                 <DarkStat label="Kunjungan" value={Fmt.number(m.visits)} />
                 <DarkStat label="Total belanja" value={Fmt.rupiahCompact(m.total_spent)} />
@@ -224,16 +235,19 @@ function MemberDetailBody({ id, onClose }: { id: string; onClose: () => void }) 
 
             <div>
               <div className="mb-3 flex items-center justify-between gap-2">
-                <Segmented<'balance' | 'points'>
+                <Segmented<'balance' | 'points' | 'time'>
                   value={histTab}
                   onChange={setHistTab}
                   options={[
                     { value: 'balance', label: `Riwayat saldo (${ledger.length})`, icon: <Wallet /> },
+                    { value: 'time', label: `Saldo waktu (${timeLedger.length})`, icon: <Hourglass /> },
                     { value: 'points', label: `Riwayat poin (${pointLedger.length})`, icon: <Star /> },
                   ]}
                 />
               </div>
-              {histTab === 'balance' ? (
+              {histTab === 'time' ? (
+                <TimeLedgerList items={timeLedger} />
+              ) : histTab === 'balance' ? (
                 ledger.length === 0 ? (
                   <p className="rounded-xl border border-dashed border-line-strong px-4 py-6 text-center text-[13.5px] text-sub">Belum ada mutasi saldo.</p>
                 ) : (
@@ -283,6 +297,8 @@ function MemberDetailBody({ id, onClose }: { id: string; onClose: () => void }) 
           <TopupDialog open={dlg === 'topup'} member={m} onOpenChange={(o) => !o && setDlg(null)} />
           <AdjustBalanceDialog open={dlg === 'adjust'} member={m} onOpenChange={(o) => !o && setDlg(null)} />
           <RedeemPointsDialog open={dlg === 'redeem'} member={m} onOpenChange={(o) => !o && setDlg(null)} />
+          <BuyTimeDialog open={dlg === 'buyTime'} member={m} onOpenChange={(o) => { if (!o) { setDlg(null); void q.refetch() } }} />
+          <AdjustTimeDialog open={dlg === 'adjustTime'} member={m} onOpenChange={(o) => { if (!o) { setDlg(null); void q.refetch() } }} />
         </>
       ) : null}
     </>
