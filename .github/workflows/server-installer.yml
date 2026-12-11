@@ -1,0 +1,162 @@
+name: Server installer
+
+# Rakit Setup-Sissi-Billing-Server.exe (server + kasir web + PostgreSQL
+# bawaan + ikon tray) lalu uji di Windows sungguhan: pasang diam-diam, login,
+# backup, perbarui, copot, pasang lagi (data harus tetap ada).
+#
+# Hasilnya ada di tab Actions (Artifacts); terbitkan ke billing.sissi.id/server
+# dengan sissi-billing-service/deploy/windows/publish.sh.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'sissi-billing-service/**'
+      - 'sissi-billing-web/**'
+      - '.github/workflows/server-installer.yml'
+  workflow_dispatch:
+
+jobs:
+  installer:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      OWNER_PASS: Pemilik-Uji-1
+      KASIR_PASS: Kasir-Uji-22
+      DATA: C:\ProgramData\Sissi Billing
+      APP: C:\Program Files\Sissi Billing
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: sissi-billing-service/go.mod
+          cache-dependency-path: sissi-billing-service/go.sum
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: sissi-billing-web/package-lock.json
+
+      - uses: actions/cache@v4
+        with:
+          path: sissi-billing-service/.cache/installer
+          key: installer-pg-17.7-1
+
+      - name: Inno Setup 6.5+
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          $ok = (Test-Path $iscc) -and ([version](Get-Item $iscc).VersionInfo.ProductVersion -ge [version]'6.5.0')
+          if (-not $ok) { choco install innosetup -y --no-progress; if ($LASTEXITCODE) { exit 1 } }
+          & $iscc /? | Select-Object -First 1
+
+      - name: Rakit installer
+        shell: pwsh
+        working-directory: sissi-billing-service
+        run: ./deploy/windows/installer/build.ps1
+
+      - name: Pasang (diam, password dari parameter)
+        shell: pwsh
+        run: |
+          $p = Start-Process sissi-billing-service/dist/Setup-Sissi-Billing-Server.exe -Wait -PassThru -ArgumentList `
+            '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/LOG=setup1.log', "/OWNERPASS=$env:OWNER_PASS", "/KASIRPASS=$env:KASIR_PASS"
+          Get-Content "$env:DATA\logs\install.log" -ErrorAction SilentlyContinue
+          if ($p.ExitCode) { Get-Content setup1.log -Tail 40; exit 1 }
+
+      - name: Server menyala, login, password bawaan ditolak, .env bersih
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          foreach ($s in 'SissiBilling', 'SissiBillingDB') {
+            $svc = Get-Service $s
+            "$s : $($svc.Status) / $($svc.StartType)"
+            if ($svc.Status -ne 'Running' -or $svc.StartType -ne 'Automatic') { throw "$s tidak berjalan otomatis" }
+          }
+          $h = Invoke-RestMethod http://127.0.0.1:8080/health
+          $h | ConvertTo-Json -Compress
+          if ((Invoke-WebRequest http://127.0.0.1:8080/ -UseBasicParsing).Content -notmatch 'id="root"') { throw 'kasir web tidak tersaji' }
+          $body = @{ username = 'admin'; password = $env:OWNER_PASS } | ConvertTo-Json
+          $r = Invoke-RestMethod -Method Post http://127.0.0.1:8080/api/v1/auth/login -ContentType 'application/json' -Body $body
+          if (-not $r.status) { throw 'login admin gagal' }
+          $body = @{ username = 'kasir'; password = $env:KASIR_PASS } | ConvertTo-Json
+          $r = Invoke-RestMethod -Method Post http://127.0.0.1:8080/api/v1/auth/login -ContentType 'application/json' -Body $body
+          if (-not $r.status) { throw 'login kasir gagal' }
+          $bad = @{ username = 'admin'; password = 'admin123' } | ConvertTo-Json
+          try { Invoke-RestMethod -Method Post http://127.0.0.1:8080/api/v1/auth/login -ContentType 'application/json' -Body $bad; throw 'admin123 diterima' } catch { if ($_.Exception.Message -eq 'admin123 diterima') { throw } }
+          $cfg = Get-Content "$env:DATA\.env" -Raw
+          if ($cfg -match 'SEED_') { throw '.env masih berisi password akun awal' }
+          if ($cfg -notmatch "DB_PORT='5433'") { throw 'DB_PORT bukan 5433' }
+          (Get-Acl "$env:DATA\.env").Access | Format-Table IdentityReference, FileSystemRights -AutoSize
+          if ((Get-Acl "$env:DATA\.env").Access.IdentityReference -match 'Users') { throw '.env terbaca Users' }
+          netsh advfirewall firewall show rule name="Sissi Billing API"
+          Get-Content "$env:DATA\info.json"
+
+      - name: Backup sekarang
+        shell: pwsh
+        run: |
+          & "$env:APP\sissi-billing-server.exe" backup --data "$env:DATA"
+          if ($LASTEXITCODE) { exit 1 }
+          $f = Get-ChildItem "$env:DATA\backups\*.backup"
+          $f | Format-Table Name, Length
+          if (-not $f -or $f[0].Length -lt 1000) { exit 1 }
+
+      - name: Perbarui (jalankan Setup lagi) — data & password tetap
+        shell: pwsh
+        run: |
+          $before = (Get-Content "$env:DATA\.env" | Select-String '^(DB_PASS|JWT_SECRET)=') -join "`n"
+          $p = Start-Process sissi-billing-service/dist/Setup-Sissi-Billing-Server.exe -Wait -PassThru -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/LOG=setup2.log'
+          Get-Content "$env:DATA\logs\install.log"
+          if ($p.ExitCode) { Get-Content setup2.log -Tail 40; exit 1 }
+          $after = (Get-Content "$env:DATA\.env" | Select-String '^(DB_PASS|JWT_SECRET)=') -join "`n"
+          if ($before -ne $after) { throw 'rahasia berubah saat pembaruan' }
+          $body = @{ username = 'admin'; password = $env:OWNER_PASS } | ConvertTo-Json
+          $r = Invoke-RestMethod -Method Post http://127.0.0.1:8080/api/v1/auth/login -ContentType 'application/json' -Body $body
+          if (-not $r.status) { throw 'login gagal setelah pembaruan' }
+
+      - name: Layanan menyala lagi setelah dimatikan paksa
+        shell: pwsh
+        run: |
+          Stop-Process -Name sissi-billing-server -Force
+          for ($i = 0; $i -lt 40; $i++) {
+            Start-Sleep 1
+            try { Invoke-RestMethod http://127.0.0.1:8080/health | Out-Null; "pulih setelah $i detik"; exit 0 } catch {}
+          }
+          Get-Content "$env:DATA\logs\server.log" -Tail 30
+          exit 1
+
+      - name: Copot — layanan & firewall hilang, data tetap
+        shell: pwsh
+        run: |
+          $p = Start-Process "$env:APP\unins000.exe" -Wait -PassThru -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART'
+          Start-Sleep 3
+          if (Get-Service SissiBilling, SissiBillingDB -ErrorAction SilentlyContinue) { throw 'layanan masih ada' }
+          netsh advfirewall firewall show rule name="Sissi Billing API" | Out-Null
+          if ($LASTEXITCODE -eq 0) { throw 'aturan firewall masih ada' }
+          if (-not (Test-Path "$env:DATA\pgdata\PG_VERSION")) { throw 'data ikut terhapus' }
+          if (-not (Test-Path "$env:DATA\.env")) { throw '.env ikut terhapus' }
+
+      - name: Pasang lagi — data lama langsung dipakai
+        shell: pwsh
+        run: |
+          $p = Start-Process sissi-billing-service/dist/Setup-Sissi-Billing-Server.exe -Wait -PassThru -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/LOG=setup3.log'
+          Get-Content "$env:DATA\logs\install.log"
+          if ($p.ExitCode) { Get-Content setup3.log -Tail 40; exit 1 }
+          $body = @{ username = 'admin'; password = $env:OWNER_PASS } | ConvertTo-Json
+          $r = Invoke-RestMethod -Method Post http://127.0.0.1:8080/api/v1/auth/login -ContentType 'application/json' -Body $body
+          if (-not $r.status) { throw 'login gagal setelah pasang ulang' }
+
+      - name: Log bila gagal
+        if: failure()
+        shell: pwsh
+        run: |
+          Get-Content "$env:DATA\logs\install.log" -ErrorAction SilentlyContinue
+          Get-Content "$env:DATA\logs\server.log" -Tail 80 -ErrorAction SilentlyContinue
+          Get-ChildItem "$env:DATA\pgdata\log" -ErrorAction SilentlyContinue | ForEach-Object { Get-Content $_.FullName -Tail 40 }
+          Get-EventLog Application -Newest 30 -ErrorAction SilentlyContinue | Where-Object Source -match 'Sissi|PostgreSQL' | Format-List TimeGenerated, Source, Message
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Setup-Sissi-Billing-Server
+          path: sissi-billing-service/dist/Setup-Sissi-Billing-Server.exe
+          retention-days: 30

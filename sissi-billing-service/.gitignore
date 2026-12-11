@@ -4,3 +4,5 @@
 /bin/
 /tmp/
 /dist/
+/.cache/
+/deploy/windows/installer/stage/

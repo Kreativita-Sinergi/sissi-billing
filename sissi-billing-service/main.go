@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"sissi-billing/helper"
+	"sissi-billing/localsetup"
 	"sissi-billing/routes"
 
 	"github.com/gin-gonic/gin"
@@ -24,11 +25,27 @@ func main() {
 	// bukan zona komputer server (server cloud sering di UTC/+08).
 	time.Local = helper.Location
 
-	// Subperintah: buat akun Admin Sissi (tanpa menyalakan server).
-	if len(os.Args) > 1 && os.Args[1] == "create-platform-admin" {
-		os.Exit(runCreatePlatformAdmin(os.Args[2:]))
+	if len(os.Args) > 1 {
+		switch os.Args[1] {
+		// Subperintah: buat akun Admin Sissi (tanpa menyalakan server).
+		case "create-platform-admin":
+			os.Exit(runCreatePlatformAdmin(os.Args[2:]))
+		}
+		// Pemasangan server lokal Windows: install, uninstall, service,
+		// backup, restart (lihat install_windows.go).
+		if code, handled := runLocalCommand(os.Args[1], os.Args[2:]); handled {
+			os.Exit(code)
+		}
 	}
 
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	runServer(ctx)
+}
+
+// runServer menyalakan HTTP server dan pekerja latar sampai ctx selesai,
+// lalu mematikannya dengan rapi. Dipakai langsung dan oleh layanan Windows.
+func runServer(workerCtx context.Context) {
 	mode := os.Getenv("GIN_MODE")
 	if mode == "" {
 		mode = "release"
@@ -44,10 +61,17 @@ func main() {
 	}
 	log.Printf("🎮 Sissi Billing Service v%s (%s)\n", AppVersion, mode)
 
-	workerCtx, stopWorkers := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stopWorkers()
-
 	r := routes.SetupRouter(workerCtx, AppVersion, port)
+
+	// Server lokal (installer Windows): backup harian ke BACKUP_DIR.
+	if backup := localsetup.BackupFromEnv(); backup.Dir != "" {
+		at := os.Getenv("BACKUP_AT")
+		if at == "" {
+			at = "23:30"
+		}
+		log.Printf("💾 Backup harian jam %s ke %s", at, backup.Dir)
+		go localsetup.RunDailyBackups(workerCtx, backup, at)
+	}
 
 	// Default 0.0.0.0: TV dan PC kasir ada di jaringan lokal yang sama.
 	bindAddress := os.Getenv("SERVER_BIND_ADDR")
