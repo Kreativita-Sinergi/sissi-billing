@@ -110,6 +110,11 @@ begin
   PasswordPage.Add('Ulangi password admin:', True);
   PasswordPage.Add('Password kasir:', True);
   PasswordPage.Add('Ulangi password kasir:', True);
+  { Pemasangan diam (/VERYSILENT) memberi password lewat /OWNERPASS=… /KASIRPASS=… }
+  PasswordPage.Values[0] := ExpandConstant('{param:OWNERPASS|}');
+  PasswordPage.Values[1] := PasswordPage.Values[0];
+  PasswordPage.Values[2] := ExpandConstant('{param:KASIRPASS|}');
+  PasswordPage.Values[3] := PasswordPage.Values[2];
 end;
 
 function ShouldSkipPage(PageID: Integer): Boolean;
@@ -127,13 +132,13 @@ begin
   Result := True;
   if CurPageID <> PasswordPage.ID then Exit;
   if WeakPassword(PasswordPage.Values[0]) or WeakPassword(PasswordPage.Values[2]) then begin
-    MsgBox('Password minimal 6 karakter dan bukan admin123 / kasir123.', mbError, MB_OK);
+    SuppressibleMsgBox('Password minimal 6 karakter dan bukan admin123 / kasir123.', mbError, MB_OK, IDOK);
     Result := False;
   end else if PasswordPage.Values[0] <> PasswordPage.Values[1] then begin
-    MsgBox('Ulangi password admin tidak sama.', mbError, MB_OK);
+    SuppressibleMsgBox('Ulangi password admin tidak sama.', mbError, MB_OK, IDOK);
     Result := False;
   end else if PasswordPage.Values[2] <> PasswordPage.Values[3] then begin
-    MsgBox('Ulangi password kasir tidak sama.', mbError, MB_OK);
+    SuppressibleMsgBox('Ulangi password kasir tidak sama.', mbError, MB_OK, IDOK);
     Result := False;
   end else if Pos(#10, PasswordPage.Values[0] + PasswordPage.Values[2]) > 0 then
     Result := False;
@@ -175,12 +180,8 @@ begin
   ForceDirectories(DataDir + '\logs');
   LogFile := DataDir + '\logs\install.log';
   Params := 'install --data "' + DataDir + '" --pgsql "' + ExpandConstant('{app}\pgsql') + '"';
-  { Pemasangan diam (/VERYSILENT) bisa memberi password lewat
-    /OWNERPASS=… /KASIRPASS=… }
   Owner := PasswordPage.Values[0];
   Kasir := PasswordPage.Values[2];
-  if Owner = '' then Owner := ExpandConstant('{param:OWNERPASS|}');
-  if Kasir = '' then Kasir := ExpandConstant('{param:KASIRPASS|}');
   if IsFreshInstall and (Owner <> '') and (Kasir <> '') then begin
     SeedFile := ExpandConstant('{tmp}\akun.txt');
     SetArrayLength(Seed, 2);
