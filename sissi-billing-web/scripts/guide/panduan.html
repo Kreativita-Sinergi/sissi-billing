@@ -99,7 +99,7 @@
   <h1>Isi panduan</h1>
   <ol class="toc">
     <li><b>Mengenal Sissi Billing</b> <span>— kasir, server, TV, PC warnet, dan halaman pelanggan</span></li>
-    <li><b>Daftar &amp; masuk</b> <span>— akun rental baru, login, masa coba 14 hari</span></li>
+    <li><b>Pilih cara pakai: online atau server lokal</b> <span>— daftar online, atau pasang server di PC kasir</span><span class="new">BARU</span></li>
     <li><b>Persiapan rental</b> <span>— pengaturan &amp; jenis usaha, QRIS, pengguna &amp; akses kasir, stasiun &amp; tarif, produk</span><span class="new">BARU</span></li>
     <li><b>Memasang TV</b> <span>— unduh aplikasi, izin, kode pairing, port HDMI</span></li>
     <li><b>Memasang PC warnet</b> <span>— unduh, jalankan, pairing, pengaturan admin</span></li>
@@ -107,7 +107,7 @@
     <li><b>Kasir F&amp;B, booking &amp; member</b> <span>— termasuk saldo waktu member</span><span class="new">BARU</span></li>
     <li><b>Laporan untuk pemilik</b> <span>— termasuk rekap bulanan</span><span class="new">BARU</span></li>
     <li><b>QR meja, booking online, kombo, poin, IoT &amp; multi-cabang</b><span class="new">BARU</span></li>
-    <li><b>Server lokal, internet putus &amp; mati lampu</b> <span>— opsional</span></li>
+    <li><b>Sinkron cloud, internet putus &amp; mati lampu</b> <span>— untuk server lokal</span></li>
     <li><b>Tips, pintasan &amp; jika ada masalah</b></li>
   </ol>
 
@@ -115,14 +115,14 @@
   <table>
     <thead><tr><th style="width:22%">Pengguna</th><th style="width:30%">Masuk lewat</th><th>Yang dilihat</th></tr></thead>
     <tbody>
-      <tr><td>Pemilik rental</td><td>billing.sissi.id/masuk (email)</td><td>Semua menu rental, termasuk Laporan, Pengguna, tarif, dan pengaturan.</td></tr>
+      <tr><td>Pemilik rental</td><td>billing.sissi.id/masuk (email), atau alamat server lokal (username admin)</td><td>Semua menu rental, termasuk Laporan, Pengguna, tarif, dan pengaturan.</td></tr>
       <tr><td>Kasir</td><td>billing.sissi.id/masuk<br />(username dari pemilik)</td><td>Menu operasional: Monitor, Booking, Kasir F&amp;B, Transaksi, Shift, Member. Tidak bisa mengubah harga atau membatalkan transaksi.</td></tr>
       <tr><td>TV / pemain PS</td><td>Aplikasi Sissi Billing TV (tanpa login)</td><td>Sisa waktu, tagihan, tombol panggil kasir, pesan makanan, tambah waktu.</td></tr>
       <tr><td>PC / pemain warnet</td><td>Aplikasi Sissi Billing PC (tanpa login)</td><td>Layar kunci saat PC kosong; timer kecil di pojok saat main, dengan panel tambah waktu, pesan makanan, dan panggil kasir.</td></tr>
       <tr><td>Pelanggan (HP)</td><td>Scan QR meja atau link booking (tanpa login)</td><td>Sisa waktu &amp; tagihan stasiunnya, pesan F&amp;B, tambah waktu, panggil kasir; ketersediaan unit dan formulir booking.</td></tr>
     </tbody>
   </table>
-  <div class="callout">Rental yang memakai <b>server lokal</b> (Bagian 10) membuka kasir di alamat PC server, mis. <code>http://192.168.1.5:8080</code>, bukan billing.sissi.id.</div>
+  <div class="callout">Rental yang memakai <b>server lokal</b> (Bagian 2) membuka kasir di alamat PC server, mis. <code>http://192.168.1.5:8080</code>, bukan billing.sissi.id.</div>
 </section>
 
 <!-- ───────────────────────── Unduh ───────────────────────── -->
@@ -137,7 +137,7 @@
       <tr><td>Aplikasi PC warnet</td><td>billing.sissi.id/pc</td><td>PC Windows 10/11 64-bit, satu per PC warnet.</td></tr>
       <tr><td>Kasir</td><td>billing.sissi.id</td><td>Tidak perlu diunduh; buka di Chrome/Edge di PC, laptop, tablet, atau HP.</td></tr>
       <tr><td>Halaman pelanggan</td><td>billing.sissi.id/p/nama-rental</td><td>Tidak perlu diunduh; booking online dan QR meja dibuka dari HP pelanggan (Bagian 9).</td></tr>
-      <tr><td>Server lokal (opsional)</td><td>billing.sissi.id/server</td><td>Installer untuk satu PC Windows di rental, agar tetap jalan tanpa internet (Bagian 10).</td></tr>
+      <tr><td>Server lokal (opsional)</td><td>billing.sissi.id/server</td><td>Installer untuk satu PC Windows di rental, agar tetap jalan tanpa internet (Bagian 2).</td></tr>
       <tr><td>Panduan ini</td><td>billing.sissi.id/panduan</td><td>Versi terbaru panduan dalam PDF.</td></tr>
     </tbody>
   </table>
@@ -160,29 +160,71 @@
   <p>Aksi di kasir langsung terlihat di TV dan PC, dan sebaliknya. Lampu <b>Live</b> hijau di kanan atas kasir berarti kasir tersambung. Jam yang dipakai adalah jam server, jadi jam PC atau TV yang melenceng tidak berpengaruh.</p>
   <h2>Alur singkat</h2>
   <ol class="steps">
-    <li>Pemilik <b>mendaftar</b> rental, lalu menyiapkan tarif, paket, stasiun, dan produk.</li>
+    <li>Pemilik <b>memilih cara pakai</b>: daftar online, atau pasang server lokal di PC kasir. Lalu menyiapkan tarif, paket, stasiun, dan produk.</li>
     <li>Aplikasi TV dipasang di setiap TV dan aplikasi PC di setiap PC warnet, lalu <b>dipasangkan</b> ke stasiun dengan kode 6 digit.</li>
     <li>Kasir <b>membuka shift</b>, memulai sesi dari Monitor, dan menerima pembayaran saat waktu habis.</li>
     <li>Pelanggan bisa <b>scan QR meja</b> untuk pesan F&amp;B, atau <b>booking online</b> sebelum datang.</li>
     <li>Pemilik memantau <b>Beranda</b> dan <b>Laporan</b> dari mana saja.</li>
   </ol>
-  <div class="callout"><b>Kalau internet putus</b> (memakai server online): TV tetap menghitung mundur dan mengunci layar saat habis; PC dengan <b>paket</b> tetap terkunci tepat waktu. Yang tertunda hanya mulai sesi baru, pembayaran, dan pesanan sampai internet kembali. Kalau internet di rental sering putus, pakai <b>server lokal</b> (Bagian 10).</div>
+  <div class="callout"><b>Kalau internet putus</b> (memakai server online): TV tetap menghitung mundur dan mengunci layar saat habis; PC dengan <b>paket</b> tetap terkunci tepat waktu. Yang tertunda hanya mulai sesi baru, pembayaran, dan pesanan sampai internet kembali. Kalau internet di rental sering putus, pakai <b>server lokal</b> (Bagian 2).</div>
 </section>
 
 <!-- ───────────────────────── Bagian 2 ───────────────────────── -->
 <section class="part">
-  <p class="eyebrow">Bagian 2</p>
-  <h1>Daftar &amp; masuk</h1>
-  <h2>Daftar rental baru (gratis 14 hari)</h2>
+  <p class="eyebrow">Bagian 2 · Langkah pertama</p>
+  <h1>Pilih cara pakai: online atau server lokal <span class="new">BARU</span></h1>
+  <p class="lead">Tentukan ini <b>sebelum</b> mengisi stasiun, tarif, dan produk. Pengaturan yang dibuat di billing.sissi.id tidak ikut pindah ke server lokal, jadi berganti cara di tengah jalan berarti mengisi ulang dari awal.</p>
+  <table>
+    <thead><tr><th style="width:22%"></th><th>Online (billing.sissi.id)</th><th>Server lokal (di rental)</th></tr></thead>
+    <tbody>
+      <tr><td>Cocok untuk</td><td>Rental PS kecil dengan internet stabil</td><td><b>Warnet</b>, rental yang internetnya sering putus, atau yang memakai smart plug</td></tr>
+      <tr><td>Yang disiapkan</td><td>Tidak ada, cukup daftar</td><td>Satu PC Windows 10/11 64-bit yang menyala selama rental buka (PC kasir/operator), sebaiknya dengan UPS</td></tr>
+      <tr><td>Internet putus</td><td>Timer TV &amp; PC paket tetap jalan; mulai sesi baru dan pembayaran tertunda</td><td>Semua tetap jalan lewat Wi-Fi/LAN</td></tr>
+      <tr><td>Kasir dibuka di</td><td>billing.sissi.id, dari mana saja</td><td>Alamat PC server, mis. <code>http://192.168.1.5:8080</code>, dari Wi-Fi rental</td></tr>
+      <tr><td>Pantau dari HP</td><td>Langsung</td><td>Lewat <b>Sinkron cloud</b> (Bagian 10)</td></tr>
+    </tbody>
+  </table>
+
+  <h2>A. Online</h2>
+  <h3>Daftar rental baru (gratis 14 hari)</h3>
   <ol>
     <li>Buka <b>billing.sissi.id</b>, klik <b>Coba gratis 14 hari</b>.</li>
     <li>Isi nama rental, nama pemilik, email, nomor HP (WhatsApp), dan password minimal 8 karakter.</li>
     <li>Klik <b>Daftar &amp; mulai coba gratis</b>. Anda langsung masuk; tarif PS4/PS5 dan paket 1–3 jam sudah disiapkan.</li>
   </ol>
-  <figure><img src="img/daftar.jpg" alt="" /><figcaption>Halaman Daftar gratis.</figcaption></figure>
-  <h2>Masuk</h2>
+  <figure><img src="img/daftar.jpg" alt="" style="max-width:62%" /><figcaption>Halaman Daftar gratis.</figcaption></figure>
+  <h3>Masuk</h3>
   <p>Buka <b>billing.sissi.id/masuk</b>. Pemilik memakai email; kasir memakai username yang dibuat pemilik. Akun yang masih memakai password bawaan/sementara akan diminta membuat password baru saat pertama masuk.</p>
   <p>Banner oranye di atas menunjukkan sisa masa coba. Untuk berlangganan, hubungi tim Sissi lewat tombol <b>Hubungi kami</b>.</p>
+
+  <h2>B. Server lokal</h2>
+  <p>Pasang di <b>komputer kasir atau operator</b>, yaitu PC yang selalu menyala selama rental buka. Jangan di PC pelanggan, yang terkunci dan sering dinyalakan ulang. Kasir, TV, dan PC warnet harus di Wi-Fi/LAN yang sama. Tidak perlu memasang database atau program lain; semuanya ada di dalam installer.</p>
+  <ol class="steps">
+    <li>Unduh <code>billing.sissi.id/server</code> di PC kasir, lalu buka <code>Setup-Sissi-Billing-Server.exe</code>. Bila muncul "Windows melindungi PC Anda", pilih <b>Info selengkapnya → Tetap jalankan</b>.</li>
+    <li>Klik <b>Berikutnya</b>, lalu buat password akun <b>admin</b> (pemilik) dan <b>kasir</b>, minimal 6 karakter. Catat password ini.</li>
+    <li>Klik <b>Pasang</b> dan tunggu 1–2 menit sampai database disiapkan dan server menyala, lalu <b>Selesai</b>.</li>
+    <li>Kasir terbuka di browser. Masuk dengan username <b>admin</b> dan password tadi. Tarif PS4/PS5 dan paket 1–3 jam sudah disiapkan; ganti nama rental di <b>Pengaturan</b> lalu lanjut ke Bagian 3.</li>
+  </ol>
+  <p>Yang diatur otomatis oleh installer:</p>
+  <ul>
+    <li>Server dan database menyala sendiri setiap PC dinyalakan, <b>tanpa perlu login Windows</b>, dan dinyalakan ulang bila sempat mati.</li>
+    <li>Windows Firewall dibuka untuk Wi-Fi/LAN rental saja.</li>
+    <li>Database dibackup setiap hari jam 23:30 (disimpan 30 hari).</li>
+    <li>Ikon <b>Kasir Sissi Billing</b> di desktop dan ikon Sissi Billing di pojok kanan bawah layar (dekat jam).</li>
+  </ul>
+  <h3>Ikon Sissi Billing di pojok kanan bawah</h3>
+  <p>Titik <b>hijau</b> berarti server menyala, <b>merah</b> berarti mati. Klik ikonnya untuk:</p>
+  <ul>
+    <li><b>Alamat untuk TV &amp; PC</b>: alamat PC server yang dipakai TV, PC warnet, dan HP/laptop kasir lain. Klik untuk menyalin.</li>
+    <li><b>Buka kasir</b>, <b>Backup sekarang</b>, <b>Buka folder backup</b>, <b>Nyalakan ulang server</b>, dan <b>Lihat log server</b>. Backup dan nyalakan ulang meminta izin Administrator.</li>
+  </ul>
+  <h3>Menyambungkan perangkat lain</h3>
+  <ul>
+    <li><b>Kasir di HP/laptop lain</b>: buka alamat dari ikon tadi (mis. <code>http://192.168.1.5:8080</code>) di Chrome/Edge, lalu pasang sebagai aplikasi lewat menu ⋮ → <i>Instal Sissi Billing</i>.</li>
+    <li><b>TV</b>: di layar kode pairing tekan <b>Ganti Server</b> dan pilih server yang ditemukan (Bagian 4).</li>
+    <li><b>PC warnet</b>: <span class="kbd">Ctrl</span> + <span class="kbd">Shift</span> + <span class="kbd">F12</span> → PIN → <b>Alamat server</b> → <b>Simpan &amp; sambung ulang</b> (Bagian 5).</li>
+  </ul>
+  <div class="callout">Buat IP PC server tetap (DHCP reservation di router). <b>Memperbarui</b>: jalankan Setup terbaru; data tetap. <b>Mencopot</b>: Pengaturan Windows → Aplikasi; data tidak ikut terhapus. Pantau dari HP: daftar akun online (A) lalu sambungkan lewat Sinkron cloud (Bagian 10).</div>
 </section>
 
 <!-- ───────────────────────── Bagian 3 ───────────────────────── -->
@@ -447,7 +489,7 @@
     <li>Kasir tetap bisa menekan <b>Nyala</b> / <b>Mati</b> di kartu Monitor.</li>
   </ul>
   <figure class="half"><img src="img/iot.jpg" alt="" /><figcaption>Pengaturan kontrol daya IoT di dialog stasiun.</figcaption></figure>
-  <div class="callout">Smart plug Tasmota/ESPHome harus berada di jaringan yang bisa dijangkau <b>server</b>. Dengan server online, gunakan webhook/bridge yang bisa diakses dari internet, atau pasang <b>server lokal</b> (Bagian 10) agar server dan smart plug berada di LAN yang sama.</div>
+  <div class="callout">Smart plug Tasmota/ESPHome harus berada di jaringan yang bisa dijangkau <b>server</b>. Dengan server online, gunakan webhook/bridge yang bisa diakses dari internet, atau pasang <b>server lokal</b> (Bagian 2) agar server dan smart plug berada di LAN yang sama.</div>
 
   <h2>Multi-cabang</h2>
   <p>Punya beberapa rental dengan akun Sissi Billing terpisah? Di <b>Laporan</b>, kartu <b>Ringkasan Multi-Cabang</b> → <b>Tautkan Cabang</b>, masukkan username/email dan password <b>pemilik</b> cabang lain, dan beri nama grup. Setelah tertaut, pemilik melihat okupansi, sesi, dan omzet hari ini serta 30 hari untuk semua cabang dalam satu tabel. Data setiap cabang tetap terpisah.</p>
@@ -456,43 +498,9 @@
 
 <!-- ───────────────────────── Bagian 10 ───────────────────────── -->
 <section class="part">
-  <p class="eyebrow">Bagian 10 · Opsional</p>
-  <h1>Server lokal, internet putus &amp; mati lampu</h1>
-  <p class="lead">Dengan server lokal, rental tetap berjalan walau internet mati. Server dipasang di satu PC di rental; kasir, TV, dan PC warnet tersambung lewat Wi-Fi/LAN.</p>
-  <h2>Yang dibutuhkan</h2>
-  <ul>
-    <li>Satu PC Windows 10/11 64-bit sebagai server (boleh PC kasir yang sama) yang menyala selama rental buka.</li>
-    <li>UPS untuk PC server dan router, supaya mati lampu sebentar tidak menghentikan server.</li>
-    <li>Kasir, TV, dan PC warnet di Wi-Fi/LAN yang sama dengan PC server.</li>
-  </ul>
-  <p>Tidak perlu memasang database atau program lain: semuanya sudah ada di dalam installer.</p>
-  <h2>Memasang server <span class="new">BARU</span></h2>
-  <ol class="steps">
-    <li>Unduh <code>billing.sissi.id/server</code> di PC server, lalu buka <code>Setup-Sissi-Billing-Server.exe</code>. Bila muncul "Windows melindungi PC Anda", pilih <b>Info selengkapnya → Tetap jalankan</b>.</li>
-    <li>Klik <b>Berikutnya</b>, lalu buat password akun <b>admin</b> (pemilik) dan <b>kasir</b>, minimal 6 karakter. Catat password ini; dipakai untuk login kasir.</li>
-    <li>Klik <b>Pasang</b> dan tunggu 1–2 menit sampai database disiapkan dan server menyala, lalu <b>Selesai</b>. Kasir langsung terbuka di browser.</li>
-  </ol>
-  <p>Yang diatur otomatis oleh installer:</p>
-  <ul>
-    <li>Server dan database menyala sendiri setiap PC dinyalakan, <b>tanpa perlu login Windows</b>, dan dinyalakan ulang bila sempat mati.</li>
-    <li>Windows Firewall dibuka untuk Wi-Fi/LAN rental saja.</li>
-    <li>Database dibackup setiap hari jam 23:30 (disimpan 30 hari).</li>
-    <li>Ikon <b>Kasir Sissi Billing</b> di desktop dan ikon Sissi Billing di pojok kanan bawah layar (dekat jam).</li>
-  </ul>
-  <h3>Ikon Sissi Billing di pojok kanan bawah</h3>
-  <p>Titik <b>hijau</b> berarti server menyala, <b>merah</b> berarti mati. Klik ikonnya untuk:</p>
-  <ul>
-    <li><b>Alamat untuk TV &amp; PC</b>: IP PC server yang diketik di TV, PC warnet, dan HP kasir. Klik untuk menyalin.</li>
-    <li><b>Buka kasir</b>, <b>Backup sekarang</b>, <b>Buka folder backup</b>, <b>Nyalakan ulang server</b>, dan <b>Lihat log server</b>. Backup dan nyalakan ulang meminta izin Administrator.</li>
-  </ul>
-  <div class="callout"><b>Memperbarui</b>: unduh dan jalankan Setup versi terbaru. Data, password, dan pengaturan tetap. <b>Mencopot</b>: Pengaturan Windows → Aplikasi → Sissi Billing Server. Data rental tidak ikut terhapus dan tetap ada di <code>C:\ProgramData\Sissi Billing</code>, jadi bisa dipakai lagi saat dipasang ulang. Buat IP PC server tetap (DHCP reservation di router) supaya TV dan PC selalu menemukannya.</div>
-  <h2>Menyambungkan kasir, TV &amp; PC</h2>
-  <ul>
-    <li><b>Kasir</b>: buka <code>http://IP-PC-server:8080</code> di Chrome/Edge (di PC server sendiri: <code>http://localhost:8080</code>). Masuk dengan username <b>admin</b> dan password yang dibuat saat pemasangan, lalu pasang sebagai aplikasi lewat menu ⋮ → <i>Instal Sissi Billing</i>.</li>
-    <li><b>TV</b>: di layar kode pairing tekan <b>Ganti Server</b> dan pilih server yang ditemukan (Bagian 4).</li>
-    <li><b>PC warnet</b>: <span class="kbd">Ctrl</span> + <span class="kbd">Shift</span> + <span class="kbd">F12</span> → PIN → <b>Alamat server</b> (IP PC server) → <b>Simpan &amp; sambung ulang</b> (Bagian 5).</li>
-  </ul>
-  <p>Lalu pasangkan setiap TV dan PC lewat <b>Perangkat → Pasangkan</b> di kasir lokal.</p>
+  <p class="eyebrow">Bagian 10</p>
+  <h1>Sinkron cloud, internet putus &amp; mati lampu</h1>
+  <p class="lead">Untuk rental yang memakai <b>server lokal</b> (Bagian 2): memantau dari HP lewat billing.sissi.id, dan apa yang terjadi saat internet atau listrik bermasalah.</p>
   <h2>Sinkron cloud: pantau dari mana saja</h2>
   <p>Agar pemilik tetap bisa melihat data rental dari HP lewat billing.sissi.id, sambungkan server lokal ke cloud:</p>
   <ol class="steps">

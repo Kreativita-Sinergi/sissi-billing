@@ -378,7 +378,7 @@ export function AppDownloads() {
       wide: true,
       icon: <Server />,
       platform: SERVER_PKG.platform,
-      title: 'Server lokal (opsional)',
+      title: 'Server lokal (disarankan untuk warnet)',
       text: 'Agar rental tetap jalan walau internet mati. Satu installer berisi semuanya, termasuk database: tinggal klik Berikutnya sampai selesai. Kasir, TV, dan PC tersambung lewat Wi-Fi/LAN, dan data dikirim ke cloud saat internet kembali.',
       action: (
         <a href={SERVER_PKG.url} download className={cta('dark', 'md')}>
@@ -387,7 +387,7 @@ export function AppDownloads() {
       ),
       meta: `Versi ${SERVER_PKG.version} · server, kasir & database dalam satu Setup`,
       steps: [
-        <>Buka <Code>Setup-Sissi-Billing-Server.exe</Code> di PC server. {SMARTSCREEN}</>,
+        <>Pasang dulu, sebelum mengisi tarif &amp; stasiun: buka <Code>Setup-Sissi-Billing-Server.exe</Code> di PC kasir/operator. {SMARTSCREEN}</>,
         'Buat password akun admin & kasir, klik Pasang. Server menyala otomatis setiap PC hidup.',
         'Alamat untuk TV, PC warnet, dan HP kasir ada di ikon Sissi Billing di pojok kanan bawah layar.',
       ],
@@ -453,7 +453,7 @@ export function AppDownloads() {
   )
 }
 
-const GUIDE_ICONS = [<Settings2 key="persiapan" />, <Tv key="tv" />, <MonitorPlay key="harian" />, <BarChart3 key="laporan" />, <HeartHandshake key="pelanggan" />]
+const GUIDE_ICONS = [<Server key="cara-pakai" />, <Settings2 key="persiapan" />, <Tv key="tv" />, <MonitorPlay key="harian" />, <BarChart3 key="laporan" />, <HeartHandshake key="pelanggan" />]
 
 /** Cara pakai ringkas per tahap + panduan lengkap (PDF). */
 export function Guide() {
@@ -501,7 +501,7 @@ export function Guide() {
               {GUIDE_PDF.pages} halaman · {GUIDE_PDF.size} · Bahasa Indonesia
             </p>
             <ul className="relative mt-4 space-y-1.5 text-[14px] text-white/80">
-              {['Daftar & persiapan rental', 'Memasang TV & PC warnet', 'Kerja harian kasir', 'Laporan, member & booking', 'QR meja, booking online & kombo', 'Poin, IoT & multi-cabang', 'Server lokal & mati lampu', 'Tips & jika ada masalah'].map((t) => (
+              {['Pilih online atau server lokal', 'Persiapan rental', 'Memasang TV & PC warnet', 'Kerja harian kasir', 'Laporan, member & booking', 'QR meja, booking online, kombo & IoT', 'Sinkron cloud & mati lampu', 'Tips & jika ada masalah'].map((t) => (
                 <li key={t} className="flex items-center gap-2">
                   <Check className="size-4 shrink-0 text-primary" aria-hidden />
                   {t}
@@ -530,13 +530,13 @@ export function Requirements() {
   const items = [
     { icon: <Tv />, title: 'Android TV atau TV box Android', text: 'Satu untuk setiap stasiun PS. PlayStation tetap tersambung lewat HDMI — tidak perlu dimodifikasi.' },
     { icon: <Monitor />, title: 'PC Windows untuk warnet', text: 'Windows 10/11 64-bit, satu aplikasi per PC. Tidak perlu instal program lain.' },
-    { icon: <Wifi />, title: 'Wi-Fi rental', text: 'Wi-Fi yang biasa dipakai sudah cukup untuk TV, PC, dan kasir. Internet mati? Pasang server lokal di satu PC.' },
+    { icon: <Wifi />, title: 'Wi-Fi rental', text: 'Wi-Fi yang biasa dipakai sudah cukup untuk TV, PC, dan kasir. Warnet atau internet sering putus? Pasang server lokal di PC kasir.' },
     { icon: <Laptop />, title: 'PC, laptop, atau HP kasir', text: 'Cukup browser seperti Chrome atau Edge. Bisa juga dipasang sebagai aplikasi di Windows.' },
   ]
   return (
     <Section labelledBy="butuh-title">
       <div className="grid items-center gap-10 lg:grid-cols-[1fr_1.4fr]">
-        <Heading id="butuh-title" eyebrow="Yang Anda butuhkan" title="Pakai perangkat yang sudah ada" lead="Sissi Billing berjalan online, jadi tidak ada server yang wajib dipasang di rental. Server lokal tersedia bila ingin tetap jalan tanpa internet." center={false} />
+        <Heading id="butuh-title" eyebrow="Yang Anda butuhkan" title="Pakai perangkat yang sudah ada" lead="Rental PS bisa langsung online tanpa memasang apa pun. Untuk warnet atau internet yang sering putus, pasang server lokal di PC kasir dengan satu installer." center={false} />
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
           {items.map((it, i) => (
             <Reveal key={it.title} delay={i * 0.07}>

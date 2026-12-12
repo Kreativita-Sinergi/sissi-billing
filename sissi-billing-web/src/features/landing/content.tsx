@@ -60,9 +60,18 @@ export const MORE_FEATURES: SmallFeature[] = [
 /** Ringkasan cara pakai di bagian Panduan (versi lengkapnya di PDF). */
 export const GUIDE_STAGES: { title: string; steps: ReactNode[] }[] = [
   {
+    title: 'Pilih online atau server lokal',
+    steps: [
+      <>Putuskan dulu <b className="font-bold text-ink">sebelum</b> mengisi tarif dan stasiun: pengaturan dari billing.sissi.id tidak ikut pindah ke server lokal.</>,
+      <><b className="font-bold text-ink">Online</b>: cocok untuk rental PS dengan internet stabil. Cukup daftar di halaman ini, tidak ada yang dipasang.</>,
+      <><b className="font-bold text-ink">Server lokal</b>: disarankan untuk warnet atau internet yang sering putus. Pasang <b className="font-bold text-ink">billing.sissi.id/server</b> di PC kasir/operator, buat password admin &amp; kasir, klik Pasang.</>,
+      <>Server lokal tetap bisa dipantau dari HP lewat <b className="font-bold text-ink">Sinkron cloud</b>.</>,
+    ],
+  },
+  {
     title: 'Persiapan rental',
     steps: [
-      <>Daftar di halaman ini, lalu ikuti kotak <b className="font-bold text-ink">Mulai di sini</b> di Beranda.</>,
+      <>Masuk ke kasir (billing.sissi.id, atau alamat server lokal), lalu ikuti kotak <b className="font-bold text-ink">Mulai di sini</b> di Beranda.</>,
       <><b className="font-bold text-ink">Pengaturan</b>: isi nama &amp; alamat rental, pilih jenis usaha (PlayStation, PC warnet, atau keduanya), lalu upload gambar QRIS.</>,
       <><b className="font-bold text-ink">Stasiun &amp; Tarif</b>: atur harga per jam, happy hour, paket, dan satu stasiun untuk setiap TV atau PC.</>,
       <>Buat akun kasir di <b className="font-bold text-ink">Pengguna</b> (boleh dibatasi PS saja atau PC saja) dan isi menu di <b className="font-bold text-ink">Produk F&amp;B</b>.</>,
@@ -151,6 +160,10 @@ export const faqs = (trialDays: number): { q: string; a: string }[] => [
   {
     q: 'Bagaimana kalau internet mati?',
     a: 'Dengan server lokal di satu PC rental, kasir, TV, dan PC tetap jalan lewat Wi-Fi/LAN tanpa internet, lalu data dikirim ke cloud saat internet kembali. Untuk mati lampu, pasang UPS di PC server dan router; setelah listrik menyala, kasir bisa mengganti waktu main yang hilang.',
+  },
+  {
+    q: 'Pilih online atau server lokal?',
+    a: 'Online cocok untuk rental PS dengan internet stabil: cukup daftar, tidak ada yang dipasang, dan kasir bisa dibuka dari mana saja. Server lokal disarankan untuk warnet atau rental yang internetnya sering putus: pasang installer billing.sissi.id/server di PC kasir/operator yang menyala selama rental buka, tanpa perlu memasang database. Tentukan sebelum mengisi tarif dan stasiun, karena pengaturan online tidak ikut pindah ke server lokal.',
   },
   {
     q: 'Bagaimana tarif dihitung?',
