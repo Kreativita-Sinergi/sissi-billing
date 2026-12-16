@@ -299,7 +299,7 @@
   <figure><img src="img/tv-pairing.jpg" alt="" /><figcaption>Kode pairing di layar TV.</figcaption></figure>
   <div class="callout"><b>Memakai server lokal?</b> Di layar kode pairing tekan <b>Ganti Server</b>. TV mencari server Sissi Billing di Wi-Fi/LAN rental; pilih server yang ditemukan, atau ketik alamatnya (mis. <code>192.168.1.5</code>). Pilih <b>Server internet (bawaan)</b> untuk kembali ke server online. Pilihan ini tersimpan di TV.</div>
   <h2>4. Atur port HDMI PlayStation</h2>
-  <p>Di kartu TV pada <b>Perangkat</b>, klik <b>Input PlayStation → Atur</b>. Pilih port HDMI tempat PS dicolok dan tekan <b>Coba di TV</b> untuk memastikan layar pindah ke PS. Tombol <b>Mulai Main</b> di TV akan membuka port ini.</p>
+  <p>Di kartu TV pada <b>Perangkat</b>, klik <b>Input PlayStation → Atur</b>. Pilih port HDMI tempat PS dicolok dan tekan <b>Coba di TV</b> untuk memastikan layar pindah ke PS. TV membuka port ini sendiri saat sesi mulai.</p>
   <figure class="half"><img src="img/hdmi-input.jpg" alt="" /><figcaption>Memilih input HDMI PlayStation.</figcaption></figure>
   <div class="callout"><b>Saran</b>: jadikan Sissi Billing aplikasi Beranda TV (tekan tombol Home → pilih Sissi Billing → <i>Selalu</i>) agar pelanggan tidak keluar dari aplikasi. Google TV umumnya tidak mengizinkan; cukup pastikan izin overlay aktif.</div>
 </section>
@@ -362,9 +362,9 @@
   <figure><img src="img/monitor.jpg" alt="" /><figcaption>Monitor Stasiun: hitung mundur, tagihan berjalan, dan tombol aksi per stasiun.</figcaption></figure>
   <h2>Yang terjadi di TV</h2>
   <ul>
-    <li>Pemain menekan <b>Mulai Main</b> → TV pindah ke HDMI PlayStation.</li>
+    <li>Begitu sesi mulai, TV pindah sendiri ke HDMI PlayStation. Tombol <b>Mulai Main</b> membukanya lagi setelah pemain kembali ke Sissi.</li>
     <li>Menjelang habis, badge hitung mundur muncul di pojok layar game; kasir mendapat bunyi &amp; notifikasi.</li>
-    <li>Saat habis, layar <b>Waktu Habis</b> menutup game beserta total tagihan; kartu di kasir berubah merah.</li>
+    <li>Saat habis, layar <b>Waktu Habis</b> menutup game beserta total tagihan; kartu di kasir berubah merah. Pada sesi paket, pemain bisa memilih <b>Tambah Waktu</b>; setelah kasir menyetujui, TV kembali ke game.</li>
   </ul>
   <div class="row">
     <figure><img src="img/tv-main.jpg" alt="" /></figure>
@@ -385,7 +385,7 @@
   <ol>
     <li>Klik <b>Bayar Rp…</b> pada stasiun yang waktunya habis (atau <b>Stop &amp; bayar</b> di panel).</li>
     <li>Pilih metode: <b>Tunai</b> (tombol uang pas/pecahan, kembalian otomatis), <b>QRIS</b> (QR tampil besar), <b>Transfer</b>, <b>Debit</b>, atau <b>Saldo member</b>. Member dengan poin bisa menukar poinnya menjadi potongan.</li>
-    <li>Isi diskon bila ada, tekan <b>Terima</b>, lalu <b>Cetak Struk</b> (struk 80 mm lewat printer kasir).</li>
+    <li>Isi diskon bila ada, tekan <b>Terima</b>, lalu <b>Cetak Struk</b> (struk 58/80 mm). Printer diatur di <b>Pengaturan → Printer struk</b>: dialog cetak, Bluetooth (Chrome/Edge), atau aplikasi RawBT di Android bila printer Bluetooth tidak muncul.</li>
   </ol>
   <figure class="half"><img src="img/bayar-qris.jpg" alt="" style="max-width:62%" /><figcaption>Dialog bayar dengan metode QRIS.</figcaption></figure>
   <h2>Tutup shift</h2>
@@ -547,7 +547,7 @@
       <tr><td>PC argo terkunci saat offline</td><td>Masa tenggang offline habis. PC terbuka lagi begitu tersambung; atur lamanya di Pengaturan.</td></tr>
       <tr><td>Windows: "Windows melindungi PC Anda"</td><td>Pilih <b>Info selengkapnya → Tetap jalankan</b> (aplikasi PC dan Setup server lokal).</td></tr>
       <tr><td>Waktu Habis tidak muncul di atas game (TV)</td><td>Aktifkan izin <b>Tampilkan di atas aplikasi lain</b> untuk Sissi Billing di Setelan TV.</td></tr>
-      <tr><td>Tombol Mulai Main tidak pindah ke PS</td><td>Atur <b>Input PlayStation</b> di Perangkat; bila TV tidak mendukung, pindah input lewat remote.</td></tr>
+      <tr><td>TV tidak pindah ke PS saat sesi mulai</td><td>Atur <b>Input PlayStation</b> di Perangkat; bila TV tidak mendukung, pindah input lewat remote.</td></tr>
       <tr><td>QR meja: "Halaman rental tidak ditemukan"</td><td>Cetak ulang QR dari <b>Pengaturan → QR Meja &amp; Link Booking</b>; QR lama tidak berlaku bila kode stasiun diganti.</td></tr>
       <tr><td>Pesanan dari QR meja tidak masuk tagihan</td><td>Pesanan harus disetujui kasir lewat lonceng terlebih dahulu.</td></tr>
       <tr><td>Smart plug tidak menyala/mati</td><td>Cek alamat endpoint dan pastikan server bisa menjangkau smart plug (lihat catatan IoT di Bagian 9). Tombol Nyala/Mati di Monitor bisa dipakai untuk mencoba.</td></tr>

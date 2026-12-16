@@ -86,7 +86,7 @@ function HdmiBody({ device: initial, onOpenChange }: { device: Device; onOpenCha
       open
       onOpenChange={onOpenChange}
       title={`Input HDMI · ${device.name}`}
-      subtitle="Port tempat PlayStation dicolok. Tombol Mulai Main di TV membuka input ini."
+      subtitle="Port tempat PlayStation dicolok. TV membuka input ini sendiri saat sesi mulai."
       icon={<Cable />}
       width={560}
       actions={

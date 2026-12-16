@@ -18,6 +18,7 @@ import { useAuth, useIsOwner } from '@/store/auth'
 import { useRealtime } from '@/store/realtime'
 import { ChangePasswordDialog } from './ChangePasswordDialog'
 import { CloudSyncCard } from './CloudSyncCard'
+import { PrinterCard } from './PrinterCard'
 import { QrisCard } from './QrisCard'
 import { SettingsForm } from './SettingsForm'
 import { QrLinksDialog } from '@/components/QrLinksDialog'
@@ -56,6 +57,9 @@ export default function SettingsPage() {
             ) : null}
             <motion.div {...rise(0.06)}>
               <QrisCard />
+            </motion.div>
+            <motion.div {...rise(0.08)}>
+              <PrinterCard />
             </motion.div>
             <motion.div {...rise(0.1)}>
               <AccountCard />

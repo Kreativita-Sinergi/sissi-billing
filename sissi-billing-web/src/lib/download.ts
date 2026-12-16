@@ -12,7 +12,7 @@ const DOWNLOAD_BASE = 'https://apibilling.sissi.id/download'
 export const TV_APK = {
   url: (import.meta.env.VITE_TV_APK_URL ?? '').trim() || `${DOWNLOAD_BASE}/sissi-billing-tv.apk`,
   shortUrl: 'billing.sissi.id/tv',
-  version: '1.0.0',
+  version: '1.1.0',
   size: '51 MB',
   minAndroid: 'Android 7.0',
 }

@@ -1,28 +1,35 @@
+import { toast } from '@/components/ui/toast'
+import { toEscPos, toHtml, type PaperWidth, type ReceiptLine } from '@/lib/escpos'
 import { Fmt } from '@/lib/format'
+import { printerError, sendToPrinter, usePrinter } from '@/lib/printer'
 import type { Settings, Shift, Transaction } from '@/types/api'
 
-// Cetak struk 80 mm lewat dialog cetak browser. Printer kasir Windows biasa
-// terpasang sebagai printer sistem; pilih ukuran kertas 80 mm di dialognya.
+// Cetak struk 58/80 mm ke printer yang dipilih di Pengaturan → Printer struk.
+// Bawaannya dialog cetak browser: printer kasir Windows biasa terpasang
+// sebagai printer sistem; pilih ukuran kertas yang sama di dialognya.
 
-const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!)
-const row = (a: string, b: string, bold = false) => `<div class="r${bold ? ' b' : ''}"><span>${esc(a)}</span><span>${esc(b)}</span></div>`
+const row = (left: string, right: string, bold = false): ReceiptLine => ({ kind: 'row', left, right, bold })
+const center = (text: string, bold = false): ReceiptLine => ({ kind: 'text', text, center: true, bold })
+const hr: ReceiptLine = { kind: 'hr' }
+const when = (cond: unknown, ...lines: ReceiptLine[]) => (cond ? lines : [])
 
-function printHtml(title: string, body: string) {
+function printHtml(title: string, body: string, paper: PaperWidth) {
   const frame = document.createElement('iframe')
   frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0'
   document.body.appendChild(frame)
   const doc = frame.contentDocument!
+  const [margin, width, font] = paper === 58 ? [4, 50, 10] : [4, 72, 11]
   doc.open()
-  doc.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title><style>
-    @page { size: 80mm auto; margin: 4mm; }
+  doc.write(`<!doctype html><html><head><meta charset="utf-8"><title></title><style>
+    @page { size: ${paper}mm auto; margin: ${margin}mm; }
     * { box-sizing: border-box; }
-    body { margin: 0; width: 72mm; font: 11px/1.35 ui-monospace, Menlo, Consolas, monospace; color: #000; }
-    .c { text-align: center; } .h { font-size: 15px; font-weight: 700; }
+    body { margin: 0; width: ${width}mm; font: ${font}px/1.35 ui-monospace, Menlo, Consolas, monospace; color: #000; }
+    .c { text-align: center; } .b { font-weight: 700; } .h { font-size: 15px; }
     .r { display: flex; justify-content: space-between; gap: 8px; } .r span:last-child { text-align: right; white-space: nowrap; }
-    .b { font-weight: 700; } hr { border: 0; border-top: 1px dashed #000; margin: 6px 0; }
-    .i { padding-left: 8px; }
+    hr { border: 0; border-top: 1px dashed #000; margin: 6px 0; }
   </style></head><body>${body}</body></html>`)
   doc.close()
+  doc.title = title
   const go = () => {
     frame.contentWindow?.focus()
     frame.contentWindow?.print()
@@ -32,62 +39,87 @@ function printHtml(title: string, body: string) {
   else frame.onload = go
 }
 
-function header(s?: Settings | null) {
+function print(title: string, lines: ReceiptLine[]) {
+  const { method, paper } = usePrinter.getState()
+  if (method === 'browser') return printHtml(title, toHtml(lines), paper)
+  sendToPrinter(toEscPos(lines, paper)).catch((e: unknown) => toast.error('Gagal mencetak', printerError(e)))
+}
+
+function header(s?: Settings | null): ReceiptLine[] {
   return [
-    `<div class="c h">${esc(s?.business_name || 'Sissi Billing')}</div>`,
-    s?.address ? `<div class="c">${esc(s.address)}</div>` : '',
-    s?.phone ? `<div class="c">${esc(s.phone)}</div>` : '',
-    '<hr>',
-  ].join('')
+    { kind: 'text', text: s?.business_name || 'Sissi Billing', center: true, bold: true, big: true },
+    ...when(s?.address, center(s?.address ?? '')),
+    ...when(s?.phone, center(s?.phone ?? '')),
+  ]
+}
+
+export function receiptLines(trx: Transaction, settings?: Settings | null): ReceiptLine[] {
+  return [
+    ...header(settings),
+    hr,
+    row(trx.number, Fmt.dateTime(trx.created_at)),
+    ...when(trx.station_name, row('Stasiun', trx.station_name)),
+    ...when(trx.customer_name, row('Pelanggan', trx.customer_name)),
+    ...when(trx.play_seconds > 0, row('Lama main', Fmt.duration(trx.play_seconds))),
+    row('Kasir', trx.cashier_name),
+    hr,
+    ...(trx.items ?? []).flatMap((it): ReceiptLine[] => [
+      { kind: 'text', text: it.name },
+      row(`  ${it.qty} x ${Fmt.number(it.price)}`, Fmt.number(it.subtotal)),
+    ]),
+    hr,
+    ...when(trx.discount > 0, row('Diskon', `-${Fmt.number(trx.discount)}`)),
+    ...when(trx.tax > 0, row('Pajak', Fmt.number(trx.tax))),
+    row('TOTAL', Fmt.rupiah(trx.total), true),
+    row(Fmt.paymentMethod(trx.payment_method), Fmt.rupiah(trx.paid)),
+    ...when(trx.change_amount > 0, row('Kembali', Fmt.rupiah(trx.change_amount))),
+    ...when(trx.member_balance != null, row(`Sisa saldo ${trx.member_name}`, Fmt.rupiah(trx.member_balance ?? 0))),
+    ...when(trx.status === 'void', hr, center('*** DIBATALKAN ***', true)),
+    { kind: 'gap' },
+    center(settings?.receipt_footer || 'Terima kasih!'),
+  ]
 }
 
 export function printReceipt(trx: Transaction, settings?: Settings | null) {
-  const items = (trx.items ?? [])
-    .map((it) => `<div>${esc(it.name)}</div>${row(`  ${it.qty} x ${Fmt.number(it.price)}`, Fmt.number(it.subtotal))}`)
-    .join('')
-  const body = [
-    header(settings),
-    row(trx.number, Fmt.dateTime(trx.created_at)),
-    trx.station_name ? row('Stasiun', trx.station_name) : '',
-    trx.customer_name ? row('Pelanggan', trx.customer_name) : '',
-    trx.play_seconds > 0 ? row('Lama main', Fmt.duration(trx.play_seconds)) : '',
-    row('Kasir', trx.cashier_name),
-    '<hr>',
-    items,
-    '<hr>',
-    trx.discount > 0 ? row('Diskon', `-${Fmt.number(trx.discount)}`) : '',
-    trx.tax > 0 ? row('Pajak', Fmt.number(trx.tax)) : '',
-    row('TOTAL', Fmt.rupiah(trx.total), true),
-    row(Fmt.paymentMethod(trx.payment_method), Fmt.rupiah(trx.paid)),
-    trx.change_amount > 0 ? row('Kembali', Fmt.rupiah(trx.change_amount)) : '',
-    trx.member_balance != null ? row(`Sisa saldo ${trx.member_name}`, Fmt.rupiah(trx.member_balance)) : '',
-    trx.status === 'void' ? '<hr><div class="c b">*** DIBATALKAN ***</div>' : '',
-    `<div class="c" style="margin-top:8px">${esc(settings?.receipt_footer || 'Terima kasih!')}</div>`,
-  ].join('')
-  printHtml(trx.number, body)
+  print(trx.number, receiptLines(trx, settings))
 }
 
 export function printShift(shift: Shift, settings?: Settings | null) {
-  const totalSales = shift.cash_sales + shift.non_cash_sales
-  const body = [
-    header(settings).replace('<hr>', '<div class="c">LAPORAN TUTUP KAS</div><hr>'),
+  const diff = shift.difference
+  print(`tutup-kas-${shift.opened_at.slice(0, 10)}`, [
+    ...header(settings),
+    center('LAPORAN TUTUP KAS'),
+    hr,
     row('Kasir', shift.user_name),
     row('Buka', Fmt.dateTime(shift.opened_at)),
-    shift.closed_at ? row('Tutup', Fmt.dateTime(shift.closed_at)) : '',
-    shift.closed_by ? row('Ditutup oleh', shift.closed_by) : '',
-    '<hr>',
+    ...when(shift.closed_at, row('Tutup', Fmt.dateTime(shift.closed_at ?? shift.opened_at))),
+    ...when(shift.closed_by, row('Ditutup oleh', shift.closed_by)),
+    hr,
     row('Transaksi', String(shift.transactions)),
     ...Object.entries(shift.by_method ?? {}).map(([k, v]) => row(Fmt.paymentMethod(k), Fmt.rupiah(v))),
-    row('Total penjualan', Fmt.rupiah(totalSales), true),
-    '<hr>',
+    row('Total penjualan', Fmt.rupiah(shift.cash_sales + shift.non_cash_sales), true),
+    hr,
     row('Modal awal', Fmt.rupiah(shift.opening_cash)),
     row('Penjualan tunai', Fmt.rupiah(shift.cash_sales)),
-    shift.topup_cash > 0 ? row('Isi ulang saldo tunai', Fmt.rupiah(shift.topup_cash)) : '',
-    shift.topup_non_cash > 0 ? row('Isi ulang non-tunai', Fmt.rupiah(shift.topup_non_cash)) : '',
+    ...when(shift.topup_cash > 0, row('Isi ulang saldo tunai', Fmt.rupiah(shift.topup_cash))),
+    ...when(shift.topup_non_cash > 0, row('Isi ulang non-tunai', Fmt.rupiah(shift.topup_non_cash))),
     row('Kas seharusnya', Fmt.rupiah(shift.expected_cash), true),
-    shift.closing_cash != null ? row('Kas dihitung', Fmt.rupiah(shift.closing_cash)) : '',
-    shift.difference != null ? row('Selisih', `${shift.difference > 0 ? '+' : ''}${Fmt.rupiah(shift.difference)}`, true) : '',
-    shift.note ? `<div style="margin-top:6px">Catatan: ${esc(shift.note)}</div>` : '',
-  ].join('')
-  printHtml(`tutup-kas-${shift.opened_at.slice(0, 10)}`, body)
+    ...when(shift.closing_cash != null, row('Kas dihitung', Fmt.rupiah(shift.closing_cash ?? 0))),
+    ...when(diff != null, row('Selisih', `${(diff ?? 0) > 0 ? '+' : ''}${Fmt.rupiah(diff ?? 0)}`, true)),
+    ...when(shift.note, { kind: 'gap' }, { kind: 'text', text: `Catatan: ${shift.note}` }),
+  ])
+}
+
+/** Struk contoh dari Pengaturan → Printer struk. */
+export function printTest(settings?: Settings | null) {
+  print('tes-cetak', [
+    ...header(settings),
+    hr,
+    center('TES CETAK', true),
+    row('Waktu', Fmt.dateTime(new Date())),
+    row('Kertas', `${usePrinter.getState().paper} mm`),
+    row('TOTAL', Fmt.rupiah(12000), true),
+    hr,
+    center('Bila garis & angka rapi, printer siap.'),
+  ])
 }
