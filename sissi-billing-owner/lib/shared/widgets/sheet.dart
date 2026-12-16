@@ -19,14 +19,23 @@ Future<T?> showSheet<T>(
       barrierDismissible: dismissible,
       builder: (c) => Dialog(
         backgroundColor: Colors.white,
-        insetPadding: const EdgeInsets.all(24),
+        // Langsung mengikuti keyboard: bila dianimasikan, dialog mengecil
+        // setelah kolom aktif digulir dan kolomnya tertutup lagi.
+        insetAnimationDuration: Duration.zero,
+        insetPadding: EdgeInsets.symmetric(
+          horizontal: 24,
+          vertical: MediaQuery.viewInsetsOf(c).bottom > 0 ? 8 : 24,
+        ),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
         clipBehavior: Clip.antiAlias,
         child: ConstrainedBox(
           constraints: BoxConstraints(maxWidth: maxWidth),
-          child: MediaQuery.removePadding(
-            context: c,
-            removeBottom: true,
+          // Dialog sudah naik di atas keyboard; isi tidak boleh menambah
+          // jarak keyboard lagi, atau form terdorong hilang.
+          child: MediaQuery(
+            data: MediaQuery.of(c)
+                .removeViewInsets(removeBottom: true)
+                .removePadding(removeBottom: true),
             child: PopScope(
               canPop: dismissible,
               child: Builder(builder: builder),
@@ -76,64 +85,93 @@ class AppSheet extends StatelessWidget {
   final List<Widget> actions;
   final bool closable;
 
+  /// Di bawah tinggi ini (keyboard terbuka di tablet kecil / HP rebah) judul
+  /// dan tombol ikut bergulir supaya kolom yang diketik punya tempat.
+  static const _tight = 330.0;
+
   @override
   Widget build(BuildContext context) => Padding(
     padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 20, 12, 14),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (icon != null) ...[
-                IconTile(icon!, tone: tone, size: 44),
-                const SizedBox(width: 12),
-              ],
-              Expanded(
+    child: LayoutBuilder(
+      builder: (context, box) {
+        final tight = box.maxHeight < _tight;
+        final header = _header(context);
+        final footer = _footer();
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (!tight) header,
+            Flexible(
+              // Kunci tetap: isian & fokus tidak hilang saat susunan berubah.
+              key: const ValueKey('isi'),
+              child: SingleChildScrollView(
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(title, style: AppText.h2),
-                    if (subtitle != null) ...[
-                      const SizedBox(height: 3),
-                      Text(subtitle!, style: AppText.sub),
-                    ],
+                    if (tight) header,
+                    if (child != null)
+                      Padding(
+                        key: const ValueKey('form'),
+                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+                        child: child,
+                      ),
+                    if (tight) footer,
                   ],
                 ),
               ),
-              if (closable)
-                IconButton(
-                  onPressed: () => Navigator.pop(context),
-                  icon: const Icon(Icons.close_rounded, color: AppColors.sub),
-                  tooltip: 'Tutup',
-                )
-              else
-                const SizedBox(width: 8),
+            ),
+            if (!tight) footer,
+          ],
+        );
+      },
+    ),
+  );
+
+  Widget _header(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(20, 20, 12, 14),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (icon != null) ...[
+          IconTile(icon!, tone: tone, size: 44),
+          const SizedBox(width: 12),
+        ],
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: AppText.h2),
+              if (subtitle != null) ...[
+                const SizedBox(height: 3),
+                Text(subtitle!, style: AppText.sub),
+              ],
             ],
           ),
         ),
-        if (child != null)
-          Flexible(
-            child: SingleChildScrollView(
-              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-              child: child,
-            ),
-          ),
-        SafeArea(
-          top: false,
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(20, 8, 20, actions.isEmpty ? 8 : 16),
-            child: Row(
-              spacing: 12,
-              children: [for (final a in actions) Expanded(child: a)],
-            ),
-          ),
-        ),
+        if (closable)
+          IconButton(
+            onPressed: () => Navigator.pop(context),
+            icon: const Icon(Icons.close_rounded, color: AppColors.sub),
+            tooltip: 'Tutup',
+          )
+        else
+          const SizedBox(width: 8),
       ],
+    ),
+  );
+
+  Widget _footer() => SafeArea(
+    top: false,
+    child: Padding(
+      padding: EdgeInsets.fromLTRB(20, 8, 20, actions.isEmpty ? 8 : 16),
+      child: Row(
+        spacing: 12,
+        children: [for (final a in actions) Expanded(child: a)],
+      ),
     ),
   );
 }

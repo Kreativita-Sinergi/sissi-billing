@@ -137,6 +137,10 @@ class _PrinterCardState extends ConsumerState<PrinterCard> {
                 : _test,
             expand: true,
           ),
+          const Text(
+            'Kertas keluar tapi kosong? Balik gulungan kertasnya: kertas thermal hanya bisa tercetak di satu sisi.',
+            style: AppText.sub,
+          ),
         ],
       ),
     );

@@ -141,7 +141,8 @@ Future<FakeServer> pumpPage(
             GlobalCupertinoLocalizations.delegate,
           ],
           builder: (_, child) => ToastHost(child: child!),
-          home: Scaffold(body: page),
+          // Halaman mengurus keyboard sendiri, seperti di aplikasi.
+          home: Scaffold(resizeToAvoidBottomInset: false, body: page),
         ),
       ),
     ),

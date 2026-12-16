@@ -43,6 +43,10 @@ class _AppShellState extends ConsumerState<AppShell> {
     final tab = tabs.indexWhere((t) => t.$1 == path);
     final item = navItems.where((n) => n.path == path).firstOrNull;
     final tablet = isTablet(context);
+    // Keyboard di layar pendek: pita pemberitahuan memberi tempat ke isian.
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+    final cramped =
+        keyboard > 0 && MediaQuery.sizeOf(context).height - keyboard < 480;
     // Di tablet semua halaman ada di menu samping, jadi tidak lewat "Lainnya".
     final fromMenu = tab < 0 && !tablet;
     final connected = ref.watch(realtimeProvider.select((s) => s.connected));
@@ -99,10 +103,11 @@ class _AppShellState extends ConsumerState<AppShell> {
       ),
       body: Column(
         children: [
-          const ShellBanners(),
+          if (!cramped) const ShellBanners(),
           // Batas semantik: tanpa ini lapisan rute halaman menyembunyikan menu
           // samping & pita pemberitahuan dari TalkBack.
           Expanded(
+            key: const ValueKey('halaman'),
             child: Semantics(container: true, child: widget.child),
           ),
         ],

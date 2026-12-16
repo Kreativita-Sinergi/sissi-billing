@@ -22,7 +22,7 @@ export const TV_APK = {
 export const OWNER_APK = {
   url: `${DOWNLOAD_BASE}/sissi-billing-owner.apk`,
   shortUrl: 'billing.sissi.id/pemilik',
-  version: '1.0.0',
+  version: '1.0.1',
   size: '59 MB',
   minAndroid: 'Android 7.0',
 }
