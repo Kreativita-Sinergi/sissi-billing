@@ -42,10 +42,12 @@ server lokal (Go) yang berjalan di PC rental — lihat
    - *Idle* — nama stasiun besar, tarif per jam, daftar paket, tombol **Panggil Kasir**.
    - *Perawatan* — layar "Sedang Perawatan".
    - *Bermain / Dijeda* — hitung mundur (paket) atau hitung naik + perkiraan biaya
-     (argo), tagihan berjalan, tombol **Mulai Main** (membuka input HDMI),
+     (argo), tagihan berjalan, TV pindah sendiri ke HDMI PlayStation saat
+     sesi mulai (**Mulai Main** untuk membukanya lagi),
      **Pesan Makanan**, **Tambah Waktu**, **Panggil Kasir**.
    - *Waktu Habis* — layar merah dengan total tagihan; aplikasi dibawa ke depan
-     game secara otomatis.
+     game secara otomatis. Sesi paket punya tombol **Tambah Waktu**; setelah kasir
+     menyetujui, TV kembali ke game.
 
 Selama game berjalan, 5 menit terakhir ditampilkan sebagai **badge hitung mundur** di pojok kanan atas layar (di atas game), memakai izin overlay di bawah.
 

@@ -8,15 +8,18 @@ part of 'play_controller.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// Aksi "Mulai Main": pindah ke input HDMI tempat PlayStation tersambung.
+/// Pindah ke input HDMI tempat PlayStation tersambung: otomatis saat sesi
+/// mulai, atau lewat tombol "Mulai Main".
 
 @ProviderFor(PlayController)
 final playControllerProvider = PlayControllerProvider._();
 
-/// Aksi "Mulai Main": pindah ke input HDMI tempat PlayStation tersambung.
+/// Pindah ke input HDMI tempat PlayStation tersambung: otomatis saat sesi
+/// mulai, atau lewat tombol "Mulai Main".
 final class PlayControllerProvider
     extends $NotifierProvider<PlayController, void> {
-  /// Aksi "Mulai Main": pindah ke input HDMI tempat PlayStation tersambung.
+  /// Pindah ke input HDMI tempat PlayStation tersambung: otomatis saat sesi
+  /// mulai, atau lewat tombol "Mulai Main".
   PlayControllerProvider._()
     : super(
         from: null,
@@ -46,7 +49,8 @@ final class PlayControllerProvider
 
 String _$playControllerHash() => r'f924280b9b9943c135c2ab7b40fcc1a4b5407de1';
 
-/// Aksi "Mulai Main": pindah ke input HDMI tempat PlayStation tersambung.
+/// Pindah ke input HDMI tempat PlayStation tersambung: otomatis saat sesi
+/// mulai, atau lewat tombol "Mulai Main".
 
 abstract class _$PlayController extends $Notifier<void> {
   void build();

@@ -55,7 +55,7 @@ class _StationScreenState extends ConsumerState<StationScreen> {
           body = PlayingView(device: device, station: station);
         case StationStatus.ended:
           key = 'timeup';
-          body = TimeUpView(station: station);
+          body = TimeUpView(device: device, station: station);
         case StationStatus.maintenance:
           key = 'maintenance';
           body = MaintenanceView(station: station);

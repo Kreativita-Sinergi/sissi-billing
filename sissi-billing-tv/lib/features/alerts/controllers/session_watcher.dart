@@ -6,19 +6,23 @@ import 'package:sissi_billing_tv/core/platform/tv_native.dart';
 import 'package:sissi_billing_tv/core/utils/formatters.dart';
 import 'package:sissi_billing_tv/features/alerts/controllers/alerts_controller.dart';
 import 'package:sissi_billing_tv/features/device/controllers/device_controller.dart';
-import 'package:sissi_billing_tv/features/device/models/device_state.dart';
+import 'package:sissi_billing_tv/features/device/models/device_view_state.dart';
 import 'package:sissi_billing_tv/features/device/models/live_session.dart';
+import 'package:sissi_billing_tv/features/station/controllers/play_controller.dart';
+import 'package:sissi_billing_tv/features/station/models/console_switch.dart';
 import 'package:sissi_billing_tv/features/system/controllers/app_lifecycle_controller.dart';
 
 part 'session_watcher.g.dart';
 
 /// Pengawas waktu yang tetap jalan saat HDMI di depan: memicu peringatan
 /// dan "waktu habis" dari hitungan lokal, kalau-kalau pesan WebSocket
-/// terlambat atau terlewat.
+/// terlambat atau terlewat. Juga memindahkan TV ke HDMI PlayStation saat sesi
+/// mulai dan kembali ke Sissi saat sesi dihentikan.
 @Riverpod(keepAlive: true)
 void sessionWatcher(Ref ref) {
   final alerts = ref.read(alertsControllerProvider.notifier);
   final native = ref.read(tvNativeProvider);
+  final switcher = ConsoleSwitcher();
   var overlayShown = false;
   String? lastClock;
 
@@ -55,9 +59,26 @@ void sessionWatcher(Ref ref) {
     );
   }
 
+  void syncConsole(DeviceViewState view, LiveSession? live) {
+    // Jangan pindah layar selama TV belum terpasang / sedang memilih server.
+    if (view.phase != AppPhase.ready) return;
+    final foreground = ref
+        .read(appLifecycleControllerProvider.notifier)
+        .isForeground;
+    switch (switcher.update(live, foreground: foreground)) {
+      case ConsoleSwitch.openConsole:
+        unawaited(ref.read(playControllerProvider.notifier).openConsole());
+      case ConsoleSwitch.returnToApp:
+        unawaited(native.bringToFront());
+      case ConsoleSwitch.none:
+        break;
+    }
+  }
+
   void check() {
     final view = ref.read(deviceControllerProvider);
     final live = LiveSession.from(view, DateTime.now());
+    syncConsole(view, live);
     syncOverlay(live, view.station?.name ?? '');
     if (live == null) return;
     final id = live.session.id;
@@ -87,9 +108,9 @@ void sessionWatcher(Ref ref) {
       if (overlayShown) native.hideCountdown();
     })
     ..listen(
-      deviceControllerProvider.select((s) => s.station?.status),
-      (_, status) {
-        if (status == StationStatus.ended) check();
-      },
+      deviceControllerProvider.select(
+        (s) => (s.station?.status, s.station?.session?.id),
+      ),
+      (_, _) => check(),
     );
 }

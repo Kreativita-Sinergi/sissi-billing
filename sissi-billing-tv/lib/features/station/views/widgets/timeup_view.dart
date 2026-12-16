@@ -5,21 +5,26 @@ import 'package:sissi_billing_tv/core/theme/app_colors.dart';
 import 'package:sissi_billing_tv/core/theme/app_text.dart';
 import 'package:sissi_billing_tv/core/utils/formatters.dart';
 import 'package:sissi_billing_tv/features/calls/controllers/call_controller.dart';
+import 'package:sissi_billing_tv/features/calls/views/widgets/extend_dialog.dart';
 import 'package:sissi_billing_tv/features/device/controllers/live_session_provider.dart';
 import 'package:sissi_billing_tv/features/device/models/device_state.dart';
 import 'package:sissi_billing_tv/shared/motion/motion.dart';
 import 'package:sissi_billing_tv/shared/widgets/glass_card.dart';
 import 'package:sissi_billing_tv/shared/widgets/tv_button.dart';
 
-/// Waktu habis: tagihan akhir dan ajakan ke kasir.
+/// Waktu habis: tagihan akhir, tambah waktu (paket), dan ajakan ke kasir.
 class TimeUpView extends ConsumerWidget {
-  const TimeUpView({required this.station, super.key});
+  const TimeUpView({required this.device, required this.station, super.key});
+
+  final DeviceState device;
   final Station station;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final live = ref.watch(liveSessionProvider);
     final calm = Motion.reduced(context);
+    // Sesi argo tidak punya paket untuk ditambah.
+    final canExtend = live?.isPackage ?? false;
 
     Widget badge = Container(
       width: 200,
@@ -75,7 +80,9 @@ class TimeUpView extends ConsumerWidget {
                   .slideX(begin: -0.05, curve: Motion.ease),
               const SizedBox(height: 20),
               Text(
-                'Silakan ke kasir untuk pembayaran',
+                canExtend
+                    ? 'Tambah waktu, atau bayar di kasir'
+                    : 'Silakan ke kasir untuk pembayaran',
                 style: AppText.headline.copyWith(
                   fontWeight: FontWeight.w600,
                   color: const Color(0xFFFFC9C9),
@@ -92,14 +99,32 @@ class TimeUpView extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: 56),
-              TvButton(
-                label: 'Panggil Kasir',
-                icon: Icons.notifications_active_rounded,
-                primary: true,
-                autofocus: true,
-                busy: ref.watch(callControllerProvider),
-                onPressed: () =>
-                    ref.read(callControllerProvider.notifier).help(),
+              Row(
+                children: [
+                  if (canExtend) ...[
+                    TvButton(
+                      label: 'Tambah Waktu',
+                      icon: Icons.more_time_rounded,
+                      primary: true,
+                      autofocus: true,
+                      onPressed: () => showExtendDialog(
+                        context,
+                        device.packages,
+                        station.consoleType,
+                      ),
+                    ),
+                    const SizedBox(width: 24),
+                  ],
+                  TvButton(
+                    label: 'Panggil Kasir',
+                    icon: Icons.notifications_active_rounded,
+                    primary: !canExtend,
+                    autofocus: !canExtend,
+                    busy: ref.watch(callControllerProvider),
+                    onPressed: () =>
+                        ref.read(callControllerProvider.notifier).help(),
+                  ),
+                ],
               ),
             ],
           ),

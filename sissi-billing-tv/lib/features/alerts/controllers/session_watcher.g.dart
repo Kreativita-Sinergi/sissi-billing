@@ -10,20 +10,23 @@ part of 'session_watcher.dart';
 // ignore_for_file: type=lint, type=warning
 /// Pengawas waktu yang tetap jalan saat HDMI di depan: memicu peringatan
 /// dan "waktu habis" dari hitungan lokal, kalau-kalau pesan WebSocket
-/// terlambat atau terlewat.
+/// terlambat atau terlewat. Juga memindahkan TV ke HDMI PlayStation saat sesi
+/// mulai dan kembali ke Sissi saat sesi dihentikan.
 
 @ProviderFor(sessionWatcher)
 final sessionWatcherProvider = SessionWatcherProvider._();
 
 /// Pengawas waktu yang tetap jalan saat HDMI di depan: memicu peringatan
 /// dan "waktu habis" dari hitungan lokal, kalau-kalau pesan WebSocket
-/// terlambat atau terlewat.
+/// terlambat atau terlewat. Juga memindahkan TV ke HDMI PlayStation saat sesi
+/// mulai dan kembali ke Sissi saat sesi dihentikan.
 
 final class SessionWatcherProvider extends $FunctionalProvider<void, void, void>
     with $Provider<void> {
   /// Pengawas waktu yang tetap jalan saat HDMI di depan: memicu peringatan
   /// dan "waktu habis" dari hitungan lokal, kalau-kalau pesan WebSocket
-  /// terlambat atau terlewat.
+  /// terlambat atau terlewat. Juga memindahkan TV ke HDMI PlayStation saat sesi
+  /// mulai dan kembali ke Sissi saat sesi dihentikan.
   SessionWatcherProvider._()
     : super(
         from: null,
@@ -57,4 +60,4 @@ final class SessionWatcherProvider extends $FunctionalProvider<void, void, void>
   }
 }
 
-String _$sessionWatcherHash() => r'e7fcc5eaa2509bd9331e185fecb067799d82cf32';
+String _$sessionWatcherHash() => r'5ccd230be6038ed0a9a00274678b61857ad630f3';

@@ -108,7 +108,7 @@ Pesan WebSocket ke TV (`{"type": ..., "data": ...}`):
 | `open_input` | `{input_id}` — kasir menekan "Coba di TV": pindah ke input HDMI itu sekarang (`""` = input tersimpan / HDMI pertama). |
 | `unpaired` | `null` atau `{deleted: true}` — TV dilepas. Bila `deleted`, hapus token lalu daftar ulang. |
 
-`DeviceStateResponse.hdmi_input_id`: input HDMI pilihan kasir untuk tombol "Mulai Main" (`""` = HDMI pertama).
+`DeviceStateResponse.hdmi_input_id`: input HDMI pilihan kasir yang dibuka TV saat sesi mulai & tombol "Mulai Main" (`""` = HDMI pertama).
 
 `DeviceStateResponse.station.status`: `idle` · `running` · `paused` · `ended` (waktu habis, menunggu bayar) · `maintenance`.
 `station.session` (bila ada): `billing_mode` `open` (argo, hitung naik dari `played_seconds`) atau `package`

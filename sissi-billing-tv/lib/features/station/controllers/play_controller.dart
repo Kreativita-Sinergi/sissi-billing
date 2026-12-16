@@ -5,7 +5,8 @@ import 'package:sissi_billing_tv/features/device/controllers/device_controller.d
 
 part 'play_controller.g.dart';
 
-/// Aksi "Mulai Main": pindah ke input HDMI tempat PlayStation tersambung.
+/// Pindah ke input HDMI tempat PlayStation tersambung: otomatis saat sesi
+/// mulai, atau lewat tombol "Mulai Main".
 @Riverpod(keepAlive: true)
 class PlayController extends _$PlayController {
   @override
