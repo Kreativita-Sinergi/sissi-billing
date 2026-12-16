@@ -115,6 +115,12 @@ type PackageResponse struct {
 	Price           int64                 `json:"price"`
 	IsActive        bool                  `json:"is_active"`
 	Items           []PackageItemResponse `json:"items"`
+	// Kapan paket boleh dimulai; available_days kosong = selalu.
+	AvailableDays  []int32 `json:"available_days"`
+	AvailableStart int     `json:"available_start"`
+	AvailableEnd   int     `json:"available_end"`
+	// Selisih zona waktu rental dari UTC, untuk mencocokkan jam di atas.
+	UtcOffsetMinutes int `json:"utc_offset_minutes"`
 }
 
 type ProductResponse struct {

@@ -103,6 +103,9 @@ func (s *bookingService) validate(ctx context.Context, in request.BookingRequest
 		if pkg.ConsoleType != "" && pkg.ConsoleType != st.ConsoleType {
 			return helper.NewBadRequest("Paket ini untuk " + pkg.ConsoleType + ", bukan " + st.ConsoleType)
 		}
+		if err := checkPackageOpen(pkg, b.StartAt); err != nil {
+			return err
+		}
 		b.PackageId = &pkg.Id
 		b.DurationMinutes = pkg.DurationMinutes
 	}
@@ -216,6 +219,11 @@ func (s *bookingService) CheckIn(ctx context.Context, actor helper.Actor, id uui
 	}
 	if in != nil && in.BillingMode != "" {
 		start = *in
+	}
+	// Jam berlaku paket sudah diperiksa terhadap jam booking; datang sedikit
+	// lebih awal atau terlambat tetap memakai paket yang dipesan.
+	if b.PackageId != nil && start.PackageId != nil && *start.PackageId == *b.PackageId {
+		start.PackageAt = b.StartAt
 	}
 	start.CustomerName = b.CustomerName
 	start.MemberId = b.MemberId

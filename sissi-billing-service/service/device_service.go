@@ -6,6 +6,7 @@ import (
 	"log"
 	"slices"
 	"strings"
+	"time"
 
 	"sissi-billing/data/request"
 	"sissi-billing/data/response"
@@ -174,6 +175,9 @@ func (s *deviceService) callPayload(ctx context.Context, in request.DeviceCallRe
 		pkg, err := s.pricing.FindPackage(ctx, *in.PackageId)
 		if err != nil || !pkg.IsActive {
 			return p, "", helper.NewBadRequest("Paket sudah tidak tersedia")
+		}
+		if err := checkPackageOpen(pkg, time.Now()); err != nil {
+			return p, "", err
 		}
 		p.PackageId, p.PackageName, p.Minutes = &pkg.Id, pkg.Name, pkg.DurationMinutes
 		parts = append(parts, fmt.Sprintf("Tambah waktu: %s (%s)", pkg.Name, rupiah(pkg.Price)))

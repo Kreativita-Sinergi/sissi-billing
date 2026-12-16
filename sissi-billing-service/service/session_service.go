@@ -407,6 +407,9 @@ func (s *sessionService) Start(ctx context.Context, actor helper.Actor, stationI
 				if pkg.ConsoleType != "" && pkg.ConsoleType != station.ConsoleType {
 					return helper.NewBadRequest("Paket ini untuk " + pkg.ConsoleType + ", bukan " + station.ConsoleType)
 				}
+				if err := checkPackageOpen(pkg, in.PackageAt); err != nil {
+					return err
+				}
 				sess.PackageId, sess.PackageName = &pkg.Id, pkg.Name
 				sess.BookedMinutes, sess.BookedAmount = pkg.DurationMinutes, pkg.Price
 				comboItems = pkg.Items
@@ -482,6 +485,9 @@ func (s *sessionService) Extend(ctx context.Context, actor helper.Actor, id uuid
 			pkg, err := s.pricing.FindPackage(ctx, *in.PackageId)
 			if err != nil || !pkg.IsActive {
 				return helper.NewBadRequest("Paket tidak ditemukan atau nonaktif")
+			}
+			if err := checkPackageOpen(pkg, in.PackageAt); err != nil {
+				return err
 			}
 			minutes, amount, label = pkg.DurationMinutes, pkg.Price, pkg.Name
 			comboItems = pkg.Items
@@ -1059,7 +1065,7 @@ func (s *sessionService) ApproveCall(ctx context.Context, actor helper.Actor, ca
 		}
 		reply = "Pesananmu diterima dan sedang disiapkan 🍜"
 	case call.Kind == entity.CallExtend && call.Payload.PackageId != nil:
-		if _, err := s.Extend(ctx, actor, sess.Id, request.ExtendSessionRequest{PackageId: call.Payload.PackageId}); err != nil {
+		if _, err := s.Extend(ctx, actor, sess.Id, request.ExtendSessionRequest{PackageId: call.Payload.PackageId, PackageAt: call.CreatedAt}); err != nil {
 			return response.DeviceCallResponse{}, err
 		}
 		reply = "Waktu ditambah " + call.Payload.PackageName + ". Selamat bermain! 🎮"

@@ -224,7 +224,7 @@ Rute bertanda 👑 hanya untuk `role = owner`.
 | POST 👑 | `/transactions/:id/void` | Batalkan transaksi (stok dikembalikan) |
 | GET 👑 | `/reports?from=YYYY-MM-DD&to=YYYY-MM-DD` | `ReportResponse` |
 | GET 👑 | `/reports/monthly?year=YYYY` | `MonthlyRecapResponse`: 12 bulan (`revenue, rental, fnb, discount, transactions, sessions, play_seconds, voided, topups, balance_used, cash_in, avg_ticket`) + `total` |
-| GET / POST 👑 / PUT 👑 / DELETE 👑 | `/products`, `/packages`, `/rate-plans` | Data master |
+| GET / POST 👑 / PUT 👑 / DELETE 👑 | `/products`, `/packages`, `/rate-plans` | Data master. Paket boleh punya hari & jam berlaku: `available_days` (1 = Senin … 7 = Minggu; `[]` = selalu, tidak dikirim = tidak diubah), `available_start`, `available_end` (menit sejak 00:00; `0` & `0` = sepanjang hari; selesai < mulai = melewati tengah malam). Yang dibatasi adalah jam **mulai**: mulai sesi, tambah waktu, permintaan dari TV/QR, dan jam mulai booking di luar itu ditolak (400). TV, PC, dan QR meja hanya menerima paket yang sedang berlaku. Paket berjam tidak bisa dibeli sebagai saldo waktu member. |
 | GET / PUT 👑 | `/settings` | Pengaturan rental |
 | GET · PUT 👑 · DELETE 👑 | `/settings/qris` | Gambar QRIS statis `{image}` (data URL PNG/JPEG/WebP, ≤ 1 MB). `GET` → `{image, updated_at}`; `/settings` hanya membawa `has_qris`. |
 | GET | `/devices` | TV milik rental ini saja (TV yang menunggu pairing tidak ditampilkan; terpasang = `station_id` terisi) |

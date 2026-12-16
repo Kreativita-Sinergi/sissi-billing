@@ -14,6 +14,7 @@ import { deviceNoun, isPcStation, stationKind } from '@/lib/stationKind'
 import { useNow } from '@/hooks/useNow'
 import { isPackage, livePlayedSeconds, liveRemainingSeconds, liveTotal, sessionProgress } from '@/lib/clock'
 import { Fmt } from '@/lib/format'
+import { packageWindowLabel } from '@/lib/packageWindow'
 import { cn } from '@/lib/utils'
 import { useRealtime } from '@/store/realtime'
 import type { Session, SessionEvent, Station } from '@/types/api'
@@ -180,6 +181,7 @@ function IdleDetail({ station: s }: { station: Station }) {
             {p.items && p.items.length > 0 ? (
               <p className="truncate text-[11.5px] text-sub">+ {p.items.map((it) => `${it.qty}× ${it.product_name}`).join(', ')}</p>
             ) : null}
+            {packageWindowLabel(p) ? <p className="text-[11.5px] font-semibold text-info">{packageWindowLabel(p)}</p> : null}
           </div>
           <span className="text-sub">{Fmt.minutes(p.duration_minutes)}</span>
           <span className="tabular font-extrabold text-primary">{Fmt.rupiah(p.price)}</span>

@@ -12,8 +12,8 @@ import { Fmt } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { useRealtime } from '@/store/realtime'
 import type { RatePlan, RateRule } from '@/types/api'
-import { DAY_NAMES, hhmm, parseHhmm, round500 } from './catalog'
-import { FieldGroup, SwitchRow } from './parts'
+import { DAY_NAMES, round500 } from './catalog'
+import { FieldGroup, SwitchRow, TimeInput } from './parts'
 
 interface Props {
   open: boolean
@@ -166,11 +166,5 @@ function RateRuleBody({ onClose, plan, rule }: Props & { plan: RatePlan }) {
         <button type="submit" className="hidden" />
       </form>
     </Dialog>
-  )
-}
-
-function TimeInput({ value, onChange }: { value: number; onChange: (v: number) => void }) {
-  return (
-    <Input type="time" step={60} value={hhmm(value)} onChange={(e) => e.target.value && onChange(parseHhmm(e.target.value))} className="tabular font-bold [&::-webkit-calendar-picker-indicator]:cursor-pointer [&::-webkit-calendar-picker-indicator]:opacity-60" />
   )
 }

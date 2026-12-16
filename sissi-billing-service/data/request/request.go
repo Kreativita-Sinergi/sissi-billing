@@ -80,6 +80,10 @@ type PackageRequest struct {
 	Price           int64                `json:"price" binding:"min=0"`
 	IsActive        *bool                `json:"is_active"`
 	Items           []PackageItemRequest `json:"items" binding:"omitempty,max=20,dive"`
+	// AvailableDays: nil = tidak diubah, kosong = selalu berlaku.
+	AvailableDays  *[]int32 `json:"available_days" binding:"omitempty,max=7,dive,min=1,max=7"`
+	AvailableStart int      `json:"available_start" binding:"min=0,max=1439"`
+	AvailableEnd   int      `json:"available_end" binding:"min=0,max=1440"`
 }
 
 type StationRequest struct {
@@ -115,6 +119,9 @@ type ProductRequest struct {
 }
 
 type StartSessionRequest struct {
+	// PackageAt: waktu yang dipakai memeriksa jam berlaku paket (jam booking /
+	// jam permintaan dari TV). Diisi server; kosong = sekarang.
+	PackageAt   time.Time  `json:"-"`
 	BillingMode string     `json:"billing_mode" binding:"required,oneof=open package"`
 	PackageId   *uuid.UUID `json:"package_id"`
 	// Untuk paket custom: menit bebas, harga mengikuti tarif per jam.
@@ -128,6 +135,9 @@ type StartSessionRequest struct {
 }
 
 type ExtendSessionRequest struct {
+	// PackageAt: waktu yang dipakai memeriksa jam berlaku paket (jam booking /
+	// jam permintaan dari TV). Diisi server; kosong = sekarang.
+	PackageAt time.Time  `json:"-"`
 	PackageId *uuid.UUID `json:"package_id"`
 	Minutes   int        `json:"minutes"`
 	// UseMemberTime: tambah waktu dari saldo waktu member sesi ini

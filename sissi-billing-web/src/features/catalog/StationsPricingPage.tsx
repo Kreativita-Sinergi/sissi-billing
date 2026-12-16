@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { Coffee, Gamepad2, Lock, Monitor, Package, Pencil, Percent, Plus, Sparkles, Tv, Wallet, Zap } from 'lucide-react'
+import { Clock3, Coffee, Gamepad2, Lock, Monitor, Package, Pencil, Percent, Plus, Sparkles, Tv, Wallet, Zap } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useState, type ReactNode } from 'react'
 import { errorMessage } from '@/api/client'
@@ -10,6 +10,7 @@ import { Card } from '@/components/ui/card'
 import { PageHeader, Segmented } from '@/components/ui/misc'
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states'
 import { Fmt } from '@/lib/format'
+import { hasWindow, packageWindowLabel } from '@/lib/packageWindow'
 import { statusLabel, statusTone } from '@/lib/labels'
 import { isPcStation } from '@/lib/stationKind'
 import { cn } from '@/lib/utils'
@@ -238,6 +239,12 @@ function PackagesTab({ owner, onEdit }: { owner: boolean; onEdit: (p: RentalPack
             </div>
             <p className="mt-3 truncate text-[15px] font-extrabold">{p.name}</p>
             <p className="text-[13px] text-sub">{Fmt.minutes(p.duration_minutes)}</p>
+            {hasWindow(p) ? (
+              <p className="mt-1 flex items-center gap-1.5 text-[12px] font-semibold text-info">
+                <Clock3 className="size-3.5 shrink-0" />
+                {packageWindowLabel(p)}
+              </p>
+            ) : null}
             {p.items && p.items.length > 0 ? (
               <p className="mt-1 truncate text-[12px] font-semibold text-purple">
                 + {p.items.map((it) => `${it.qty}× ${it.product_name}`).join(', ')}

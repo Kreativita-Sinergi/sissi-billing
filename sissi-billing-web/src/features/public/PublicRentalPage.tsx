@@ -9,6 +9,7 @@ import { Card } from '@/components/ui/card'
 import { Field, Input, Textarea } from '@/components/ui/input'
 import { ErrorState, LoadingState } from '@/components/ui/states'
 import { Fmt } from '@/lib/format'
+import { isPackageOpen, packageWindowLabel } from '@/lib/packageWindow'
 import { apiBase } from '@/lib/server'
 import { cn } from '@/lib/utils'
 import type { ApiEnvelope, Booking, PublicOverview, PublicStationAvailability } from '@/types/api'
@@ -79,6 +80,8 @@ export default function PublicRentalPage() {
     if (!stationId) return setFormError('Pilih stasiun yang ingin dibooking.')
     if (!customerName.trim()) return setFormError('Isi nama pemesan.')
     if (!phone.trim()) return setFormError('Isi nomor HP / WhatsApp.')
+    const pkg = matchingPackages.find((p) => p.id === packageId)
+    if (pkg && !isPackageOpen(pkg, new Date(startAt).getTime())) return setFormError(`${pkg.name} hanya untuk mulai main ${packageWindowLabel(pkg)}. Geser jam mulai atau pilih durasi bebas.`)
     setSubmitting(true)
     setFormError(null)
     try {
@@ -200,6 +203,7 @@ export default function PublicRentalPage() {
                       <p className="mt-0.5 text-[12px] text-sub">
                         {Fmt.minutes(p.duration_minutes)} · {p.console_type || 'Semua unit'}
                       </p>
+                      {packageWindowLabel(p) ? <p className="mt-0.5 text-[12px] font-semibold text-info">Mulai main {packageWindowLabel(p)}</p> : null}
                       {p.items && p.items.length > 0 ? (
                         <div className="mt-1.5 flex flex-wrap items-center gap-1">
                           <Pill tone="purple" className="text-[11px]">Kombo</Pill>
@@ -292,7 +296,7 @@ export default function PublicRentalPage() {
                       <option value="">Durasi bebas (tarif per jam)</option>
                       {matchingPackages.map((p) => (
                         <option key={p.id} value={p.id}>
-                          {p.name} ({Fmt.minutes(p.duration_minutes)}) · {Fmt.rupiah(p.price)}
+                          {p.name} ({Fmt.minutes(p.duration_minutes)}) · {Fmt.rupiah(p.price)}{packageWindowLabel(p) ? ` · ${packageWindowLabel(p)}` : ''}
                         </option>
                       ))}
                     </select>

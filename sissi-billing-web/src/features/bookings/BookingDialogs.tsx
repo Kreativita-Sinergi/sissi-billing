@@ -15,6 +15,7 @@ import { toast } from '@/components/ui/toast'
 import { useNow } from '@/hooks/useNow'
 import { liveRemainingSeconds, isPackage, serverNow } from '@/lib/clock'
 import { Fmt } from '@/lib/format'
+import { isPackageOpen, packageWindowLabel } from '@/lib/packageWindow'
 import { cn } from '@/lib/utils'
 import { sortStations, useRealtime } from '@/store/realtime'
 import type { Booking, Station } from '@/types/api'
@@ -66,7 +67,9 @@ function BookingFormBody({ onOpenChange, booking, stationId, start: initialStart
 
   const st = station ? stationsMap[station] : undefined
   // Paket bergantung jenis konsol, jadi baru ditampilkan setelah stasiun dipilih.
-  const packages = st ? packagesFor(allPackages, st.console_type) : []
+  const packages = st ? packagesFor(allPackages, st.console_type).filter((p) => p.id === pkg || isPackageOpen(p, start.getTime())) : []
+  const picked = packages.find((p) => p.id === pkg)
+  const closedPkg = picked && !isPackageOpen(picked, start.getTime()) ? picked : undefined
   const end = new Date(start.getTime() + minutes * 60000)
   const dayBookings = useBookingsOn(start).data ?? []
   const clash = station ? findOverlap(dayBookings, station, start, minutes, booking?.id) : undefined
@@ -201,6 +204,10 @@ function BookingFormBody({ onOpenChange, booking, stationId, start: initialStart
           ) : clash ? (
             <Notice tone="danger" icon={<AlertTriangle />}>
               Bentrok dengan booking <b>{clash.customer_name}</b> {Fmt.time(clash.start_at)}–{Fmt.time(clash.end_at)} di {clash.station_name}. Geser jam atau pilih stasiun lain.
+            </Notice>
+          ) : closedPkg ? (
+            <Notice tone="danger" icon={<AlertTriangle />}>
+              <b>{closedPkg.name}</b> hanya untuk mulai main {packageWindowLabel(closedPkg)}. Geser jam atau pilih durasi lain.
             </Notice>
           ) : past ? (
             <Notice tone="warning" icon={<AlertTriangle />}>Waktu booking sudah lewat.</Notice>

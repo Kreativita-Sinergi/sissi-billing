@@ -31,6 +31,7 @@ export default function MonitorPage() {
   const all = sortStations(stationsMap).filter(access.allows)
   const warnSeconds = (useSettings().data?.warn_before_minutes ?? 5) * 60
   const packages = usePackages().data
+  const now = useNow(15_000)
   const [filter, setFilter] = useState<MonitorFilter>('all')
   const [kind, setKind] = useState<KindFilter>(() => (localStorage.getItem(KIND_KEY) as KindFilter | null) ?? 'all')
   const kinds = kindsOf(all)
@@ -57,7 +58,7 @@ export default function MonitorPage() {
 
   const ofKind = all.filter((s) => matchesKind(s, effectiveKind))
   const stations = ofKind.filter((s) => matchesFilter(s, filter))
-  const quickFor = (s: Station) => packagesFor(packages ?? [], s.console_type).slice(0, 2)
+  const quickFor = (s: Station) => packagesFor(packages ?? [], s.console_type, now).slice(0, 2)
 
   const setView = (v: 'cards' | 'list') => {
     setMode(v)

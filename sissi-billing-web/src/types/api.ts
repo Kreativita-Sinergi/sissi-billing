@@ -153,6 +153,12 @@ export interface RentalPackage {
   price: number
   is_active: boolean
   items?: PackageItem[]
+  /** Hari boleh dimulai (1 = Senin … 7 = Minggu); kosong = selalu. */
+  available_days?: number[]
+  /** Menit sejak 00:00; 0 & 0 = sepanjang hari. */
+  available_start?: number
+  available_end?: number
+  utc_offset_minutes?: number
 }
 
 export interface Product {

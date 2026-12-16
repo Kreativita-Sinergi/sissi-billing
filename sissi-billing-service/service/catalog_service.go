@@ -255,7 +255,11 @@ func (s *catalogService) CreatePackage(ctx context.Context, in request.PackageRe
 	if err != nil {
 		return response.PackageResponse{}, err
 	}
-	p, err := s.pricing.CreatePackage(ctx, packageFrom(in))
+	p := packageFrom(in)
+	if err := applyPackageWindow(&p, in); err != nil {
+		return response.PackageResponse{}, err
+	}
+	p, err = s.pricing.CreatePackage(ctx, p)
 	if err != nil {
 		return response.PackageResponse{}, err
 	}
@@ -276,8 +280,16 @@ func (s *catalogService) UpdatePackage(ctx context.Context, id uuid.UUID, in req
 	if err != nil {
 		return response.PackageResponse{}, err
 	}
+	before, err := s.pricing.FindPackage(ctx, id)
+	if err != nil {
+		return response.PackageResponse{}, notFoundAs(err, "Paket tidak ditemukan")
+	}
 	p := packageFrom(in)
 	p.Id = id
+	p.AvailableDays, p.AvailableStart, p.AvailableEnd = before.AvailableDays, before.AvailableStart, before.AvailableEnd
+	if err := applyPackageWindow(&p, in); err != nil {
+		return response.PackageResponse{}, err
+	}
 	p, err = s.pricing.UpdatePackage(ctx, p)
 	if repository.IsNoRows(err) {
 		return response.PackageResponse{}, helper.NewNotFound("Paket tidak ditemukan")

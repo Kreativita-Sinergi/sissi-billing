@@ -15,6 +15,7 @@ import { toast } from '@/components/ui/toast'
 import { useNow } from '@/hooks/useNow'
 import { liveRemainingSeconds } from '@/lib/clock'
 import { Fmt } from '@/lib/format'
+import { isPackageOpen, packageWindowLabel } from '@/lib/packageWindow'
 import { stationKind } from '@/lib/stationKind'
 import { cn } from '@/lib/utils'
 import { sortStations, useRealtime } from '@/store/realtime'
@@ -37,6 +38,8 @@ type StartMode = 'package' | 'custom' | 'open' | 'member'
 export function StartSessionDialog({ station: s, onClose }: DialogProps) {
   const packages = packagesFor(usePackages().data ?? [], s.console_type)
   const now = useNow(15_000)
+  // Paket di luar jam berlakunya tetap terlihat, tapi tidak bisa dipilih.
+  const open = packages.filter((p) => isPackageOpen(p, now))
   const [mode, setMode] = useState<StartMode>('package')
   const [packageId, setPackageId] = useState<string | null>(null)
   const [minutes, setMinutes] = useState(60)
@@ -52,7 +55,7 @@ export function StartSessionDialog({ station: s, onClose }: DialogProps) {
   const memberTime = member?.time_minutes ?? 0
   const take = takeMinutes > 0 ? Math.min(takeMinutes, memberTime) : memberTime
 
-  const selected = mode === 'package' ? (packages.find((p) => p.id === packageId) ?? packages[0] ?? null) : null
+  const selected = mode === 'package' ? (open.find((p) => p.id === packageId) ?? open[0] ?? null) : null
   const dur = mode === 'package' ? selected?.duration_minutes : mode === 'custom' ? minutes : mode === 'member' ? take : undefined
   const price = mode === 'package' ? selected?.price : mode === 'custom' ? priceFor(minutes, s.price_per_hour) : mode === 'member' ? 0 : undefined
   const endsAt = dur != null ? new Date(now + dur * 60_000) : null
@@ -62,7 +65,8 @@ export function StartSessionDialog({ station: s, onClose }: DialogProps) {
 
   const start = async () => {
     if (mode === 'package' && !selected) {
-      toast.error('Belum ada paket', 'Tambahkan paket di menu Stasiun & Tarif, atau pakai mode Argo.')
+      if (packages.length > 0) toast.error('Tidak ada paket yang berlaku sekarang', 'Pakai Durasi bebas atau Argo, atau tunggu jam paketnya.')
+      else toast.error('Belum ada paket', 'Tambahkan paket di menu Stasiun & Tarif, atau pakai mode Argo.')
       return
     }
     if (mode === 'custom' && minutes < 1) return
@@ -122,13 +126,21 @@ export function StartSessionDialog({ station: s, onClose }: DialogProps) {
                 <div className={grid}>
                   {packages.map((p) => {
                     const comboText = p.items && p.items.length > 0 ? `Kombo: ${p.items.map((it) => `${it.qty}× ${it.product_name}`).join(', ')}` : ''
+                    const closed = !isPackageOpen(p, now)
+                    const hours = packageWindowLabel(p)
                     return (
                       <ChoiceCard
                         key={p.id}
+                        disabled={closed}
                         selected={p.id === selected?.id}
                         onClick={() => setPackageId(p.id)}
                         title={p.items && p.items.length > 0 ? `${p.name} · Kombo` : p.name}
-                        subtitle={comboText || `${Fmt.minutes(p.duration_minutes)}${p.console_type === '' ? ' · semua konsol' : ''}`}
+                        subtitle={
+                          <>
+                            {comboText || `${Fmt.minutes(p.duration_minutes)}${p.console_type === '' ? ' · semua konsol' : ''}`}
+                            {hours ? <span className="mt-0.5 block font-semibold text-info">{closed ? `Berlaku ${hours}` : hours}</span> : null}
+                          </>
+                        }
                         trailing={Fmt.rupiah(p.price)}
                       />
                     )
@@ -273,8 +285,8 @@ function Summary({ label, value, accent }: { label: string; value: string; accen
 
 export function ExtendSessionDialog({ station: s, onClose }: DialogProps) {
   const session = s.session
-  const packages = packagesFor(usePackages().data ?? [], s.console_type)
   const now = useNow()
+  const packages = packagesFor(usePackages().data ?? [], s.console_type, now)
   const [custom, setCustom] = useState(true)
   const [minutes, setMinutes] = useState(30)
   const [packageId, setPackageId] = useState<string | null>(null)

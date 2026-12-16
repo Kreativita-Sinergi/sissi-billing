@@ -11,7 +11,7 @@ import (
 )
 
 const ratePlanColumns = `id, name, console_type, price_per_hour, min_minutes, rounding_minutes, is_active, created_at, updated_at`
-const packageColumns = `id, name, console_type, duration_minutes, price, is_active, created_at, updated_at`
+const packageColumns = `id, name, console_type, duration_minutes, price, is_active, available_days, available_start, available_end, created_at, updated_at`
 
 // PricingRepository mengurus tarif per jam, aturan tarif, dan paket waktu.
 // Semua method disaring tenant di ctx.
@@ -47,7 +47,7 @@ func scanRatePlan(row pgx.Row) (r entity.RatePlan, err error) {
 }
 
 func scanPackage(row pgx.Row) (p entity.Package, err error) {
-	err = row.Scan(&p.Id, &p.Name, &p.ConsoleType, &p.DurationMinutes, &p.Price, &p.IsActive, &p.CreatedAt, &p.UpdatedAt)
+	err = row.Scan(&p.Id, &p.Name, &p.ConsoleType, &p.DurationMinutes, &p.Price, &p.IsActive, &p.AvailableDays, &p.AvailableStart, &p.AvailableEnd, &p.CreatedAt, &p.UpdatedAt)
 	return
 }
 
@@ -135,8 +135,8 @@ func (c *pricingConnection) CreatePackage(ctx context.Context, p entity.Package)
 	if err != nil {
 		return entity.Package{}, err
 	}
-	return scanPackage(conn(ctx, c.db).QueryRow(ctx, `INSERT INTO packages (tenant_id, name, console_type, duration_minutes, price, is_active)
-		VALUES ($1,$2,$3,$4,$5,$6) RETURNING `+packageColumns, tid, p.Name, p.ConsoleType, p.DurationMinutes, p.Price, p.IsActive))
+	return scanPackage(conn(ctx, c.db).QueryRow(ctx, `INSERT INTO packages (tenant_id, name, console_type, duration_minutes, price, is_active, available_days, available_start, available_end)
+		VALUES ($1,$2,$3,$4,$5,$6,COALESCE($7::int[],'{}'),$8,$9) RETURNING `+packageColumns, tid, p.Name, p.ConsoleType, p.DurationMinutes, p.Price, p.IsActive, p.AvailableDays, p.AvailableStart, p.AvailableEnd))
 }
 
 func (c *pricingConnection) UpdatePackage(ctx context.Context, p entity.Package) (entity.Package, error) {
@@ -145,8 +145,9 @@ func (c *pricingConnection) UpdatePackage(ctx context.Context, p entity.Package)
 		return entity.Package{}, err
 	}
 	return scanPackage(conn(ctx, c.db).QueryRow(ctx, `UPDATE packages SET name=$1, console_type=$2, duration_minutes=$3,
-		price=$4, is_active=$5, updated_at=NOW() WHERE id=$6 AND tenant_id=$7 AND deleted_at IS NULL RETURNING `+packageColumns,
-		p.Name, p.ConsoleType, p.DurationMinutes, p.Price, p.IsActive, p.Id, tid))
+		price=$4, is_active=$5, available_days=COALESCE($8::int[],'{}'), available_start=$9, available_end=$10,
+		updated_at=NOW() WHERE id=$6 AND tenant_id=$7 AND deleted_at IS NULL RETURNING `+packageColumns,
+		p.Name, p.ConsoleType, p.DurationMinutes, p.Price, p.IsActive, p.Id, tid, p.AvailableDays, p.AvailableStart, p.AvailableEnd))
 }
 
 func (c *pricingConnection) DeletePackage(ctx context.Context, id uuid.UUID) error {

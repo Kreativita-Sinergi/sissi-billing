@@ -69,9 +69,16 @@ func Package(p entity.Package) response.PackageResponse {
 			Qty:          it.Qty,
 		})
 	}
+	_, offset := time.Now().In(helper.Location).Zone()
+	days := p.AvailableDays
+	if days == nil {
+		days = []int32{}
+	}
 	return response.PackageResponse{
 		Id: p.Id, Name: p.Name, ConsoleType: p.ConsoleType, DurationMinutes: p.DurationMinutes,
 		Price: p.Price, IsActive: p.IsActive, Items: items,
+		AvailableDays: days, AvailableStart: p.AvailableStart, AvailableEnd: p.AvailableEnd,
+		UtcOffsetMinutes: offset / 60,
 	}
 }
 

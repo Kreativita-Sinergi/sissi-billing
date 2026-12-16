@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { api, list } from './client'
+import { isPackageOpen } from '@/lib/packageWindow'
 import type { Device, Member, Product, Qris, RatePlan, RentalPackage, Settings, Shift } from '@/types/api'
 
 // Kunci query bersama. Fitur boleh menambah kunci sendiri; kunci di sini
@@ -47,9 +48,9 @@ export const useDevices = () => useQuery({ queryKey: qk.devices, queryFn: async 
 export const useMembers = (search = '') =>
   useQuery({ queryKey: [...qk.members, search], queryFn: async () => list(await api.get<Member[]>('/members', search ? { search } : undefined)) })
 
-/** Paket aktif untuk konsol tertentu ('' = semua konsol), urut durasi. */
-export function packagesFor(packages: RentalPackage[], consoleType: string) {
+/** Paket aktif untuk konsol tertentu ('' = semua konsol), urut durasi. `at` (ms): hanya yang boleh dimulai saat itu. */
+export function packagesFor(packages: RentalPackage[], consoleType: string, at?: number) {
   return packages
-    .filter((p) => p.is_active && (p.console_type === '' || p.console_type === consoleType))
+    .filter((p) => p.is_active && (p.console_type === '' || p.console_type === consoleType) && (at == null || isPackageOpen(p, at)))
     .sort((a, b) => a.duration_minutes - b.duration_minutes)
 }

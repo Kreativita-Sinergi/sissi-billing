@@ -10,9 +10,11 @@ import { Dialog } from '@/components/ui/dialog'
 import { Field, Input, MoneyInput } from '@/components/ui/input'
 import { toast } from '@/components/ui/toast'
 import { Fmt } from '@/lib/format'
+import { hasWindow, packageWindowLabel } from '@/lib/packageWindow'
+import { cn } from '@/lib/utils'
 import type { RentalPackage } from '@/types/api'
-import { CONSOLE_TYPES, toInt } from './catalog'
-import { ChoiceChips, FieldGroup, SelectBox, SwitchRow } from './parts'
+import { CONSOLE_TYPES, DAY_NAMES, toInt } from './catalog'
+import { ChoiceChips, FieldGroup, SelectBox, SwitchRow, TimeInput } from './parts'
 
 interface Props {
   open: boolean
@@ -32,6 +34,10 @@ function PackageBody({ onClose, pkg }: Props) {
   const [minutes, setMinutes] = useState(String(pkg?.duration_minutes ?? 60))
   const [price, setPrice] = useState(pkg?.price ?? 10000)
   const [active, setActive] = useState(pkg?.is_active ?? true)
+  const [limited, setLimited] = useState(pkg ? hasWindow(pkg) : false)
+  const [days, setDays] = useState<number[]>(pkg && hasWindow(pkg) ? pkg.available_days! : [1, 2, 3, 4, 5])
+  const [from, setFrom] = useState(pkg && hasWindow(pkg) ? (pkg.available_start ?? 0) : 510)
+  const [until, setUntil] = useState(pkg && hasWindow(pkg) ? (pkg.available_end ?? 0) : 690)
   const [comboItems, setComboItems] = useState<{ product_id: string; qty: number }[]>(
     () => (pkg?.items ?? []).map((it) => ({ product_id: it.product_id, qty: it.qty })),
   )
@@ -59,6 +65,8 @@ function PackageBody({ onClose, pkg }: Props) {
   const save = async () => {
     if (!name.trim()) return setError('Nama paket wajib diisi.')
     if (mins < 1) return setError('Durasi minimal 1 menit.')
+    if (limited && days.length === 0) return setError('Pilih minimal satu hari berlaku.')
+    if (limited && from === until && from !== 0) return setError('Jam mulai dan selesai paket tidak boleh sama.')
     setSaving(true)
     setError(null)
     const body = {
@@ -68,6 +76,9 @@ function PackageBody({ onClose, pkg }: Props) {
       price,
       is_active: active,
       items: comboItems.filter((it) => it.qty > 0),
+      available_days: limited ? [...days].sort((a, b) => a - b) : [],
+      available_start: limited ? from : 0,
+      available_end: limited ? until : 0,
     }
     try {
       if (pkg) await api.put(`/packages/${pkg.id}`, body)
@@ -193,6 +204,42 @@ function PackageBody({ onClose, pkg }: Props) {
                   </div>
                 )
               })}
+            </div>
+          ) : null}
+        </div>
+        <div className="rounded-2xl border border-line px-3.5 py-1.5">
+          <SwitchRow checked={limited} onChange={setLimited} title="Hanya pada hari & jam tertentu" subtitle="Mis. paket pagi Senin–Jumat 08.30–11.30. Mati = berlaku kapan saja." />
+          {limited ? (
+            <div className="space-y-3 pt-1 pb-2.5">
+              <div className="flex flex-wrap gap-1.5">
+                {DAY_NAMES.map((d, i) => {
+                  const on = days.includes(i + 1)
+                  return (
+                    <button
+                      key={d}
+                      type="button"
+                      aria-pressed={on}
+                      onClick={() => setDays((cur) => (on ? cur.filter((x) => x !== i + 1) : [...cur, i + 1]))}
+                      className={cn('h-9 w-12 rounded-lg border text-[13px] font-bold transition-all', on ? 'border-primary bg-peach text-primary-dark' : 'border-line-strong bg-white text-sub hover:border-primary')}
+                    >
+                      {d}
+                    </button>
+                  )
+                })}
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="Mulai main dari jam">
+                  <TimeInput value={from} onChange={setFrom} />
+                </Field>
+                <Field label="Sampai jam" hint={from === 0 && until === 0 ? 'Sepanjang hari' : until < from ? 'Melewati tengah malam' : undefined}>
+                  <TimeInput value={until} onChange={setUntil} />
+                </Field>
+              </div>
+              {days.length > 0 ? (
+                <p className="rounded-xl bg-peach px-3.5 py-2.5 text-[12.5px] leading-relaxed font-semibold text-primary-dark">
+                  {packageWindowLabel({ available_days: days, available_start: from, available_end: until })}. Yang dibatasi jam <b>mulai</b>; waktu mainnya tetap penuh walau melewati jam ini.
+                </p>
+              ) : null}
             </div>
           ) : null}
         </div>

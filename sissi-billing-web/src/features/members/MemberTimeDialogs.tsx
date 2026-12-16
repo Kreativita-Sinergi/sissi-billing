@@ -9,6 +9,7 @@ import { Field, Input, MoneyInput } from '@/components/ui/input'
 import { Chip, Segmented } from '@/components/ui/misc'
 import { toast } from '@/components/ui/toast'
 import { Fmt } from '@/lib/format'
+import { hasWindow } from '@/lib/packageWindow'
 import { cn } from '@/lib/utils'
 import type { Member, MemberTimeLedger, Transaction } from '@/types/api'
 import { ChoiceCard } from '@/features/monitor/parts'
@@ -25,8 +26,9 @@ export function BuyTimeDialog(props: { open: boolean; member: Member; onOpenChan
 function BuyTimeBody({ member, onOpenChange }: { member: Member; onOpenChange: (o: boolean) => void }) {
   const qc = useQueryClient()
   const shift = useCurrentShift().data
-  // Paket Kombo berisi F&B: tidak bisa disimpan sebagai saldo waktu.
-  const packages = (usePackages().data ?? []).filter((p) => p.is_active && !(p.items && p.items.length > 0))
+  // Paket Kombo berisi F&B dan paket berjam hanya untuk jam tertentu: tidak
+  // bisa disimpan sebagai saldo waktu.
+  const packages = (usePackages().data ?? []).filter((p) => p.is_active && !(p.items && p.items.length > 0) && !hasWindow(p))
   const [packageId, setPackageId] = useState<string | null>(null)
   const [custom, setCustom] = useState(false)
   const [minutes, setMinutes] = useState(60)

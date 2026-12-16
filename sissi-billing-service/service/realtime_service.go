@@ -182,7 +182,9 @@ func (s *realtimeService) DeviceState(ctx context.Context, device entity.Device)
 		return state, err
 	}
 	for _, p := range packages {
-		if p.ConsoleType == "" || p.ConsoleType == view.ConsoleType {
+		// Paket di luar jam berlakunya tidak ditawarkan; TV & PC memuat ulang
+		// daftar ini setiap 30 detik.
+		if (p.ConsoleType == "" || p.ConsoleType == view.ConsoleType) && packageOpen(p, state.ServerTime) {
 			state.Packages = append(state.Packages, mapper.Package(p))
 		}
 	}

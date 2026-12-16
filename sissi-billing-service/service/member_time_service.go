@@ -56,6 +56,9 @@ func (s *memberTimeService) Buy(ctx context.Context, actor helper.Actor, memberI
 			if len(pkg.Items) > 0 {
 				return helper.NewBadRequest("Paket Kombo tidak bisa dijadikan saldo waktu member")
 			}
+			if len(pkg.AvailableDays) > 0 {
+				return helper.NewBadRequest("Paket dengan jam berlaku tidak bisa dijadikan saldo waktu, karena saldo bisa dipakai kapan saja")
+			}
 			minutes, price, label = pkg.DurationMinutes, pkg.Price, pkg.Name
 		}
 		if minutes <= 0 {

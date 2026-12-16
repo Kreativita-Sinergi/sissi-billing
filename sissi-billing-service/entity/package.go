@@ -26,6 +26,11 @@ type Package struct {
 	Price           int64
 	IsActive        bool
 	Items           []PackageItem
-	CreatedAt       time.Time
-	UpdatedAt       time.Time
+	// Kapan paket boleh dimulai; AvailableDays kosong = selalu.
+	// Jam dalam menit sejak 00:00, 0 & 0 = sepanjang hari.
+	AvailableDays  []int32
+	AvailableStart int
+	AvailableEnd   int
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
 }

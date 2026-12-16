@@ -250,7 +250,7 @@ func (s *publicService) TableStatus(ctx context.Context, slug, code, ip string) 
 	}
 	matchedPkgs := make([]response.PackageResponse, 0, len(pkgs))
 	for _, p := range pkgs {
-		if p.ConsoleType == "" || p.ConsoleType == view.ConsoleType {
+		if (p.ConsoleType == "" || p.ConsoleType == view.ConsoleType) && packageOpen(p, time.Now()) {
 			matchedPkgs = append(matchedPkgs, mapper.Package(p))
 		}
 	}
@@ -318,6 +318,9 @@ func (s *publicService) TableOrder(ctx context.Context, slug, code string, in re
 		}
 		if pkg.ConsoleType != "" && pkg.ConsoleType != st.ConsoleType {
 			return response.DeviceCallResponse{}, helper.NewBadRequest("Paket ini tidak berlaku untuk " + st.ConsoleType)
+		}
+		if err := checkPackageOpen(pkg, time.Now()); err != nil {
+			return response.DeviceCallResponse{}, err
 		}
 		payload.PackageId, payload.PackageName, payload.Minutes = &pkg.Id, pkg.Name, pkg.DurationMinutes
 		parts = append(parts, fmt.Sprintf("Tambah waktu: %s (%s)", pkg.Name, rupiah(pkg.Price)))

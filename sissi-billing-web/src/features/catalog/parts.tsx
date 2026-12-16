@@ -1,7 +1,9 @@
 import { ChevronDown, Cookie, CupSoda, Package, Soup } from 'lucide-react'
 import * as React from 'react'
 import { Switch } from '@/components/ui/misc'
+import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
+import { hhmm, parseHhmm } from './catalog'
 
 /** Label konsol (PS5, PS4 …) — gelap untuk konsol tertentu, terang untuk "SEMUA". */
 export function ConsoleChip({ type, light }: { type: string; light?: boolean }) {
@@ -100,5 +102,11 @@ export function FieldGroup({ label, hint, children, className }: { label: React.
       {children}
       {hint ? <span className="mt-1 block text-[12.5px] text-muted">{hint}</span> : null}
     </div>
+  )
+}
+
+export function TimeInput({ value, onChange }: { value: number; onChange: (v: number) => void }) {
+  return (
+    <Input type="time" step={60} value={hhmm(value)} onChange={(e) => e.target.value && onChange(parseHhmm(e.target.value))} className="tabular font-bold [&::-webkit-calendar-picker-indicator]:cursor-pointer [&::-webkit-calendar-picker-indicator]:opacity-60" />
   )
 }
