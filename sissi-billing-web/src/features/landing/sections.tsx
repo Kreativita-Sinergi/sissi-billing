@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useContactHref, usePublicConfig } from '@/api/publicConfig'
 import { trialDaysOf } from '@/lib/contact'
-import { GUIDE_PDF, PC_APP, SERVER_PKG, TV_APK } from '@/lib/download'
+import { GUIDE_PDF, OWNER_APK, PC_APP, SERVER_PKG, TV_APK } from '@/lib/download'
 import { cn } from '@/lib/utils'
 import { faqs, GUIDE_STAGES, MORE_FEATURES, PROBLEMS, SMALL_FEATURES, SOLUTIONS } from './content'
 import { PairCodeMock, PcLockMock, PcTimerMock, QrTableMock, StartSessionMock, TimeUpMock, TvCountdownMock, TvOrderMock } from './mocks'
@@ -357,7 +357,27 @@ export function AppDownloads() {
       ],
     },
     {
+      id: 'aplikasi-pemilik',
+      icon: <Smartphone />,
+      platform: 'Android · HP & tablet',
+      title: 'Aplikasi Pemilik',
+      text: 'Isi kasir dalam aplikasi Android: pantau stasiun, terima pembayaran, dan lihat laporan dari mana saja. Di tablet, menu ada di samping seperti kasir di PC.',
+      action: (
+        <a href={OWNER_APK.url} download className={cta('primary', 'md')}>
+          <Download /> Unduh APK ({OWNER_APK.size})
+        </a>
+      ),
+      meta: `Versi ${OWNER_APK.version} · ${OWNER_APK.minAndroid} ke atas`,
+      steps: [
+        <>Di HP atau tablet buka <Code>{OWNER_APK.shortUrl}</Code> lalu pasang APK-nya; izinkan pemasangan dari sumber tak dikenal bila diminta.</>,
+        'Masuk dengan akun rental yang sama dengan di kasir web.',
+        'Pakai server lokal? Ketuk alamat server di halaman masuk lalu isi alamat dari ikon Sissi Billing di PC server.',
+      ],
+      shortUrl: OWNER_APK.shortUrl,
+    },
+    {
       id: 'halaman-pelanggan',
+      wide: true,
       icon: <Smartphone />,
       platform: 'HP pelanggan · tanpa instal',
       title: 'Halaman pelanggan',
@@ -402,7 +422,7 @@ export function AppDownloads() {
           Semua aplikasi Sissi Billing
         </h2>
         <p className="mt-3 text-[15.5px] leading-relaxed text-white/75">
-          TV untuk stasiun PlayStation, aplikasi PC untuk warnet, kasir dari browser, dan halaman pelanggan di HP. Server lokal hanya diperlukan bila rental ingin tetap jalan tanpa internet.
+          TV untuk stasiun PlayStation, aplikasi PC untuk warnet, kasir dari browser atau aplikasi Android, dan halaman pelanggan di HP. Server lokal hanya diperlukan bila rental ingin tetap jalan tanpa internet.
         </p>
       </Reveal>
       <ul className="mt-12 grid gap-5 md:grid-cols-2">

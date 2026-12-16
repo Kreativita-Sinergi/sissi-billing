@@ -1,8 +1,9 @@
 // Aplikasi yang bisa diunduh dari landing page (bagian #unduh). Berkasnya
 // disajikan server billing (nginx /download/); alamat pendek billing.sissi.id/tv,
-// /pc, dan /server diarahkan ke sana lewat vercel.json — mudah diketik.
+// /pemilik, /pc, dan /server diarahkan ke sana lewat vercel.json — mudah diketik.
 // Terbitkan berkas baru dengan:
 //   TV     : sissi-billing-tv/scripts/publish_apk.sh
+//   Pemilik: sissi-billing-owner/scripts/publish_apk.sh
 //   PC     : sissi-billing-pc/scripts/publish_windows.sh
 //   Server : sissi-billing-service/deploy/windows/publish.sh
 // lalu perbarui versi & ukuran di bawah bila berubah.
@@ -14,6 +15,15 @@ export const TV_APK = {
   shortUrl: 'billing.sissi.id/tv',
   version: '1.2.0',
   size: '52 MB',
+  minAndroid: 'Android 7.0',
+}
+
+/** Aplikasi Android pemilik & kasir (HP dan tablet): isi kasir web. */
+export const OWNER_APK = {
+  url: `${DOWNLOAD_BASE}/sissi-billing-owner.apk`,
+  shortUrl: 'billing.sissi.id/pemilik',
+  version: '1.0.0',
+  size: '59 MB',
   minAndroid: 'Android 7.0',
 }
 

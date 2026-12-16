@@ -24,7 +24,7 @@ export default defineConfig(({ mode }) => {
           navigateFallback: '/index.html',
           // Berkas (PDF, APK) dan alamat pendek (/tv, /pc, /server, /panduan, /unduh) bukan
           // halaman aplikasi: harus ke jaringan supaya pengalihan Vercel berjalan.
-          navigateFallbackDenylist: [/^\/api/, /^\/health/, /^\/(tv|pc|server|panduan|unduh)\/?$/, /\.[a-z0-9]+$/i],
+          navigateFallbackDenylist: [/^\/api/, /^\/health/, /^\/(tv|pemilik|pc|server|panduan|unduh)\/?$/, /\.[a-z0-9]+$/i],
           cleanupOutdatedCaches: true,
           globPatterns: ['**/*.{js,css,html,svg,ico,woff2,ttf,wav,png}'],
         },

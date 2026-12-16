@@ -10,6 +10,11 @@
       "permanent": false
     },
     {
+      "source": "/pemilik",
+      "destination": "https://apibilling.sissi.id/download/sissi-billing-owner.apk",
+      "permanent": false
+    },
+    {
       "source": "/pc",
       "destination": "https://apibilling.sissi.id/download/sissi-billing-pc-windows.zip",
       "permanent": false
