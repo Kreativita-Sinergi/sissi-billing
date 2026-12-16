@@ -1,7 +1,8 @@
 # Sissi Billing
 
-Empat proyek dalam satu folder: `sissi-billing-service` (Go), `sissi-billing-web` (React),
-`sissi-billing-tv` dan `sissi-billing-pc` (Flutter). Polanya sama dengan LokaKasir Billing
+Lima proyek dalam satu folder: `sissi-billing-service` (Go), `sissi-billing-web` (React),
+`sissi-billing-tv`, `sissi-billing-pc`, dan `sissi-billing-owner` (Flutter; aplikasi Android
+pemilik dengan isi kasir web). Polanya sama dengan LokaKasir Billing
 (`loka-kasir/lokakasir-billing`); tampilannya tetap gaya Sissi.
 
 ## Pemeriksaan
@@ -13,9 +14,10 @@ cd sissi-billing-service && go build ./... && go vet ./... && go test ./...
 # web
 cd sissi-billing-web && npm ci && npm run build && npm run lint && npm test
 
-# tv / pc
+# tv / pc / owner
 cd sissi-billing-tv && flutter pub get && flutter analyze && flutter test
 cd sissi-billing-pc && flutter pub get && flutter analyze && flutter test
+cd sissi-billing-owner && flutter pub get && flutter analyze && flutter test
 ```
 
 Tangkapan layar TV: `mkdir -p /tmp/shots && SCREENSHOT_DIR=/tmp/shots flutter test test/screens_smoke_test.dart`.

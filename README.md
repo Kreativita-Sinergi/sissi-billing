@@ -20,6 +20,7 @@ kasir), dan Flutter (Riverpod, Dio + Retrofit, Freezed) untuk TV & PC.
 | --- | --- |
 | [`sissi-billing-service`](sissi-billing-service) | Server API. Layer `routes → middleware → controller → service → repository`, SQL murni lewat pgx, migrasi tertanam, seeder, data demo. Kontrak lengkap di [`API.md`](sissi-billing-service/API.md). |
 | [`sissi-billing-web`](sissi-billing-web) | Kasir & monitor web (PWA): browser PC kasir, laptop, atau tablet. |
+| [`sissi-billing-owner`](sissi-billing-owner) | Aplikasi Android pemilik rental: isi kasir web (monitor, transaksi, laporan, pengaturan, …) untuk HP. |
 | [`sissi-billing-tv`](sissi-billing-tv) | Aplikasi Android TV: layar tunggu, hitung mundur, pesan makanan, panggil kasir, kunci layar saat waktu habis. |
 | [`sissi-billing-pc`](sissi-billing-pc) | Aplikasi PC warnet (Windows): layar kunci, timer di pojok, perintah jarak jauh dari kasir. |
 

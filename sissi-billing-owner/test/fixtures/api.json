@@ -1,0 +1,2918 @@
+{
+ "GET /auth/me": {
+  "status": true,
+  "message": "!OK",
+  "data": {
+   "id": "642a8f33-c8ee-4d49-b745-a064d807164a",
+   "name": "Pemilik",
+   "username": "admin",
+   "role": "owner",
+   "is_active": true,
+   "last_login_at": "2026-12-16T19:31:35.917286+07:00",
+   "created_at": "2026-12-16T19:30:51.500493+07:00",
+   "is_platform_admin": false,
+   "must_change_password": false,
+   "station_scope": "all",
+   "tenant": {
+    "id": "00000000-0000-0000-0000-000000000001",
+    "name": "Sissi Game Center",
+    "slug": "sissi-game-center",
+    "status": "active",
+    "trial_ends_at": null,
+    "days_left": null,
+    "is_platform": false,
+    "paid_until": null,
+    "plan": "",
+    "access": "active",
+    "sync_mode": "none"
+   }
+  }
+ },
+ "GET /announcements": {
+  "status": true,
+  "message": "!OK",
+  "data": []
+ },
+ "GET /dashboard": {
+  "status": true,
+  "message": "!OK",
+  "data": {
+   "revenue_today": 312600,
+   "revenue_yesterday": 734000,
+   "rental_today": 110600,
+   "fnb_today": 202000,
+   "transactions_today": 9,
+   "sessions_today": 12,
+   "play_seconds_today": 51300,
+   "avg_ticket_today": 34733,
+   "stations_total": 8,
+   "stations_busy": 2,
+   "stations_ended": 1,
+   "devices_online": 0,
+   "devices_total": 0,
+   "open_calls": 0,
+   "last_7_days": [
+    {
+     "label": "2026-12-10",
+     "revenue": 516800,
+     "sessions": 16
+    },
+    {
+     "label": "2026-12-11",
+     "revenue": 596400,
+     "sessions": 17
+    },
+    {
+     "label": "2026-12-12",
+     "revenue": 831700,
+     "sessions": 25
+    },
+    {
+     "label": "2026-12-13",
+     "revenue": 1305700,
+     "sessions": 37
+    },
+    {
+     "label": "2026-12-14",
+     "revenue": 720000,
+     "sessions": 22
+    },
+    {
+     "label": "2026-12-15",
+     "revenue": 734000,
+     "sessions": 24
+    },
+    {
+     "label": "2026-12-16",
+     "revenue": 312600,
+     "sessions": 9
+    }
+   ],
+   "hourly_today": [
+    {
+     "label": "00",
+     "revenue": 0,
+     "sessions": 0
+    },
+    {
+     "label": "01",
+     "revenue": 0,
+     "sessions": 0
+    },
+    {
+     "label": "02",
+     "revenue": 0,
+     "sessions": 0
+    },
+    {
+     "label": "03",
+     "revenue": 0,
+     "sessions": 0
+    },
+    {
+     "label": "04",
+     "revenue": 0,
+     "sessions": 0
+    },
+    {
+     "label": "05",
+     "revenue": 0,
+     "sessions": 0
+    },
+    {
+     "label": "06",
+     "revenue": 0,
+     "sessions": 0
+    },
+    {
+     "label": "07",
+     "revenue": 0,
+     "sessions": 0
+    },
+    {
+     "label": "08",
+     "revenue": 0,
+     "sessions": 0
+    },
+    {
+     "label": "09",
+     "revenue": 0,
+     "sessions": 0
+    },
+    {
+     "label": "10",
+     "revenue": 0,
+     "sessions": 0
+    },
+    {
+     "label": "11",
+     "revenue": 65200,
+     "sessions": 2
+    },
+    {
+     "label": "12",
+     "revenue": 49000,
+     "sessions": 1
+    },
+    {
+     "label": "13",
+     "revenue": 0,
+     "sessions": 0
+    },
+    {
+     "label": "14",
+     "revenue": 44000,
+     "sessions": 1
+    },
+    {
+     "label": "15",
+     "revenue": 34400,
+     "sessions": 1
+    },
+    {
+     "label": "16",
+     "revenue": 52000,
+     "sessions": 1
+    },
+    {
+     "label": "17",
+     "revenue": 29000,
+     "sessions": 1
+    },
+    {
+     "label": "18",
+     "revenue": 35000,
+     "sessions": 1
+    },
+    {
+     "label": "19",
+     "revenue": 4000,
+     "sessions": 1
+    },
+    {
+     "label": "20",
+     "revenue": 0,
+     "sessions": 0
+    },
+    {
+     "label": "21",
+     "revenue": 0,
+     "sessions": 0
+    },
+    {
+     "label": "22",
+     "revenue": 0,
+     "sessions": 0
+    },
+    {
+     "label": "23",
+     "revenue": 0,
+     "sessions": 0
+    }
+   ],
+   "top_products": [
+    {
+     "name": "Nasi Goreng",
+     "value": 60000,
+     "count": 4,
+     "seconds": 0
+    },
+    {
+     "name": "Air Mineral",
+     "value": 12000,
+     "count": 3,
+     "seconds": 0
+    },
+    {
+     "name": "Roti Bakar Coklat",
+     "value": 24000,
+     "count": 2,
+     "seconds": 0
+    },
+    {
+     "name": "Chitato",
+     "value": 20000,
+     "count": 2,
+     "seconds": 0
+    },
+    {
+     "name": "Indomie Kuah Telur",
+     "value": 20000,
+     "count": 2,
+     "seconds": 0
+    }
+   ],
+   "console_usage": [
+    {
+     "name": "PS5",
+     "value": 180000,
+     "count": 4,
+     "seconds": 17100
+    },
+    {
+     "name": "PS3",
+     "value": 99600,
+     "count": 3,
+     "seconds": 21600
+    },
+    {
+     "name": "PS4",
+     "value": 33000,
+     "count": 2,
+     "seconds": 12600
+    }
+   ],
+   "recent_events": [
+    {
+     "id": "0263dd66-f516-41bc-ad2b-4acb0ed9b503",
+     "session_id": "c886b028-be73-4c1e-8f98-aa7309881ec8",
+     "station_id": "50029455-e245-4630-93b2-bf4d8bb68479",
+     "station_name": "TV 03",
+     "type": "stop",
+     "message": "Dihentikan · main 0 menit · sewa Rp0",
+     "user_name": "Pemilik",
+     "created_at": "2026-12-16T19:31:35.81603+07:00"
+    },
+    {
+     "id": "5cc3b332-9a7b-45aa-96be-29b1e92dfa67",
+     "session_id": "c886b028-be73-4c1e-8f98-aa7309881ec8",
+     "station_id": "50029455-e245-4630-93b2-bf4d8bb68479",
+     "station_name": "TV 03",
+     "type": "start",
+     "message": "Argo dimulai · Rp8.000/jam",
+     "user_name": "Pemilik",
+     "created_at": "2026-12-16T19:31:35.813652+07:00"
+    },
+    {
+     "id": "48efb382-7132-4904-b22a-059a812046c7",
+     "session_id": "3c5e3dec-7945-4ab0-bc92-d9cd54f1fc74",
+     "station_id": "c8d9b246-2714-46b0-a668-c2fed96f44af",
+     "station_name": "TV 02",
+     "type": "pause",
+     "message": "Waktu dijeda",
+     "user_name": "Pemilik",
+     "created_at": "2026-12-16T19:31:35.81056+07:00"
+    },
+    {
+     "id": "ed9dba79-0a02-4da8-bdad-9ffdb72d8f17",
+     "session_id": "3c5e3dec-7945-4ab0-bc92-d9cd54f1fc74",
+     "station_id": "c8d9b246-2714-46b0-a668-c2fed96f44af",
+     "station_name": "TV 02",
+     "type": "order",
+     "message": "2x Indomie Goreng · Rp16.000",
+     "user_name": "Pemilik",
+     "created_at": "2026-12-16T19:31:35.807105+07:00"
+    },
+    {
+     "id": "720a9e43-9e12-4d79-9fe9-93fcc4edd799",
+     "session_id": "3c5e3dec-7945-4ab0-bc92-d9cd54f1fc74",
+     "station_id": "c8d9b246-2714-46b0-a668-c2fed96f44af",
+     "station_name": "TV 02",
+     "type": "start",
+     "message": "Paket Paket Malam (6 Jam) (6 jam) · Rp45.000",
+     "user_name": "Pemilik",
+     "created_at": "2026-12-16T19:31:35.803451+07:00"
+    },
+    {
+     "id": "15cfb2c8-7fe6-4e8f-9a9f-3bc9615dedcf",
+     "session_id": "acdd4714-fd09-4752-ae93-4e876caed978",
+     "station_id": "cb3aa2be-c5b9-4424-b7ac-8e21965384cd",
+     "station_name": "TV 01",
+     "type": "start",
+     "message": "Argo dimulai · Rp8.000/jam",
+     "user_name": "Pemilik",
+     "created_at": "2026-12-16T19:31:35.797658+07:00"
+    },
+    {
+     "id": "3ba99da0-b4b9-4cb7-8ed2-a3d25bcb96f4",
+     "session_id": "968e5537-910b-4668-8935-096a5a8e5097",
+     "station_id": "50029455-e245-4630-93b2-bf4d8bb68479",
+     "station_name": "TV 03",
+     "type": "paid",
+     "message": "Lunas",
+     "user_name": "Kasir",
+     "created_at": "2026-12-16T19:04:00+07:00"
+    },
+    {
+     "id": "8a1cc9e8-f7ea-49bc-b275-a2cd4cb25355",
+     "session_id": "968e5537-910b-4668-8935-096a5a8e5097",
+     "station_id": "50029455-e245-4630-93b2-bf4d8bb68479",
+     "station_name": "TV 03",
+     "type": "start",
+     "message": "Sesi dimulai",
+     "user_name": "Kasir",
+     "created_at": "2026-12-16T18:34:00+07:00"
+    },
+    {
+     "id": "831497d0-ea97-443d-91ed-b59e6144f464",
+     "session_id": "2b309c8b-0917-424b-871b-bc0c8119e125",
+     "station_id": "f0e8ba4d-993a-4aa8-8694-79978b11a525",
+     "station_name": "TV 05",
+     "type": "paid",
+     "message": "Lunas",
+     "user_name": "Kasir",
+     "created_at": "2026-12-16T18:15:00+07:00"
+    },
+    {
+     "id": "1119e010-d0e4-4c55-a59c-9e7869fab8f7",
+     "session_id": "203c1940-ff3d-4c1e-9d48-ac7e64a76dd6",
+     "station_id": "cb3aa2be-c5b9-4424-b7ac-8e21965384cd",
+     "station_name": "TV 01",
+     "type": "paid",
+     "message": "Lunas",
+     "user_name": "Kasir",
+     "created_at": "2026-12-16T17:43:00+07:00"
+    },
+    {
+     "id": "3ff5ad2e-cd6f-4156-80bf-3ee6668e5485",
+     "session_id": "2b309c8b-0917-424b-871b-bc0c8119e125",
+     "station_id": "f0e8ba4d-993a-4aa8-8694-79978b11a525",
+     "station_name": "TV 05",
+     "type": "start",
+     "message": "Sesi dimulai",
+     "user_name": "Kasir",
+     "created_at": "2026-12-16T17:30:00+07:00"
+    },
+    {
+     "id": "89f15833-9d19-43fd-85f7-4b674df0c127",
+     "session_id": "75d46489-1e15-4564-b27d-32d26b34ddfc",
+     "station_id": "de17e34a-b4b0-4975-9dae-3547ae480759",
+     "station_name": "TV 06",
+     "type": "paid",
+     "message": "Lunas",
+     "user_name": "Kasir",
+     "created_at": "2026-12-16T16:59:00+07:00"
+    },
+    {
+     "id": "93f1c593-dd62-4fde-9d18-ff3c3ba6990a",
+     "session_id": "275c1b99-7fff-45f0-93be-23a9f10eb3e9",
+     "station_id": "485bf3db-c8e8-407e-ad40-1b32286d3f2d",
+     "station_name": "TV 07",
+     "type": "paid",
+     "message": "Lunas",
+     "user_name": "Kasir",
+     "created_at": "2026-12-16T15:50:00+07:00"
+    },
+    {
+     "id": "c096ae6f-2f68-4de5-bf54-e3818ae2a85d",
+     "session_id": "75d46489-1e15-4564-b27d-32d26b34ddfc",
+     "station_id": "de17e34a-b4b0-4975-9dae-3547ae480759",
+     "station_name": "TV 06",
+     "type": "start",
+     "message": "Sesi dimulai",
+     "user_name": "Kasir",
+     "created_at": "2026-12-16T14:59:00+07:00"
+    },
+    {
+     "id": "648d2bc9-0041-4795-85bf-4f7c3881f869",
+     "session_id": "203c1940-ff3d-4c1e-9d48-ac7e64a76dd6",
+     "station_id": "cb3aa2be-c5b9-4424-b7ac-8e21965384cd",
+     "station_name": "TV 01",
+     "type": "start",
+     "message": "Sesi dimulai",
+     "user_name": "Kasir",
+     "created_at": "2026-12-16T14:43:00+07:00"
+    }
+   ],
+   "server_time": "2026-12-16T19:31:35.921152+07:00"
+  }
+ },
+ "GET /stations": {
+  "status": true,
+  "message": "!OK",
+  "data": [
+   {
+    "id": "cb3aa2be-c5b9-4424-b7ac-8e21965384cd",
+    "code": "TV01",
+    "name": "TV 01",
+    "kind": "console",
+    "console_type": "PS4",
+    "rate_plan_id": "5d3026f0-86f4-401e-acaf-5f0834e6aca8",
+    "rate_plan_name": "Reguler PS4",
+    "price_per_hour": 8000,
+    "base_price_per_hour": 8000,
+    "active_rate_name": "",
+    "next_booking": null,
+    "sort_order": 1,
+    "is_active": true,
+    "note": "",
+    "iot_enabled": false,
+    "iot_provider": "",
+    "iot_endpoint": "",
+    "iot_device_id": "",
+    "iot_token_set": false,
+    "iot_auto_on": true,
+    "iot_auto_off": true,
+    "iot_off_delay_sec": 15,
+    "status": "running",
+    "device": null,
+    "session": {
+     "id": "acdd4714-fd09-4752-ae93-4e876caed978",
+     "number": "SS-20261216-0001",
+     "station_id": "cb3aa2be-c5b9-4424-b7ac-8e21965384cd",
+     "billing_mode": "open",
+     "status": "running",
+     "customer_name": "Andi",
+     "package_name": "",
+     "price_per_hour": 8000,
+     "current_price_per_hour": 8000,
+     "active_rate_name": "",
+     "member_id": null,
+     "member_minutes": 0,
+     "member_minutes_returned": 0,
+     "min_minutes": 30,
+     "rounding_minutes": 5,
+     "booked_minutes": 0,
+     "started_at": "2026-12-16T19:31:35.798516+07:00",
+     "ends_at": null,
+     "ended_at": null,
+     "paused_at": null,
+     "played_seconds": 0,
+     "remaining_seconds": null,
+     "rental_amount": 0,
+     "fnb_amount": 0,
+     "total_amount": 0,
+     "note": "",
+     "orders": [],
+     "server_time": "2026-12-16T19:31:35.936201+07:00"
+    },
+    "server_time": "2026-12-16T19:31:35.936201+07:00"
+   },
+   {
+    "id": "c8d9b246-2714-46b0-a668-c2fed96f44af",
+    "code": "TV02",
+    "name": "TV 02",
+    "kind": "console",
+    "console_type": "PS4",
+    "rate_plan_id": "5d3026f0-86f4-401e-acaf-5f0834e6aca8",
+    "rate_plan_name": "Reguler PS4",
+    "price_per_hour": 8000,
+    "base_price_per_hour": 8000,
+    "active_rate_name": "",
+    "next_booking": null,
+    "sort_order": 2,
+    "is_active": true,
+    "note": "",
+    "iot_enabled": false,
+    "iot_provider": "",
+    "iot_endpoint": "",
+    "iot_device_id": "",
+    "iot_token_set": false,
+    "iot_auto_on": true,
+    "iot_auto_off": true,
+    "iot_off_delay_sec": 15,
+    "status": "paused",
+    "device": null,
+    "session": {
+     "id": "3c5e3dec-7945-4ab0-bc92-d9cd54f1fc74",
+     "number": "SS-20261216-0002",
+     "station_id": "c8d9b246-2714-46b0-a668-c2fed96f44af",
+     "billing_mode": "package",
+     "status": "paused",
+     "customer_name": "Sari",
+     "package_name": "Paket Malam (6 Jam)",
+     "price_per_hour": 8000,
+     "current_price_per_hour": 8000,
+     "active_rate_name": "",
+     "member_id": null,
+     "member_minutes": 0,
+     "member_minutes_returned": 0,
+     "min_minutes": 30,
+     "rounding_minutes": 5,
+     "booked_minutes": 360,
+     "started_at": "2026-12-16T19:31:35.8037+07:00",
+     "ends_at": "2026-12-17T01:31:35.8037+07:00",
+     "ended_at": null,
+     "paused_at": "2026-12-16T19:31:35.810756+07:00",
+     "played_seconds": 0,
+     "remaining_seconds": 21600,
+     "rental_amount": 45000,
+     "fnb_amount": 16000,
+     "total_amount": 61000,
+     "note": "",
+     "orders": [
+      {
+       "id": "7633227e-d0d3-43e0-9b7e-8ca234613525",
+       "product_id": "0d415259-7ed1-42db-88f2-21696efe8722",
+       "product_name": "Indomie Goreng",
+       "price": 8000,
+       "qty": 2,
+       "subtotal": 16000,
+       "note": "",
+       "is_combo": false,
+       "created_at": "2026-12-16T19:31:35.807105+07:00"
+      }
+     ],
+     "server_time": "2026-12-16T19:31:35.936201+07:00"
+    },
+    "server_time": "2026-12-16T19:31:35.936201+07:00"
+   },
+   {
+    "id": "50029455-e245-4630-93b2-bf4d8bb68479",
+    "code": "TV03",
+    "name": "TV 03",
+    "kind": "console",
+    "console_type": "PS4",
+    "rate_plan_id": "5d3026f0-86f4-401e-acaf-5f0834e6aca8",
+    "rate_plan_name": "Reguler PS4",
+    "price_per_hour": 8000,
+    "base_price_per_hour": 8000,
+    "active_rate_name": "",
+    "next_booking": null,
+    "sort_order": 3,
+    "is_active": true,
+    "note": "",
+    "iot_enabled": false,
+    "iot_provider": "",
+    "iot_endpoint": "",
+    "iot_device_id": "",
+    "iot_token_set": false,
+    "iot_auto_on": true,
+    "iot_auto_off": true,
+    "iot_off_delay_sec": 15,
+    "status": "ended",
+    "device": null,
+    "session": {
+     "id": "c886b028-be73-4c1e-8f98-aa7309881ec8",
+     "number": "SS-20261216-0003",
+     "station_id": "50029455-e245-4630-93b2-bf4d8bb68479",
+     "billing_mode": "open",
+     "status": "ended",
+     "customer_name": "Tono",
+     "package_name": "",
+     "price_per_hour": 8000,
+     "current_price_per_hour": 8000,
+     "active_rate_name": "",
+     "member_id": null,
+     "member_minutes": 0,
+     "member_minutes_returned": 0,
+     "min_minutes": 30,
+     "rounding_minutes": 5,
+     "booked_minutes": 0,
+     "started_at": "2026-12-16T19:31:35.813872+07:00",
+     "ends_at": null,
+     "ended_at": "2026-12-16T19:31:35.81623+07:00",
+     "paused_at": null,
+     "played_seconds": 0,
+     "remaining_seconds": null,
+     "rental_amount": 0,
+     "fnb_amount": 0,
+     "total_amount": 0,
+     "note": "",
+     "orders": [],
+     "server_time": "2026-12-16T19:31:35.936201+07:00"
+    },
+    "server_time": "2026-12-16T19:31:35.936201+07:00"
+   },
+   {
+    "id": "4979a99c-0904-4ce3-915f-de075b2d5e5b",
+    "code": "TV04",
+    "name": "TV 04",
+    "kind": "console",
+    "console_type": "PS4",
+    "rate_plan_id": "5d3026f0-86f4-401e-acaf-5f0834e6aca8",
+    "rate_plan_name": "Reguler PS4",
+    "price_per_hour": 8000,
+    "base_price_per_hour": 8000,
+    "active_rate_name": "",
+    "next_booking": {
+     "id": "95442836-6cb7-4a5a-b2b3-1b2e88a91146",
+     "customer_name": "Keluarga Pak Joko",
+     "start_at": "2026-12-16T20:00:00+07:00",
+     "end_at": "2026-12-16T22:00:00+07:00",
+     "duration_minutes": 120
+    },
+    "sort_order": 4,
+    "is_active": true,
+    "note": "",
+    "iot_enabled": false,
+    "iot_provider": "",
+    "iot_endpoint": "",
+    "iot_device_id": "",
+    "iot_token_set": false,
+    "iot_auto_on": true,
+    "iot_auto_off": true,
+    "iot_off_delay_sec": 15,
+    "status": "idle",
+    "device": null,
+    "session": null,
+    "server_time": "2026-12-16T19:31:35.936201+07:00"
+   },
+   {
+    "id": "f0e8ba4d-993a-4aa8-8694-79978b11a525",
+    "code": "TV05",
+    "name": "TV 05",
+    "kind": "console",
+    "console_type": "PS5",
+    "rate_plan_id": "9331f562-fc13-45b7-91de-de61725041e2",
+    "rate_plan_name": "Reguler PS5",
+    "price_per_hour": 12000,
+    "base_price_per_hour": 12000,
+    "active_rate_name": "",
+    "next_booking": {
+     "id": "3a73027e-1629-4fbf-9469-0d534be1a5c5",
+     "customer_name": "Rian",
+     "start_at": "2026-12-16T21:00:00+07:00",
+     "end_at": "2026-12-16T22:00:00+07:00",
+     "duration_minutes": 60
+    },
+    "sort_order": 5,
+    "is_active": true,
+    "note": "",
+    "iot_enabled": false,
+    "iot_provider": "",
+    "iot_endpoint": "",
+    "iot_device_id": "",
+    "iot_token_set": false,
+    "iot_auto_on": true,
+    "iot_auto_off": true,
+    "iot_off_delay_sec": 15,
+    "status": "idle",
+    "device": null,
+    "session": null,
+    "server_time": "2026-12-16T19:31:35.936201+07:00"
+   },
+   {
+    "id": "de17e34a-b4b0-4975-9dae-3547ae480759",
+    "code": "TV06",
+    "name": "TV 06",
+    "kind": "console",
+    "console_type": "PS5",
+    "rate_plan_id": "9331f562-fc13-45b7-91de-de61725041e2",
+    "rate_plan_name": "Reguler PS5",
+    "price_per_hour": 12000,
+    "base_price_per_hour": 12000,
+    "active_rate_name": "",
+    "next_booking": null,
+    "sort_order": 6,
+    "is_active": true,
+    "note": "",
+    "iot_enabled": false,
+    "iot_provider": "",
+    "iot_endpoint": "",
+    "iot_device_id": "",
+    "iot_token_set": false,
+    "iot_auto_on": true,
+    "iot_auto_off": true,
+    "iot_off_delay_sec": 15,
+    "status": "idle",
+    "device": null,
+    "session": null,
+    "server_time": "2026-12-16T19:31:35.936201+07:00"
+   },
+   {
+    "id": "485bf3db-c8e8-407e-ad40-1b32286d3f2d",
+    "code": "TV07",
+    "name": "TV 07",
+    "kind": "console",
+    "console_type": "PS3",
+    "rate_plan_id": "726b4bb4-a9e8-46b1-a2c3-0adf857fda13",
+    "rate_plan_name": "Reguler PS3",
+    "price_per_hour": 5000,
+    "base_price_per_hour": 5000,
+    "active_rate_name": "",
+    "next_booking": null,
+    "sort_order": 7,
+    "is_active": true,
+    "note": "",
+    "iot_enabled": false,
+    "iot_provider": "",
+    "iot_endpoint": "",
+    "iot_device_id": "",
+    "iot_token_set": false,
+    "iot_auto_on": true,
+    "iot_auto_off": true,
+    "iot_off_delay_sec": 15,
+    "status": "idle",
+    "device": null,
+    "session": null,
+    "server_time": "2026-12-16T19:31:35.936201+07:00"
+   },
+   {
+    "id": "28229efe-f102-4e4d-ac26-f72ef29bc754",
+    "code": "VIP1",
+    "name": "VIP Room 1",
+    "kind": "console",
+    "console_type": "PS5",
+    "rate_plan_id": "0d68d2f1-47e1-4684-8d9e-b336c6903d69",
+    "rate_plan_name": "VIP PS5",
+    "price_per_hour": 18000,
+    "base_price_per_hour": 18000,
+    "active_rate_name": "",
+    "next_booking": null,
+    "sort_order": 8,
+    "is_active": true,
+    "note": "",
+    "iot_enabled": false,
+    "iot_provider": "",
+    "iot_endpoint": "",
+    "iot_device_id": "",
+    "iot_token_set": false,
+    "iot_auto_on": true,
+    "iot_auto_off": true,
+    "iot_off_delay_sec": 15,
+    "status": "idle",
+    "device": null,
+    "session": null,
+    "server_time": "2026-12-16T19:31:35.936201+07:00"
+   }
+  ]
+ },
+ "GET /sessions": {
+  "status": true,
+  "message": "!OK",
+  "data": [
+   {
+    "id": "c886b028-be73-4c1e-8f98-aa7309881ec8",
+    "number": "SS-20261216-0003",
+    "station_id": "50029455-e245-4630-93b2-bf4d8bb68479",
+    "billing_mode": "open",
+    "status": "ended",
+    "customer_name": "Tono",
+    "package_name": "",
+    "price_per_hour": 8000,
+    "current_price_per_hour": 8000,
+    "active_rate_name": "",
+    "member_id": null,
+    "member_minutes": 0,
+    "member_minutes_returned": 0,
+    "min_minutes": 30,
+    "rounding_minutes": 5,
+    "booked_minutes": 0,
+    "started_at": "2026-12-16T19:31:35.813872+07:00",
+    "ends_at": null,
+    "ended_at": "2026-12-16T19:31:35.81623+07:00",
+    "paused_at": null,
+    "played_seconds": 0,
+    "remaining_seconds": null,
+    "rental_amount": 0,
+    "fnb_amount": 0,
+    "total_amount": 0,
+    "note": "",
+    "orders": [],
+    "server_time": "2026-12-16T19:31:35.937386+07:00"
+   },
+   {
+    "id": "3c5e3dec-7945-4ab0-bc92-d9cd54f1fc74",
+    "number": "SS-20261216-0002",
+    "station_id": "c8d9b246-2714-46b0-a668-c2fed96f44af",
+    "billing_mode": "package",
+    "status": "paused",
+    "customer_name": "Sari",
+    "package_name": "Paket Malam (6 Jam)",
+    "price_per_hour": 8000,
+    "current_price_per_hour": 8000,
+    "active_rate_name": "",
+    "member_id": null,
+    "member_minutes": 0,
+    "member_minutes_returned": 0,
+    "min_minutes": 30,
+    "rounding_minutes": 5,
+    "booked_minutes": 360,
+    "started_at": "2026-12-16T19:31:35.8037+07:00",
+    "ends_at": "2026-12-17T01:31:35.8037+07:00",
+    "ended_at": null,
+    "paused_at": "2026-12-16T19:31:35.810756+07:00",
+    "played_seconds": 0,
+    "remaining_seconds": 21600,
+    "rental_amount": 45000,
+    "fnb_amount": 0,
+    "total_amount": 45000,
+    "note": "",
+    "orders": [],
+    "server_time": "2026-12-16T19:31:35.937386+07:00"
+   },
+   {
+    "id": "acdd4714-fd09-4752-ae93-4e876caed978",
+    "number": "SS-20261216-0001",
+    "station_id": "cb3aa2be-c5b9-4424-b7ac-8e21965384cd",
+    "billing_mode": "open",
+    "status": "running",
+    "customer_name": "Andi",
+    "package_name": "",
+    "price_per_hour": 8000,
+    "current_price_per_hour": 8000,
+    "active_rate_name": "",
+    "member_id": null,
+    "member_minutes": 0,
+    "member_minutes_returned": 0,
+    "min_minutes": 30,
+    "rounding_minutes": 5,
+    "booked_minutes": 0,
+    "started_at": "2026-12-16T19:31:35.798516+07:00",
+    "ends_at": null,
+    "ended_at": null,
+    "paused_at": null,
+    "played_seconds": 0,
+    "remaining_seconds": null,
+    "rental_amount": 0,
+    "fnb_amount": 0,
+    "total_amount": 0,
+    "note": "",
+    "orders": [],
+    "server_time": "2026-12-16T19:31:35.937386+07:00"
+   },
+   {
+    "id": "968e5537-910b-4668-8935-096a5a8e5097",
+    "number": "SS-20261216-D001bfa5",
+    "station_id": "50029455-e245-4630-93b2-bf4d8bb68479",
+    "billing_mode": "open",
+    "status": "paid",
+    "customer_name": "Rizky",
+    "package_name": "",
+    "price_per_hour": 8000,
+    "current_price_per_hour": 8000,
+    "active_rate_name": "",
+    "member_id": null,
+    "member_minutes": 0,
+    "member_minutes_returned": 0,
+    "min_minutes": 0,
+    "rounding_minutes": 1,
+    "booked_minutes": 30,
+    "started_at": "2026-12-16T18:34:00+07:00",
+    "ends_at": null,
+    "ended_at": "2026-12-16T19:04:00+07:00",
+    "paused_at": null,
+    "played_seconds": 1800,
+    "remaining_seconds": null,
+    "rental_amount": 4000,
+    "fnb_amount": 0,
+    "total_amount": 4000,
+    "note": "",
+    "orders": [],
+    "server_time": "2026-12-16T19:31:35.937386+07:00"
+   },
+   {
+    "id": "2b309c8b-0917-424b-871b-bc0c8119e125",
+    "number": "SS-20261216-D005640f",
+    "station_id": "f0e8ba4d-993a-4aa8-8694-79978b11a525",
+    "billing_mode": "open",
+    "status": "paid",
+    "customer_name": "Fajar",
+    "package_name": "",
+    "price_per_hour": 12000,
+    "current_price_per_hour": 12000,
+    "active_rate_name": "",
+    "member_id": null,
+    "member_minutes": 0,
+    "member_minutes_returned": 0,
+    "min_minutes": 0,
+    "rounding_minutes": 1,
+    "booked_minutes": 45,
+    "started_at": "2026-12-16T17:30:00+07:00",
+    "ends_at": null,
+    "ended_at": "2026-12-16T18:15:00+07:00",
+    "paused_at": null,
+    "played_seconds": 2700,
+    "remaining_seconds": null,
+    "rental_amount": 9000,
+    "fnb_amount": 0,
+    "total_amount": 9000,
+    "note": "",
+    "orders": [],
+    "server_time": "2026-12-16T19:31:35.937386+07:00"
+   },
+   {
+    "id": "75d46489-1e15-4564-b27d-32d26b34ddfc",
+    "number": "SS-20261216-D0036331",
+    "station_id": "de17e34a-b4b0-4975-9dae-3547ae480759",
+    "billing_mode": "open",
+    "status": "paid",
+    "customer_name": "",
+    "package_name": "",
+    "price_per_hour": 12000,
+    "current_price_per_hour": 12000,
+    "active_rate_name": "",
+    "member_id": null,
+    "member_minutes": 0,
+    "member_minutes_returned": 0,
+    "min_minutes": 0,
+    "rounding_minutes": 1,
+    "booked_minutes": 120,
+    "started_at": "2026-12-16T14:59:00+07:00",
+    "ends_at": null,
+    "ended_at": "2026-12-16T16:59:00+07:00",
+    "paused_at": null,
+    "played_seconds": 7200,
+    "remaining_seconds": null,
+    "rental_amount": 24000,
+    "fnb_amount": 0,
+    "total_amount": 24000,
+    "note": "",
+    "orders": [],
+    "server_time": "2026-12-16T19:31:35.937386+07:00"
+   },
+   {
+    "id": "203c1940-ff3d-4c1e-9d48-ac7e64a76dd6",
+    "number": "SS-20261216-D01022a4",
+    "station_id": "cb3aa2be-c5b9-4424-b7ac-8e21965384cd",
+    "billing_mode": "package",
+    "status": "paid",
+    "customer_name": "Budi",
+    "package_name": "3 Jam",
+    "price_per_hour": 8000,
+    "current_price_per_hour": 8000,
+    "active_rate_name": "",
+    "member_id": null,
+    "member_minutes": 0,
+    "member_minutes_returned": 0,
+    "min_minutes": 0,
+    "rounding_minutes": 1,
+    "booked_minutes": 180,
+    "started_at": "2026-12-16T14:43:00+07:00",
+    "ends_at": null,
+    "ended_at": "2026-12-16T17:43:00+07:00",
+    "paused_at": null,
+    "played_seconds": 10800,
+    "remaining_seconds": 0,
+    "rental_amount": 22000,
+    "fnb_amount": 0,
+    "total_amount": 22000,
+    "note": "",
+    "orders": [],
+    "server_time": "2026-12-16T19:31:35.937386+07:00"
+   },
+   {
+    "id": "f3f58869-e715-4b5f-a96b-f3479bd70030",
+    "number": "SS-20261216-D017e179",
+    "station_id": "de17e34a-b4b0-4975-9dae-3547ae480759",
+    "billing_mode": "open",
+    "status": "paid",
+    "customer_name": "Dimas",
+    "package_name": "",
+    "price_per_hour": 12000,
+    "current_price_per_hour": 12000,
+    "active_rate_name": "",
+    "member_id": null,
+    "member_minutes": 0,
+    "member_minutes_returned": 0,
+    "min_minutes": 0,
+    "rounding_minutes": 1,
+    "booked_minutes": 60,
+    "started_at": "2026-12-16T13:31:00+07:00",
+    "ends_at": null,
+    "ended_at": "2026-12-16T14:31:00+07:00",
+    "paused_at": null,
+    "played_seconds": 3600,
+    "remaining_seconds": null,
+    "rental_amount": 12000,
+    "fnb_amount": 0,
+    "total_amount": 12000,
+    "note": "",
+    "orders": [],
+    "server_time": "2026-12-16T19:31:35.937386+07:00"
+   },
+   {
+    "id": "c8e2d263-9722-4bdc-aaee-f496084b2ddc",
+    "number": "SS-20261216-D008428f",
+    "station_id": "de17e34a-b4b0-4975-9dae-3547ae480759",
+    "billing_mode": "open",
+    "status": "paid",
+    "customer_name": "",
+    "package_name": "",
+    "price_per_hour": 12000,
+    "current_price_per_hour": 12000,
+    "active_rate_name": "",
+    "member_id": null,
+    "member_minutes": 0,
+    "member_minutes_returned": 0,
+    "min_minutes": 0,
+    "rounding_minutes": 1,
+    "booked_minutes": 60,
+    "started_at": "2026-12-16T11:55:00+07:00",
+    "ends_at": null,
+    "ended_at": "2026-12-16T12:55:00+07:00",
+    "paused_at": null,
+    "played_seconds": 3600,
+    "remaining_seconds": null,
+    "rental_amount": 12000,
+    "fnb_amount": 0,
+    "total_amount": 12000,
+    "note": "",
+    "orders": [],
+    "server_time": "2026-12-16T19:31:35.937386+07:00"
+   },
+   {
+    "id": "275c1b99-7fff-45f0-93be-23a9f10eb3e9",
+    "number": "SS-20261216-D018435e",
+    "station_id": "485bf3db-c8e8-407e-ad40-1b32286d3f2d",
+    "billing_mode": "package",
+    "status": "paid",
+    "customer_name": "Dimas",
+    "package_name": "4 Jam",
+    "price_per_hour": 5000,
+    "current_price_per_hour": 5000,
+    "active_rate_name": "",
+    "member_id": null,
+    "member_minutes": 0,
+    "member_minutes_returned": 0,
+    "min_minutes": 0,
+    "rounding_minutes": 1,
+    "booked_minutes": 240,
+    "started_at": "2026-12-16T11:50:00+07:00",
+    "ends_at": null,
+    "ended_at": "2026-12-16T15:50:00+07:00",
+    "paused_at": null,
+    "played_seconds": 14400,
+    "remaining_seconds": 0,
+    "rental_amount": 18400,
+    "fnb_amount": 0,
+    "total_amount": 18400,
+    "note": "",
+    "orders": [],
+    "server_time": "2026-12-16T19:31:35.937386+07:00"
+   },
+   {
+    "id": "9a5e8222-4823-4f24-a06d-4697999a3233",
+    "number": "SS-20261216-D0023d52",
+    "station_id": "485bf3db-c8e8-407e-ad40-1b32286d3f2d",
+    "billing_mode": "package",
+    "status": "paid",
+    "customer_name": "Tono",
+    "package_name": "1 Jam",
+    "price_per_hour": 5000,
+    "current_price_per_hour": 5000,
+    "active_rate_name": "",
+    "member_id": null,
+    "member_minutes": 0,
+    "member_minutes_returned": 0,
+    "min_minutes": 0,
+    "rounding_minutes": 1,
+    "booked_minutes": 60,
+    "started_at": "2026-12-16T10:42:00+07:00",
+    "ends_at": null,
+    "ended_at": "2026-12-16T11:42:00+07:00",
+    "paused_at": null,
+    "played_seconds": 3600,
+    "remaining_seconds": 0,
+    "rental_amount": 4600,
+    "fnb_amount": 0,
+    "total_amount": 4600,
+    "note": "",
+    "orders": [],
+    "server_time": "2026-12-16T19:31:35.937386+07:00"
+   },
+   {
+    "id": "8a94d68b-0295-49f5-8081-549848a33eb7",
+    "number": "SS-20261216-D015b13b",
+    "station_id": "485bf3db-c8e8-407e-ad40-1b32286d3f2d",
+    "billing_mode": "package",
+    "status": "paid",
+    "customer_name": "Fajar",
+    "package_name": "1 Jam",
+    "price_per_hour": 5000,
+    "current_price_per_hour": 5000,
+    "active_rate_name": "",
+    "member_id": null,
+    "member_minutes": 0,
+    "member_minutes_returned": 0,
+    "min_minutes": 0,
+    "rounding_minutes": 1,
+    "booked_minutes": 60,
+    "started_at": "2026-12-16T10:24:00+07:00",
+    "ends_at": null,
+    "ended_at": "2026-12-16T11:24:00+07:00",
+    "paused_at": null,
+    "played_seconds": 3600,
+    "remaining_seconds": 0,
+    "rental_amount": 4600,
+    "fnb_amount": 0,
+    "total_amount": 4600,
+    "note": "",
+    "orders": [],
+    "server_time": "2026-12-16T19:31:35.937386+07:00"
+   }
+  ]
+ },
+ "GET /outages": {
+  "status": true,
+  "message": "!OK",
+  "data": []
+ },
+ "GET /transactions": {
+  "data": [
+   {
+    "id": "959634a7-0a5e-44a4-8356-259f99d0a372",
+    "number": "TRX-20261216-D001bfa5",
+    "session_id": "968e5537-910b-4668-8935-096a5a8e5097",
+    "station_name": "TV 03",
+    "customer_name": "",
+    "rental_amount": 4000,
+    "fnb_amount": 0,
+    "discount": 0,
+    "tax": 0,
+    "total": 4000,
+    "paid": 4000,
+    "change_amount": 0,
+    "payment_method": "qris",
+    "play_seconds": 1800,
+    "status": "paid",
+    "note": "",
+    "cashier_name": "Kasir",
+    "member_id": null,
+    "member_name": "",
+    "bought_minutes": 0,
+    "points_earned": 0,
+    "points_redeemed": 0,
+    "points_discount": 0,
+    "created_at": "2026-12-16T19:04:00+07:00",
+    "voided_at": null
+   },
+   {
+    "id": "f2d8539c-547c-4ca4-943b-d54fe1c8d796",
+    "number": "TRX-20261216-D005640f",
+    "session_id": "2b309c8b-0917-424b-871b-bc0c8119e125",
+    "station_name": "TV 05",
+    "customer_name": "",
+    "rental_amount": 9000,
+    "fnb_amount": 26000,
+    "discount": 0,
+    "tax": 0,
+    "total": 35000,
+    "paid": 40000,
+    "change_amount": 5000,
+    "payment_method": "cash",
+    "play_seconds": 2700,
+    "status": "paid",
+    "note": "",
+    "cashier_name": "Kasir",
+    "member_id": null,
+    "member_name": "",
+    "bought_minutes": 0,
+    "points_earned": 0,
+    "points_redeemed": 0,
+    "points_discount": 0,
+    "created_at": "2026-12-16T18:15:00+07:00",
+    "voided_at": null
+   },
+   {
+    "id": "253654ed-56a1-4a7e-94d1-f0b0643dc12e",
+    "number": "TRX-20261216-D01022a4",
+    "session_id": "203c1940-ff3d-4c1e-9d48-ac7e64a76dd6",
+    "station_name": "TV 01",
+    "customer_name": "",
+    "rental_amount": 22000,
+    "fnb_amount": 7000,
+    "discount": 0,
+    "tax": 0,
+    "total": 29000,
+    "paid": 29000,
+    "change_amount": 0,
+    "payment_method": "qris",
+    "play_seconds": 10800,
+    "status": "paid",
+    "note": "",
+    "cashier_name": "Kasir",
+    "member_id": null,
+    "member_name": "",
+    "bought_minutes": 0,
+    "points_earned": 0,
+    "points_redeemed": 0,
+    "points_discount": 0,
+    "created_at": "2026-12-16T17:43:00+07:00",
+    "voided_at": null
+   },
+   {
+    "id": "940f185c-c9f9-453a-b0eb-92115b98bba4",
+    "number": "TRX-20261216-D0036331",
+    "session_id": "75d46489-1e15-4564-b27d-32d26b34ddfc",
+    "station_name": "TV 06",
+    "customer_name": "",
+    "rental_amount": 24000,
+    "fnb_amount": 28000,
+    "discount": 0,
+    "tax": 0,
+    "total": 52000,
+    "paid": 52000,
+    "change_amount": 0,
+    "payment_method": "qris",
+    "play_seconds": 7200,
+    "status": "paid",
+    "note": "",
+    "cashier_name": "Kasir",
+    "member_id": null,
+    "member_name": "",
+    "bought_minutes": 0,
+    "points_earned": 0,
+    "points_redeemed": 0,
+    "points_discount": 0,
+    "created_at": "2026-12-16T16:59:00+07:00",
+    "voided_at": null
+   },
+   {
+    "id": "26900e00-3e1a-4f27-8934-3afb2441e9e7",
+    "number": "TRX-20261216-D018435e",
+    "session_id": "275c1b99-7fff-45f0-93be-23a9f10eb3e9",
+    "station_name": "TV 07",
+    "customer_name": "",
+    "rental_amount": 18400,
+    "fnb_amount": 16000,
+    "discount": 0,
+    "tax": 0,
+    "total": 34400,
+    "paid": 40000,
+    "change_amount": 5600,
+    "payment_method": "cash",
+    "play_seconds": 14400,
+    "status": "paid",
+    "note": "",
+    "cashier_name": "Kasir",
+    "member_id": null,
+    "member_name": "",
+    "bought_minutes": 0,
+    "points_earned": 0,
+    "points_redeemed": 0,
+    "points_discount": 0,
+    "created_at": "2026-12-16T15:50:00+07:00",
+    "voided_at": null
+   },
+   {
+    "id": "28111f02-c55d-40d3-b577-faf06a23acc6",
+    "number": "TRX-20261216-D017e179",
+    "session_id": "f3f58869-e715-4b5f-a96b-f3479bd70030",
+    "station_name": "TV 06",
+    "customer_name": "",
+    "rental_amount": 12000,
+    "fnb_amount": 32000,
+    "discount": 0,
+    "tax": 0,
+    "total": 44000,
+    "paid": 50000,
+    "change_amount": 6000,
+    "payment_method": "cash",
+    "play_seconds": 3600,
+    "status": "paid",
+    "note": "",
+    "cashier_name": "Kasir",
+    "member_id": null,
+    "member_name": "",
+    "bought_minutes": 0,
+    "points_earned": 0,
+    "points_redeemed": 0,
+    "points_discount": 0,
+    "created_at": "2026-12-16T14:31:00+07:00",
+    "voided_at": null
+   },
+   {
+    "id": "014b1d64-6393-4445-ae9c-231fb494a0c4",
+    "number": "TRX-20261216-D008428f",
+    "session_id": "c8e2d263-9722-4bdc-aaee-f496084b2ddc",
+    "station_name": "TV 06",
+    "customer_name": "",
+    "rental_amount": 12000,
+    "fnb_amount": 37000,
+    "discount": 0,
+    "tax": 0,
+    "total": 49000,
+    "paid": 50000,
+    "change_amount": 1000,
+    "payment_method": "cash",
+    "play_seconds": 3600,
+    "status": "paid",
+    "note": "",
+    "cashier_name": "Kasir",
+    "member_id": null,
+    "member_name": "",
+    "bought_minutes": 0,
+    "points_earned": 0,
+    "points_redeemed": 0,
+    "points_discount": 0,
+    "created_at": "2026-12-16T12:55:00+07:00",
+    "voided_at": null
+   },
+   {
+    "id": "09d635aa-8a34-4795-9c82-ac198b491a99",
+    "number": "TRX-20261216-D0023d52",
+    "session_id": "9a5e8222-4823-4f24-a06d-4697999a3233",
+    "station_name": "TV 07",
+    "customer_name": "",
+    "rental_amount": 4600,
+    "fnb_amount": 20000,
+    "discount": 0,
+    "tax": 0,
+    "total": 24600,
+    "paid": 24600,
+    "change_amount": 0,
+    "payment_method": "qris",
+    "play_seconds": 3600,
+    "status": "paid",
+    "note": "",
+    "cashier_name": "Kasir",
+    "member_id": null,
+    "member_name": "",
+    "bought_minutes": 0,
+    "points_earned": 0,
+    "points_redeemed": 0,
+    "points_discount": 0,
+    "created_at": "2026-12-16T11:42:00+07:00",
+    "voided_at": null
+   },
+   {
+    "id": "ca67bc57-a008-4d78-b81c-285b819850e5",
+    "number": "TRX-20261216-D015b13b",
+    "session_id": "8a94d68b-0295-49f5-8081-549848a33eb7",
+    "station_name": "TV 07",
+    "customer_name": "",
+    "rental_amount": 4600,
+    "fnb_amount": 36000,
+    "discount": 0,
+    "tax": 0,
+    "total": 40600,
+    "paid": 50000,
+    "change_amount": 9400,
+    "payment_method": "cash",
+    "play_seconds": 3600,
+    "status": "paid",
+    "note": "",
+    "cashier_name": "Kasir",
+    "member_id": null,
+    "member_name": "",
+    "bought_minutes": 0,
+    "points_earned": 0,
+    "points_redeemed": 0,
+    "points_discount": 0,
+    "created_at": "2026-12-16T11:24:00+07:00",
+    "voided_at": null
+   }
+  ],
+  "message": "!OK",
+  "pagination": {
+   "page": 1,
+   "limit": 25,
+   "total": 9,
+   "total_pages": 1
+  },
+  "status": true,
+  "summary": {
+   "count": 9,
+   "total": 312600,
+   "rental": 110600,
+   "fnb": 202000
+  }
+ },
+ "GET /products": {
+  "status": true,
+  "message": "!OK",
+  "data": [
+   {
+    "id": "0d415259-7ed1-42db-88f2-21696efe8722",
+    "name": "Indomie Goreng",
+    "category": "Makanan",
+    "price": 8000,
+    "stock": 46,
+    "is_active": true,
+    "sold_today": 2
+   },
+   {
+    "id": "2bab7440-821c-442a-95c7-6f9d83d8bfc0",
+    "name": "Indomie Kuah Telur",
+    "category": "Makanan",
+    "price": 10000,
+    "stock": 40,
+    "is_active": true,
+    "sold_today": 2
+   },
+   {
+    "id": "de80a05f-6503-4c74-8dd1-9f95e4af3f04",
+    "name": "Nasi Goreng",
+    "category": "Makanan",
+    "price": 15000,
+    "stock": null,
+    "is_active": true,
+    "sold_today": 4
+   },
+   {
+    "id": "ea7562dc-0d48-487a-9cb3-2f2e87003cca",
+    "name": "Roti Bakar Coklat",
+    "category": "Makanan",
+    "price": 12000,
+    "stock": null,
+    "is_active": true,
+    "sold_today": 2
+   },
+   {
+    "id": "5898c35a-58d2-47b8-a20c-f3a753c65d0f",
+    "name": "Air Mineral",
+    "category": "Minuman",
+    "price": 4000,
+    "stock": 48,
+    "is_active": true,
+    "sold_today": 3
+   },
+   {
+    "id": "a288409b-fd1b-4206-98a8-29d69d9a3bbe",
+    "name": "Coca-Cola",
+    "category": "Minuman",
+    "price": 7000,
+    "stock": 24,
+    "is_active": true,
+    "sold_today": 2
+   },
+   {
+    "id": "8a1f1ea2-d800-43ce-8a7e-d1935cf610ba",
+    "name": "Es Teh Manis",
+    "category": "Minuman",
+    "price": 4000,
+    "stock": null,
+    "is_active": true,
+    "sold_today": 1
+   },
+   {
+    "id": "efab3789-e5e1-4298-96f9-0e6dd8a4a6f6",
+    "name": "Kopi Susu",
+    "category": "Minuman",
+    "price": 6000,
+    "stock": null,
+    "is_active": true,
+    "sold_today": 1
+   },
+   {
+    "id": "8e937dca-c56e-42fb-8807-4805e9e5f41c",
+    "name": "Pop Ice",
+    "category": "Minuman",
+    "price": 5000,
+    "stock": null,
+    "is_active": true,
+    "sold_today": 0
+   },
+   {
+    "id": "be7c662c-747e-48f1-b572-c64f3e5061c3",
+    "name": "Teh Botol",
+    "category": "Minuman",
+    "price": 5000,
+    "stock": 36,
+    "is_active": true,
+    "sold_today": 2
+   },
+   {
+    "id": "044967a7-75ef-4955-8cac-8bd6ccd7e75b",
+    "name": "Chitato",
+    "category": "Snack",
+    "price": 10000,
+    "stock": 24,
+    "is_active": true,
+    "sold_today": 2
+   },
+   {
+    "id": "b0490137-d523-40aa-a146-8e770c960d4d",
+    "name": "Kentang Goreng",
+    "category": "Snack",
+    "price": 10000,
+    "stock": 30,
+    "is_active": true,
+    "sold_today": 1
+   },
+   {
+    "id": "75afa5cc-8a56-42e1-99b3-0580bb067f39",
+    "name": "Taro",
+    "category": "Snack",
+    "price": 6000,
+    "stock": 24,
+    "is_active": true,
+    "sold_today": 1
+   }
+  ]
+ },
+ "GET /packages": {
+  "status": true,
+  "message": "!OK",
+  "data": [
+   {
+    "id": "b917a3e4-b256-4418-9a26-79ad0323f78e",
+    "name": "Paket Malam (6 Jam)",
+    "console_type": "",
+    "duration_minutes": 360,
+    "price": 45000,
+    "is_active": true,
+    "items": []
+   },
+   {
+    "id": "7b9f319c-fc30-4007-bc92-583eaead252f",
+    "name": "1 Jam",
+    "console_type": "PS3",
+    "duration_minutes": 60,
+    "price": 5000,
+    "is_active": true,
+    "items": []
+   },
+   {
+    "id": "50422921-420b-4b20-992e-6f95ee58ddde",
+    "name": "3 Jam Hemat",
+    "console_type": "PS3",
+    "duration_minutes": 180,
+    "price": 13000,
+    "is_active": true,
+    "items": []
+   },
+   {
+    "id": "0b5952c1-c5b0-4ff4-8cb2-159bea253d38",
+    "name": "1 Jam",
+    "console_type": "PS4",
+    "duration_minutes": 60,
+    "price": 8000,
+    "is_active": true,
+    "items": []
+   },
+   {
+    "id": "97ddd8a1-6edd-48e1-9fa2-e0629d5589f7",
+    "name": "2 Jam",
+    "console_type": "PS4",
+    "duration_minutes": 120,
+    "price": 15000,
+    "is_active": true,
+    "items": []
+   },
+   {
+    "id": "04d80212-66fd-493a-a2d5-9de350dba95b",
+    "name": "3 Jam Hemat",
+    "console_type": "PS4",
+    "duration_minutes": 180,
+    "price": 21000,
+    "is_active": true,
+    "items": []
+   },
+   {
+    "id": "3590f0d7-1c5e-4ec7-94d9-0da27f88f14c",
+    "name": "5 Jam Puas",
+    "console_type": "PS4",
+    "duration_minutes": 300,
+    "price": 33000,
+    "is_active": true,
+    "items": []
+   },
+   {
+    "id": "c851c3d5-1323-4e56-8c20-54bfbf3350e0",
+    "name": "1 Jam",
+    "console_type": "PS5",
+    "duration_minutes": 60,
+    "price": 12000,
+    "is_active": true,
+    "items": []
+   },
+   {
+    "id": "2b387eb1-0d84-4ef6-a9b7-9614905d2d2d",
+    "name": "2 Jam",
+    "console_type": "PS5",
+    "duration_minutes": 120,
+    "price": 23000,
+    "is_active": true,
+    "items": []
+   },
+   {
+    "id": "8853a6e3-4f8f-4771-89b2-4249e26044aa",
+    "name": "3 Jam Hemat",
+    "console_type": "PS5",
+    "duration_minutes": 180,
+    "price": 32000,
+    "is_active": true,
+    "items": []
+   },
+   {
+    "id": "84800f3f-a0c2-4c78-9385-24e215bf1bd2",
+    "name": "5 Jam Puas",
+    "console_type": "PS5",
+    "duration_minutes": 300,
+    "price": 50000,
+    "is_active": true,
+    "items": []
+   }
+  ]
+ },
+ "GET /rate-plans": {
+  "status": true,
+  "message": "!OK",
+  "data": [
+   {
+    "id": "726b4bb4-a9e8-46b1-a2c3-0adf857fda13",
+    "name": "Reguler PS3",
+    "console_type": "PS3",
+    "price_per_hour": 5000,
+    "min_minutes": 30,
+    "rounding_minutes": 5,
+    "is_active": true,
+    "station_count": 1,
+    "rules": []
+   },
+   {
+    "id": "5d3026f0-86f4-401e-acaf-5f0834e6aca8",
+    "name": "Reguler PS4",
+    "console_type": "PS4",
+    "price_per_hour": 8000,
+    "min_minutes": 30,
+    "rounding_minutes": 5,
+    "is_active": true,
+    "station_count": 4,
+    "rules": []
+   },
+   {
+    "id": "9331f562-fc13-45b7-91de-de61725041e2",
+    "name": "Reguler PS5",
+    "console_type": "PS5",
+    "price_per_hour": 12000,
+    "min_minutes": 30,
+    "rounding_minutes": 5,
+    "is_active": true,
+    "station_count": 2,
+    "rules": []
+   },
+   {
+    "id": "0d68d2f1-47e1-4684-8d9e-b336c6903d69",
+    "name": "VIP PS5",
+    "console_type": "PS5",
+    "price_per_hour": 18000,
+    "min_minutes": 60,
+    "rounding_minutes": 15,
+    "is_active": true,
+    "station_count": 1,
+    "rules": []
+   }
+  ]
+ },
+ "GET /settings": {
+  "status": true,
+  "message": "!OK",
+  "data": {
+   "business_name": "Sissi Game Center",
+   "address": "Jl. Merdeka No. 10",
+   "phone": "0812-0000-0000",
+   "warn_before_minutes": 5,
+   "tax_percent": 0,
+   "receipt_footer": "Terima kasih, sampai main lagi!",
+   "idle_message": "Silakan hubungi kasir untuk mulai bermain",
+   "booking_hold_minutes": 15,
+   "pc_offline_grace_minutes": 10,
+   "loyalty_enabled": false,
+   "loyalty_earn_per_rp": 10000,
+   "loyalty_point_value_rp": 500,
+   "enable_console": true,
+   "enable_pc": true,
+   "has_qris": false,
+   "qris_updated_at": null,
+   "updated_at": "2026-12-16T19:30:51.500493+07:00"
+  }
+ },
+ "GET /settings/qris": {
+  "status": true,
+  "message": "!OK",
+  "data": {
+   "image": "",
+   "updated_at": null
+  }
+ },
+ "GET /devices": {
+  "status": true,
+  "message": "!OK",
+  "data": []
+ },
+ "GET /calls": {
+  "status": true,
+  "message": "!OK",
+  "data": []
+ },
+ "GET /shifts/current": {
+  "status": true,
+  "message": "!OK",
+  "data": {
+   "id": "0a03a4a4-f764-493d-b942-28d8e88ba517",
+   "user_name": "Pemilik",
+   "status": "open",
+   "opening_cash": 200000,
+   "closing_cash": null,
+   "expected_cash": 500000,
+   "difference": null,
+   "cash_sales": 0,
+   "non_cash_sales": 0,
+   "transactions": 0,
+   "voided": 0,
+   "topup_cash": 300000,
+   "topup_non_cash": 0,
+   "by_method": {},
+   "note": "",
+   "closed_by": "",
+   "opened_at": "2026-12-16T19:31:35.716335+07:00",
+   "closed_at": null
+  }
+ },
+ "GET /shifts": {
+  "status": true,
+  "message": "!OK",
+  "data": [
+   {
+    "id": "0a03a4a4-f764-493d-b942-28d8e88ba517",
+    "user_name": "Pemilik",
+    "status": "open",
+    "opening_cash": 200000,
+    "closing_cash": null,
+    "expected_cash": 500000,
+    "difference": null,
+    "cash_sales": 0,
+    "non_cash_sales": 0,
+    "transactions": 0,
+    "voided": 0,
+    "topup_cash": 300000,
+    "topup_non_cash": 0,
+    "by_method": {},
+    "note": "",
+    "closed_by": "",
+    "opened_at": "2026-12-16T19:31:35.716335+07:00",
+    "closed_at": null
+   }
+  ]
+ },
+ "GET /members": {
+  "status": true,
+  "message": "!OK",
+  "data": [
+   {
+    "id": "65914ec8-a1ad-4aa4-8c4b-e9f55429764e",
+    "code": "M0001",
+    "name": "Budi Santoso",
+    "phone": "081234567890",
+    "balance": 110000,
+    "loyalty_points": 0,
+    "time_minutes": 0,
+    "note": "",
+    "is_active": true,
+    "visits": 0,
+    "total_spent": 0,
+    "last_visit": null,
+    "created_at": "2026-12-16T19:31:35.725051+07:00"
+   },
+   {
+    "id": "8c82cfa9-571d-412e-a990-3ef0266c5ffc",
+    "code": "M0003",
+    "name": "Dimas",
+    "phone": "",
+    "balance": 110000,
+    "loyalty_points": 0,
+    "time_minutes": 0,
+    "note": "",
+    "is_active": true,
+    "visits": 0,
+    "total_spent": 0,
+    "last_visit": null,
+    "created_at": "2026-12-16T19:31:35.736407+07:00"
+   },
+   {
+    "id": "74588a9f-e032-4048-8222-886581163243",
+    "code": "M0002",
+    "name": "Rina Wulandari",
+    "phone": "085711112222",
+    "balance": 110000,
+    "loyalty_points": 0,
+    "time_minutes": 0,
+    "note": "",
+    "is_active": true,
+    "visits": 0,
+    "total_spent": 0,
+    "last_visit": null,
+    "created_at": "2026-12-16T19:31:35.733045+07:00"
+   }
+  ]
+ },
+ "GET /bookings": {
+  "status": true,
+  "message": "!OK",
+  "data": [
+   {
+    "id": "95442836-6cb7-4a5a-b2b3-1b2e88a91146",
+    "station_id": "4979a99c-0904-4ce3-915f-de075b2d5e5b",
+    "station_name": "TV 04",
+    "member_id": null,
+    "customer_name": "Keluarga Pak Joko",
+    "phone": "08123456789",
+    "start_at": "2026-12-16T20:00:00+07:00",
+    "end_at": "2026-12-16T22:00:00+07:00",
+    "duration_minutes": 120,
+    "package_id": null,
+    "package_name": "",
+    "status": "booked",
+    "session_id": null,
+    "note": "",
+    "created_by": "Pemilik",
+    "created_at": "2026-12-16T19:31:35.818623+07:00"
+   },
+   {
+    "id": "3a73027e-1629-4fbf-9469-0d534be1a5c5",
+    "station_id": "f0e8ba4d-993a-4aa8-8694-79978b11a525",
+    "station_name": "TV 05",
+    "member_id": null,
+    "customer_name": "Rian",
+    "phone": "08123456789",
+    "start_at": "2026-12-16T21:00:00+07:00",
+    "end_at": "2026-12-16T22:00:00+07:00",
+    "duration_minutes": 60,
+    "package_id": null,
+    "package_name": "",
+    "status": "booked",
+    "session_id": null,
+    "note": "",
+    "created_by": "Pemilik",
+    "created_at": "2026-12-16T19:31:35.820944+07:00"
+   }
+  ]
+ },
+ "GET /reports": {
+  "status": true,
+  "message": "!OK",
+  "data": {
+   "from": "2026-12-16",
+   "to": "2026-12-16",
+   "revenue": 312600,
+   "rental": 110600,
+   "fnb": 202000,
+   "discount": 0,
+   "transactions": 9,
+   "sessions": 12,
+   "play_seconds": 51300,
+   "avg_session_seconds": 4275,
+   "avg_ticket": 34733,
+   "voided": 0,
+   "topups": 300000,
+   "balance_used": 0,
+   "daily": [
+    {
+     "label": "2026-12-16",
+     "revenue": 312600,
+     "sessions": 9
+    }
+   ],
+   "hourly": [
+    {
+     "label": "00",
+     "revenue": 0,
+     "sessions": 0
+    },
+    {
+     "label": "01",
+     "revenue": 0,
+     "sessions": 0
+    },
+    {
+     "label": "02",
+     "revenue": 0,
+     "sessions": 0
+    },
+    {
+     "label": "03",
+     "revenue": 0,
+     "sessions": 0
+    },
+    {
+     "label": "04",
+     "revenue": 0,
+     "sessions": 0
+    },
+    {
+     "label": "05",
+     "revenue": 0,
+     "sessions": 0
+    },
+    {
+     "label": "06",
+     "revenue": 0,
+     "sessions": 0
+    },
+    {
+     "label": "07",
+     "revenue": 0,
+     "sessions": 0
+    },
+    {
+     "label": "08",
+     "revenue": 0,
+     "sessions": 0
+    },
+    {
+     "label": "09",
+     "revenue": 0,
+     "sessions": 0
+    },
+    {
+     "label": "10",
+     "revenue": 0,
+     "sessions": 0
+    },
+    {
+     "label": "11",
+     "revenue": 65200,
+     "sessions": 2
+    },
+    {
+     "label": "12",
+     "revenue": 49000,
+     "sessions": 1
+    },
+    {
+     "label": "13",
+     "revenue": 0,
+     "sessions": 0
+    },
+    {
+     "label": "14",
+     "revenue": 44000,
+     "sessions": 1
+    },
+    {
+     "label": "15",
+     "revenue": 34400,
+     "sessions": 1
+    },
+    {
+     "label": "16",
+     "revenue": 52000,
+     "sessions": 1
+    },
+    {
+     "label": "17",
+     "revenue": 29000,
+     "sessions": 1
+    },
+    {
+     "label": "18",
+     "revenue": 35000,
+     "sessions": 1
+    },
+    {
+     "label": "19",
+     "revenue": 4000,
+     "sessions": 1
+    },
+    {
+     "label": "20",
+     "revenue": 0,
+     "sessions": 0
+    },
+    {
+     "label": "21",
+     "revenue": 0,
+     "sessions": 0
+    },
+    {
+     "label": "22",
+     "revenue": 0,
+     "sessions": 0
+    },
+    {
+     "label": "23",
+     "revenue": 0,
+     "sessions": 0
+    }
+   ],
+   "by_station": [
+    {
+     "name": "TV 06",
+     "value": 145000,
+     "count": 3,
+     "seconds": 14400
+    },
+    {
+     "name": "TV 07",
+     "value": 99600,
+     "count": 3,
+     "seconds": 21600
+    },
+    {
+     "name": "TV 05",
+     "value": 35000,
+     "count": 1,
+     "seconds": 2700
+    },
+    {
+     "name": "TV 01",
+     "value": 29000,
+     "count": 1,
+     "seconds": 10800
+    },
+    {
+     "name": "TV 03",
+     "value": 4000,
+     "count": 1,
+     "seconds": 1800
+    }
+   ],
+   "by_console": [
+    {
+     "name": "PS5",
+     "value": 180000,
+     "count": 4,
+     "seconds": 17100
+    },
+    {
+     "name": "PS3",
+     "value": 99600,
+     "count": 3,
+     "seconds": 21600
+    },
+    {
+     "name": "PS4",
+     "value": 33000,
+     "count": 2,
+     "seconds": 12600
+    }
+   ],
+   "by_payment_method": [
+    {
+     "name": "cash",
+     "value": 203000,
+     "count": 5,
+     "seconds": 0
+    },
+    {
+     "name": "qris",
+     "value": 109600,
+     "count": 4,
+     "seconds": 0
+    }
+   ],
+   "top_products": [
+    {
+     "name": "Nasi Goreng",
+     "value": 60000,
+     "count": 4,
+     "seconds": 0
+    },
+    {
+     "name": "Air Mineral",
+     "value": 12000,
+     "count": 3,
+     "seconds": 0
+    },
+    {
+     "name": "Roti Bakar Coklat",
+     "value": 24000,
+     "count": 2,
+     "seconds": 0
+    },
+    {
+     "name": "Chitato",
+     "value": 20000,
+     "count": 2,
+     "seconds": 0
+    },
+    {
+     "name": "Indomie Kuah Telur",
+     "value": 20000,
+     "count": 2,
+     "seconds": 0
+    },
+    {
+     "name": "Indomie Goreng",
+     "value": 16000,
+     "count": 2,
+     "seconds": 0
+    },
+    {
+     "name": "Coca-Cola",
+     "value": 14000,
+     "count": 2,
+     "seconds": 0
+    },
+    {
+     "name": "Teh Botol",
+     "value": 10000,
+     "count": 2,
+     "seconds": 0
+    },
+    {
+     "name": "Kentang Goreng",
+     "value": 10000,
+     "count": 1,
+     "seconds": 0
+    },
+    {
+     "name": "Kopi Susu",
+     "value": 6000,
+     "count": 1,
+     "seconds": 0
+    }
+   ],
+   "by_cashier": [
+    {
+     "name": "Kasir",
+     "value": 312600,
+     "count": 9,
+     "seconds": 0
+    }
+   ]
+  }
+ },
+ "GET /reports/monthly": {
+  "status": true,
+  "message": "!OK",
+  "data": {
+   "year": 2026,
+   "months": [
+    {
+     "month": 1,
+     "label": "2026-01",
+     "revenue": 0,
+     "rental": 0,
+     "fnb": 0,
+     "discount": 0,
+     "transactions": 0,
+     "sessions": 0,
+     "play_seconds": 0,
+     "voided": 0,
+     "topups": 0,
+     "balance_used": 0,
+     "cash_in": 0,
+     "avg_ticket": 0
+    },
+    {
+     "month": 2,
+     "label": "2026-02",
+     "revenue": 0,
+     "rental": 0,
+     "fnb": 0,
+     "discount": 0,
+     "transactions": 0,
+     "sessions": 0,
+     "play_seconds": 0,
+     "voided": 0,
+     "topups": 0,
+     "balance_used": 0,
+     "cash_in": 0,
+     "avg_ticket": 0
+    },
+    {
+     "month": 3,
+     "label": "2026-03",
+     "revenue": 0,
+     "rental": 0,
+     "fnb": 0,
+     "discount": 0,
+     "transactions": 0,
+     "sessions": 0,
+     "play_seconds": 0,
+     "voided": 0,
+     "topups": 0,
+     "balance_used": 0,
+     "cash_in": 0,
+     "avg_ticket": 0
+    },
+    {
+     "month": 4,
+     "label": "2026-04",
+     "revenue": 0,
+     "rental": 0,
+     "fnb": 0,
+     "discount": 0,
+     "transactions": 0,
+     "sessions": 0,
+     "play_seconds": 0,
+     "voided": 0,
+     "topups": 0,
+     "balance_used": 0,
+     "cash_in": 0,
+     "avg_ticket": 0
+    },
+    {
+     "month": 5,
+     "label": "2026-05",
+     "revenue": 0,
+     "rental": 0,
+     "fnb": 0,
+     "discount": 0,
+     "transactions": 0,
+     "sessions": 0,
+     "play_seconds": 0,
+     "voided": 0,
+     "topups": 0,
+     "balance_used": 0,
+     "cash_in": 0,
+     "avg_ticket": 0
+    },
+    {
+     "month": 6,
+     "label": "2026-06",
+     "revenue": 0,
+     "rental": 0,
+     "fnb": 0,
+     "discount": 0,
+     "transactions": 0,
+     "sessions": 0,
+     "play_seconds": 0,
+     "voided": 0,
+     "topups": 0,
+     "balance_used": 0,
+     "cash_in": 0,
+     "avg_ticket": 0
+    },
+    {
+     "month": 7,
+     "label": "2026-07",
+     "revenue": 0,
+     "rental": 0,
+     "fnb": 0,
+     "discount": 0,
+     "transactions": 0,
+     "sessions": 0,
+     "play_seconds": 0,
+     "voided": 0,
+     "topups": 0,
+     "balance_used": 0,
+     "cash_in": 0,
+     "avg_ticket": 0
+    },
+    {
+     "month": 8,
+     "label": "2026-08",
+     "revenue": 0,
+     "rental": 0,
+     "fnb": 0,
+     "discount": 0,
+     "transactions": 0,
+     "sessions": 0,
+     "play_seconds": 0,
+     "voided": 0,
+     "topups": 0,
+     "balance_used": 0,
+     "cash_in": 0,
+     "avg_ticket": 0
+    },
+    {
+     "month": 9,
+     "label": "2026-09",
+     "revenue": 0,
+     "rental": 0,
+     "fnb": 0,
+     "discount": 0,
+     "transactions": 0,
+     "sessions": 0,
+     "play_seconds": 0,
+     "voided": 0,
+     "topups": 0,
+     "balance_used": 0,
+     "cash_in": 0,
+     "avg_ticket": 0
+    },
+    {
+     "month": 10,
+     "label": "2026-10",
+     "revenue": 0,
+     "rental": 0,
+     "fnb": 0,
+     "discount": 0,
+     "transactions": 0,
+     "sessions": 0,
+     "play_seconds": 0,
+     "voided": 0,
+     "topups": 0,
+     "balance_used": 0,
+     "cash_in": 0,
+     "avg_ticket": 0
+    },
+    {
+     "month": 11,
+     "label": "2026-11",
+     "revenue": 0,
+     "rental": 0,
+     "fnb": 0,
+     "discount": 0,
+     "transactions": 0,
+     "sessions": 0,
+     "play_seconds": 0,
+     "voided": 0,
+     "topups": 0,
+     "balance_used": 0,
+     "cash_in": 0,
+     "avg_ticket": 0
+    },
+    {
+     "month": 12,
+     "label": "2026-12",
+     "revenue": 11125500,
+     "rental": 5815500,
+     "fnb": 5310000,
+     "discount": 0,
+     "transactions": 334,
+     "sessions": 337,
+     "play_seconds": 2138400,
+     "voided": 0,
+     "topups": 300000,
+     "balance_used": 0,
+     "cash_in": 11425500,
+     "avg_ticket": 33309
+    }
+   ],
+   "total": {
+    "month": 0,
+    "label": "2026",
+    "revenue": 11125500,
+    "rental": 5815500,
+    "fnb": 5310000,
+    "discount": 0,
+    "transactions": 334,
+    "sessions": 337,
+    "play_seconds": 2138400,
+    "voided": 0,
+    "topups": 300000,
+    "balance_used": 0,
+    "cash_in": 11425500,
+    "avg_ticket": 33309
+   }
+  }
+ },
+ "GET /branches/summary": {
+  "status": true,
+  "message": "!OK",
+  "data": {
+   "group_name": "",
+   "total_branches": 1,
+   "stations_total": 8,
+   "stations_busy": 3,
+   "sessions_today": 12,
+   "revenue_today": 312600,
+   "revenue_30d": 11125500,
+   "branches": [
+    {
+     "tenant_id": "00000000-0000-0000-0000-000000000001",
+     "name": "Sissi Game Center",
+     "slug": "sissi-game-center",
+     "status": "active",
+     "is_current": true,
+     "stations_total": 8,
+     "stations_busy": 2,
+     "stations_ended": 1,
+     "occupancy_percent": 37,
+     "sessions_today": 12,
+     "revenue_today": 312600,
+     "transactions_today": 9,
+     "revenue_30d": 11125500,
+     "sessions_30d": 337
+    }
+   ],
+   "server_time": "2026-12-16T19:31:35.997035+07:00"
+  }
+ },
+ "GET /sync/status": {
+  "status": true,
+  "message": "!OK",
+  "data": {
+   "local": {
+    "enabled": false,
+    "cloud_url": "",
+    "pending": 0,
+    "pushed_total": 0,
+    "last_push_at": null,
+    "last_error": "",
+    "last_error_at": null,
+    "online": false
+   },
+   "cloud": {
+    "linked": false,
+    "mirror": false,
+    "created_at": null,
+    "created_by": "",
+    "last_push_at": null,
+    "last_ip": "",
+    "pushed_total": 0
+   }
+  }
+ },
+ "GET /users": {
+  "status": true,
+  "message": "!OK",
+  "data": [
+   {
+    "id": "10f7643b-87db-4075-80ff-73a092741913",
+    "name": "Kasir",
+    "username": "kasir",
+    "role": "kasir",
+    "is_active": true,
+    "last_login_at": null,
+    "created_at": "2026-12-16T19:30:51.500493+07:00",
+    "is_platform_admin": false,
+    "must_change_password": false,
+    "station_scope": "all"
+   },
+   {
+    "id": "642a8f33-c8ee-4d49-b745-a064d807164a",
+    "name": "Pemilik",
+    "username": "admin",
+    "role": "owner",
+    "is_active": true,
+    "last_login_at": "2026-12-16T19:31:35.917286+07:00",
+    "created_at": "2026-12-16T19:30:51.500493+07:00",
+    "is_platform_admin": false,
+    "must_change_password": false,
+    "station_scope": "all"
+   }
+  ]
+ },
+ "GET /public/config": {
+  "status": true,
+  "message": "!OK",
+  "data": {
+   "contact_whatsapp": "",
+   "whatsapp_url": "",
+   "contact_email": "",
+   "pricing_note": "",
+   "show_pricing": false,
+   "trial_days": 14
+  }
+ },
+ "GET /members/65914ec8-a1ad-4aa4-8c4b-e9f55429764e": {
+  "status": true,
+  "message": "!OK",
+  "data": {
+   "id": "65914ec8-a1ad-4aa4-8c4b-e9f55429764e",
+   "code": "M0001",
+   "name": "Budi Santoso",
+   "phone": "081234567890",
+   "balance": 110000,
+   "loyalty_points": 0,
+   "time_minutes": 0,
+   "note": "",
+   "is_active": true,
+   "visits": 0,
+   "total_spent": 0,
+   "last_visit": null,
+   "created_at": "2026-12-16T19:31:35.725051+07:00",
+   "ledger": [
+    {
+     "id": "e77d72c3-0422-494f-8a99-0d289a323773",
+     "type": "topup",
+     "amount": 110000,
+     "bonus": 10000,
+     "balance_after": 110000,
+     "payment_method": "cash",
+     "paid": 100000,
+     "transaction_id": null,
+     "note": "Isi ulang Rp100.000 + bonus Rp10.000",
+     "user_name": "Pemilik",
+     "created_at": "2026-12-16T19:31:35.727357+07:00"
+    }
+   ],
+   "time_ledger": []
+  }
+ },
+ "GET /members/65914ec8-a1ad-4aa4-8c4b-e9f55429764e/points": {
+  "status": true,
+  "message": "!OK",
+  "data": []
+ },
+ "GET /members/8c82cfa9-571d-412e-a990-3ef0266c5ffc": {
+  "status": true,
+  "message": "!OK",
+  "data": {
+   "id": "8c82cfa9-571d-412e-a990-3ef0266c5ffc",
+   "code": "M0003",
+   "name": "Dimas",
+   "phone": "",
+   "balance": 110000,
+   "loyalty_points": 0,
+   "time_minutes": 0,
+   "note": "",
+   "is_active": true,
+   "visits": 0,
+   "total_spent": 0,
+   "last_visit": null,
+   "created_at": "2026-12-16T19:31:35.736407+07:00",
+   "ledger": [
+    {
+     "id": "79182e31-03fa-451f-9006-87bfa624124d",
+     "type": "topup",
+     "amount": 110000,
+     "bonus": 10000,
+     "balance_after": 110000,
+     "payment_method": "cash",
+     "paid": 100000,
+     "transaction_id": null,
+     "note": "Isi ulang Rp100.000 + bonus Rp10.000",
+     "user_name": "Pemilik",
+     "created_at": "2026-12-16T19:31:35.737241+07:00"
+    }
+   ],
+   "time_ledger": []
+  }
+ },
+ "GET /members/8c82cfa9-571d-412e-a990-3ef0266c5ffc/points": {
+  "status": true,
+  "message": "!OK",
+  "data": []
+ },
+ "GET /members/74588a9f-e032-4048-8222-886581163243": {
+  "status": true,
+  "message": "!OK",
+  "data": {
+   "id": "74588a9f-e032-4048-8222-886581163243",
+   "code": "M0002",
+   "name": "Rina Wulandari",
+   "phone": "085711112222",
+   "balance": 110000,
+   "loyalty_points": 0,
+   "time_minutes": 0,
+   "note": "",
+   "is_active": true,
+   "visits": 0,
+   "total_spent": 0,
+   "last_visit": null,
+   "created_at": "2026-12-16T19:31:35.733045+07:00",
+   "ledger": [
+    {
+     "id": "c50dd36d-03bc-4ea6-8579-5924500d8dc1",
+     "type": "topup",
+     "amount": 110000,
+     "bonus": 10000,
+     "balance_after": 110000,
+     "payment_method": "cash",
+     "paid": 100000,
+     "transaction_id": null,
+     "note": "Isi ulang Rp100.000 + bonus Rp10.000",
+     "user_name": "Pemilik",
+     "created_at": "2026-12-16T19:31:35.734047+07:00"
+    }
+   ],
+   "time_ledger": []
+  }
+ },
+ "GET /members/74588a9f-e032-4048-8222-886581163243/points": {
+  "status": true,
+  "message": "!OK",
+  "data": []
+ },
+ "GET /transactions/959634a7-0a5e-44a4-8356-259f99d0a372": {
+  "status": true,
+  "message": "!OK",
+  "data": {
+   "id": "959634a7-0a5e-44a4-8356-259f99d0a372",
+   "number": "TRX-20261216-D001bfa5",
+   "session_id": "968e5537-910b-4668-8935-096a5a8e5097",
+   "station_name": "TV 03",
+   "customer_name": "",
+   "rental_amount": 4000,
+   "fnb_amount": 0,
+   "discount": 0,
+   "tax": 0,
+   "total": 4000,
+   "paid": 4000,
+   "change_amount": 0,
+   "payment_method": "qris",
+   "play_seconds": 1800,
+   "status": "paid",
+   "note": "",
+   "cashier_name": "Kasir",
+   "member_id": null,
+   "member_name": "",
+   "bought_minutes": 0,
+   "points_earned": 0,
+   "points_redeemed": 0,
+   "points_discount": 0,
+   "created_at": "2026-12-16T19:04:00+07:00",
+   "voided_at": null,
+   "items": [
+    {
+     "id": "178c16fd-e07b-4c5d-8bb0-c23c06e88f10",
+     "kind": "rental",
+     "product_id": null,
+     "name": "Sewa TV 03",
+     "qty": 1,
+     "price": 4000,
+     "subtotal": 4000
+    }
+   ]
+  }
+ },
+ "GET /transactions/f2d8539c-547c-4ca4-943b-d54fe1c8d796": {
+  "status": true,
+  "message": "!OK",
+  "data": {
+   "id": "f2d8539c-547c-4ca4-943b-d54fe1c8d796",
+   "number": "TRX-20261216-D005640f",
+   "session_id": "2b309c8b-0917-424b-871b-bc0c8119e125",
+   "station_name": "TV 05",
+   "customer_name": "",
+   "rental_amount": 9000,
+   "fnb_amount": 26000,
+   "discount": 0,
+   "tax": 0,
+   "total": 35000,
+   "paid": 40000,
+   "change_amount": 5000,
+   "payment_method": "cash",
+   "play_seconds": 2700,
+   "status": "paid",
+   "note": "",
+   "cashier_name": "Kasir",
+   "member_id": null,
+   "member_name": "",
+   "bought_minutes": 0,
+   "points_earned": 0,
+   "points_redeemed": 0,
+   "points_discount": 0,
+   "created_at": "2026-12-16T18:15:00+07:00",
+   "voided_at": null,
+   "items": [
+    {
+     "id": "b4d95590-3dd9-4d9e-ba56-3dca02d5704e",
+     "kind": "rental",
+     "product_id": null,
+     "name": "Sewa TV 05",
+     "qty": 1,
+     "price": 9000,
+     "subtotal": 9000
+    },
+    {
+     "id": "dcf7310d-5f94-4c76-b003-af7ed28ebab9",
+     "kind": "product",
+     "product_id": "044967a7-75ef-4955-8cac-8bd6ccd7e75b",
+     "name": "Chitato",
+     "qty": 1,
+     "price": 10000,
+     "subtotal": 10000
+    },
+    {
+     "id": "6b398631-a65a-4fac-afca-0bc3c1c57c7d",
+     "kind": "product",
+     "product_id": "b0490137-d523-40aa-a146-8e770c960d4d",
+     "name": "Kentang Goreng",
+     "qty": 1,
+     "price": 10000,
+     "subtotal": 10000
+    },
+    {
+     "id": "b26284f0-d3b8-4239-82dc-6071559c3120",
+     "kind": "product",
+     "product_id": "efab3789-e5e1-4298-96f9-0e6dd8a4a6f6",
+     "name": "Kopi Susu",
+     "qty": 1,
+     "price": 6000,
+     "subtotal": 6000
+    }
+   ]
+  }
+ },
+ "GET /transactions/253654ed-56a1-4a7e-94d1-f0b0643dc12e": {
+  "status": true,
+  "message": "!OK",
+  "data": {
+   "id": "253654ed-56a1-4a7e-94d1-f0b0643dc12e",
+   "number": "TRX-20261216-D01022a4",
+   "session_id": "203c1940-ff3d-4c1e-9d48-ac7e64a76dd6",
+   "station_name": "TV 01",
+   "customer_name": "",
+   "rental_amount": 22000,
+   "fnb_amount": 7000,
+   "discount": 0,
+   "tax": 0,
+   "total": 29000,
+   "paid": 29000,
+   "change_amount": 0,
+   "payment_method": "qris",
+   "play_seconds": 10800,
+   "status": "paid",
+   "note": "",
+   "cashier_name": "Kasir",
+   "member_id": null,
+   "member_name": "",
+   "bought_minutes": 0,
+   "points_earned": 0,
+   "points_redeemed": 0,
+   "points_discount": 0,
+   "created_at": "2026-12-16T17:43:00+07:00",
+   "voided_at": null,
+   "items": [
+    {
+     "id": "2dd4054c-319d-4f65-b40f-3310db7df9e9",
+     "kind": "rental",
+     "product_id": null,
+     "name": "Sewa TV 01",
+     "qty": 1,
+     "price": 22000,
+     "subtotal": 22000
+    },
+    {
+     "id": "c1d56947-52f0-4333-91b7-83ffbcea0ae5",
+     "kind": "product",
+     "product_id": "a288409b-fd1b-4206-98a8-29d69d9a3bbe",
+     "name": "Coca-Cola",
+     "qty": 1,
+     "price": 7000,
+     "subtotal": 7000
+    }
+   ]
+  }
+ },
+ "GET /sessions/c886b028-be73-4c1e-8f98-aa7309881ec8": {
+  "status": true,
+  "message": "!OK",
+  "data": {
+   "id": "c886b028-be73-4c1e-8f98-aa7309881ec8",
+   "number": "SS-20261216-0003",
+   "station_id": "50029455-e245-4630-93b2-bf4d8bb68479",
+   "billing_mode": "open",
+   "status": "ended",
+   "customer_name": "Tono",
+   "package_name": "",
+   "price_per_hour": 8000,
+   "current_price_per_hour": 8000,
+   "active_rate_name": "",
+   "member_id": null,
+   "member_minutes": 0,
+   "member_minutes_returned": 0,
+   "min_minutes": 30,
+   "rounding_minutes": 5,
+   "booked_minutes": 0,
+   "started_at": "2026-12-16T19:31:35.813872+07:00",
+   "ends_at": null,
+   "ended_at": "2026-12-16T19:31:35.81623+07:00",
+   "paused_at": null,
+   "played_seconds": 0,
+   "remaining_seconds": null,
+   "rental_amount": 0,
+   "fnb_amount": 0,
+   "total_amount": 0,
+   "note": "",
+   "orders": [],
+   "events": [
+    {
+     "id": "5cc3b332-9a7b-45aa-96be-29b1e92dfa67",
+     "session_id": "c886b028-be73-4c1e-8f98-aa7309881ec8",
+     "station_id": "50029455-e245-4630-93b2-bf4d8bb68479",
+     "station_name": "TV 03",
+     "type": "start",
+     "message": "Argo dimulai · Rp8.000/jam",
+     "user_name": "Pemilik",
+     "created_at": "2026-12-16T19:31:35.813652+07:00"
+    },
+    {
+     "id": "0263dd66-f516-41bc-ad2b-4acb0ed9b503",
+     "session_id": "c886b028-be73-4c1e-8f98-aa7309881ec8",
+     "station_id": "50029455-e245-4630-93b2-bf4d8bb68479",
+     "station_name": "TV 03",
+     "type": "stop",
+     "message": "Dihentikan · main 0 menit · sewa Rp0",
+     "user_name": "Pemilik",
+     "created_at": "2026-12-16T19:31:35.81603+07:00"
+    }
+   ],
+   "server_time": "2026-12-16T19:31:36.007236+07:00"
+  }
+ },
+ "GET /sessions/3c5e3dec-7945-4ab0-bc92-d9cd54f1fc74": {
+  "status": true,
+  "message": "!OK",
+  "data": {
+   "id": "3c5e3dec-7945-4ab0-bc92-d9cd54f1fc74",
+   "number": "SS-20261216-0002",
+   "station_id": "c8d9b246-2714-46b0-a668-c2fed96f44af",
+   "billing_mode": "package",
+   "status": "paused",
+   "customer_name": "Sari",
+   "package_name": "Paket Malam (6 Jam)",
+   "price_per_hour": 8000,
+   "current_price_per_hour": 8000,
+   "active_rate_name": "",
+   "member_id": null,
+   "member_minutes": 0,
+   "member_minutes_returned": 0,
+   "min_minutes": 30,
+   "rounding_minutes": 5,
+   "booked_minutes": 360,
+   "started_at": "2026-12-16T19:31:35.8037+07:00",
+   "ends_at": "2026-12-17T01:31:35.8037+07:00",
+   "ended_at": null,
+   "paused_at": "2026-12-16T19:31:35.810756+07:00",
+   "played_seconds": 0,
+   "remaining_seconds": 21600,
+   "rental_amount": 45000,
+   "fnb_amount": 16000,
+   "total_amount": 61000,
+   "note": "",
+   "orders": [
+    {
+     "id": "7633227e-d0d3-43e0-9b7e-8ca234613525",
+     "product_id": "0d415259-7ed1-42db-88f2-21696efe8722",
+     "product_name": "Indomie Goreng",
+     "price": 8000,
+     "qty": 2,
+     "subtotal": 16000,
+     "note": "",
+     "is_combo": false,
+     "created_at": "2026-12-16T19:31:35.807105+07:00"
+    }
+   ],
+   "events": [
+    {
+     "id": "720a9e43-9e12-4d79-9fe9-93fcc4edd799",
+     "session_id": "3c5e3dec-7945-4ab0-bc92-d9cd54f1fc74",
+     "station_id": "c8d9b246-2714-46b0-a668-c2fed96f44af",
+     "station_name": "TV 02",
+     "type": "start",
+     "message": "Paket Paket Malam (6 Jam) (6 jam) · Rp45.000",
+     "user_name": "Pemilik",
+     "created_at": "2026-12-16T19:31:35.803451+07:00"
+    },
+    {
+     "id": "ed9dba79-0a02-4da8-bdad-9ffdb72d8f17",
+     "session_id": "3c5e3dec-7945-4ab0-bc92-d9cd54f1fc74",
+     "station_id": "c8d9b246-2714-46b0-a668-c2fed96f44af",
+     "station_name": "TV 02",
+     "type": "order",
+     "message": "2x Indomie Goreng · Rp16.000",
+     "user_name": "Pemilik",
+     "created_at": "2026-12-16T19:31:35.807105+07:00"
+    },
+    {
+     "id": "48efb382-7132-4904-b22a-059a812046c7",
+     "session_id": "3c5e3dec-7945-4ab0-bc92-d9cd54f1fc74",
+     "station_id": "c8d9b246-2714-46b0-a668-c2fed96f44af",
+     "station_name": "TV 02",
+     "type": "pause",
+     "message": "Waktu dijeda",
+     "user_name": "Pemilik",
+     "created_at": "2026-12-16T19:31:35.81056+07:00"
+    }
+   ],
+   "server_time": "2026-12-16T19:31:36.008132+07:00"
+  }
+ },
+ "GET /sessions/acdd4714-fd09-4752-ae93-4e876caed978": {
+  "status": true,
+  "message": "!OK",
+  "data": {
+   "id": "acdd4714-fd09-4752-ae93-4e876caed978",
+   "number": "SS-20261216-0001",
+   "station_id": "cb3aa2be-c5b9-4424-b7ac-8e21965384cd",
+   "billing_mode": "open",
+   "status": "running",
+   "customer_name": "Andi",
+   "package_name": "",
+   "price_per_hour": 8000,
+   "current_price_per_hour": 8000,
+   "active_rate_name": "",
+   "member_id": null,
+   "member_minutes": 0,
+   "member_minutes_returned": 0,
+   "min_minutes": 30,
+   "rounding_minutes": 5,
+   "booked_minutes": 0,
+   "started_at": "2026-12-16T19:31:35.798516+07:00",
+   "ends_at": null,
+   "ended_at": null,
+   "paused_at": null,
+   "played_seconds": 0,
+   "remaining_seconds": null,
+   "rental_amount": 0,
+   "fnb_amount": 0,
+   "total_amount": 0,
+   "note": "",
+   "orders": [],
+   "events": [
+    {
+     "id": "15cfb2c8-7fe6-4e8f-9a9f-3bc9615dedcf",
+     "session_id": "acdd4714-fd09-4752-ae93-4e876caed978",
+     "station_id": "cb3aa2be-c5b9-4424-b7ac-8e21965384cd",
+     "station_name": "TV 01",
+     "type": "start",
+     "message": "Argo dimulai · Rp8.000/jam",
+     "user_name": "Pemilik",
+     "created_at": "2026-12-16T19:31:35.797658+07:00"
+    }
+   ],
+   "server_time": "2026-12-16T19:31:36.00893+07:00"
+  }
+ }
+}
