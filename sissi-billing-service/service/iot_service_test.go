@@ -38,6 +38,7 @@ type stubRealtime struct {
 	mu     sync.Mutex
 	sent   []sentDeviceMsg
 	online bool
+	reply  response.TvControlResult
 }
 
 type sentDeviceMsg struct {
@@ -60,6 +61,13 @@ func (r *stubRealtime) Device(deviceID uuid.UUID, typ string, data any) bool {
 	r.sent = append(r.sent, sentDeviceMsg{deviceID: deviceID, typ: typ, data: data})
 	return r.online
 }
+func (r *stubRealtime) AskDevice(_ context.Context, deviceID uuid.UUID, typ string, data map[string]any, _ time.Duration) (response.TvControlResult, error) {
+	if !r.Device(deviceID, typ, data) {
+		return response.TvControlResult{}, errDeviceOffline
+	}
+	return r.reply, nil
+}
+func (r *stubRealtime) DeviceReplied(uuid.UUID, string, response.TvControlResult) bool { return false }
 func (r *stubRealtime) TenantDevice(ctx context.Context, deviceID uuid.UUID, typ string, data any) bool {
 	return r.Device(deviceID, typ, data)
 }

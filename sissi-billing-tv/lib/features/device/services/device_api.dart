@@ -3,6 +3,7 @@ import 'package:retrofit/retrofit.dart';
 import 'package:sissi_billing_tv/core/network/api_response.dart';
 import 'package:sissi_billing_tv/features/device/models/device_api_models.dart';
 import 'package:sissi_billing_tv/features/device/models/device_state.dart';
+import 'package:sissi_billing_tv/features/tv_control/models/tv_control.dart';
 
 part 'device_api.g.dart';
 
@@ -22,4 +23,7 @@ abstract class DeviceApi {
 
   @PUT('/device/inputs')
   Future<void> reportInputs(@Body() InputsRequest body);
+
+  @PUT('/device/tv-control/result')
+  Future<void> reportTvControl(@Body() TvControlResult body);
 }

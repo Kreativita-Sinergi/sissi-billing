@@ -141,7 +141,7 @@ export function DeviceCard({ device, onHdmi, onMessage, onEdit }: { device: Devi
           }
           items={[
             { label: `Kenali ${noun} (tampilkan nama di layar)`, icon: <ScanEye />, onSelect: () => void run(() => api.post(`/devices/${device.id}/identify`), `Layar ${noun} sedang menampilkan namanya`) },
-            !pc && { label: 'Atur input HDMI PlayStation', icon: <Cable />, onSelect: onHdmi },
+            !pc && { label: 'Atur input & kontrol TV', icon: <Cable />, onSelect: onHdmi },
             pc && { label: 'Kunci layar sekarang', icon: <Lock />, onSelect: () => void command('lock') },
             pc && { label: 'Buka untuk perawatan', icon: <LockOpen />, onSelect: () => void command('unlock') },
             pc && { label: 'Keluar akun Windows', icon: <LogOut />, onSelect: () => void command('logoff') },

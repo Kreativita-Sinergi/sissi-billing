@@ -14,6 +14,8 @@ import 'package:sissi_billing_tv/features/device/models/ws_event.dart';
 import 'package:sissi_billing_tv/features/device/services/device_info_service.dart';
 import 'package:sissi_billing_tv/features/device/services/device_service.dart';
 import 'package:sissi_billing_tv/features/device/services/device_socket.dart';
+import 'package:sissi_billing_tv/features/tv_control/controllers/tv_control_controller.dart';
+import 'package:sissi_billing_tv/features/tv_control/models/tv_control.dart';
 
 part 'device_controller.g.dart';
 
@@ -30,18 +32,11 @@ class DeviceController extends _$DeviceController {
   Timer? _reconnectTimer;
   Timer? _bootRetryTimer;
   bool _connecting = false;
-  String? _lastPowerAction;
-  String? _lastPowerMode;
-  DateTime? _lastPowerAt;
-
-  /// Status perintah daya terakhir yang diterima TV dari event `station.power`.
-  String? get lastPowerAction => _lastPowerAction;
-  String? get lastPowerMode => _lastPowerMode;
-  DateTime? get lastPowerAt => _lastPowerAt;
 
   LocalStore get _store => ref.read(localStoreProvider);
   DeviceService get _api => ref.read(deviceServiceProvider);
   DeviceSocket get _socket => ref.read(deviceSocketProvider);
+  TvControlController get _tv => ref.read(tvControlControllerProvider.notifier);
   AlertsController get _alerts => ref.read(alertsControllerProvider.notifier);
 
   @override
@@ -165,6 +160,7 @@ class DeviceController extends _$DeviceController {
   }
 
   void _apply(DeviceState s) {
+    _tv.configure(s.tvControl);
     state = state.copyWith(
       device: s,
       receivedAt: DateTime.now(),
@@ -266,21 +262,22 @@ class DeviceController extends _$DeviceController {
         if (!ok) {
           _alerts.toast('TV ini tidak bisa membuka input HDMI otomatis.');
         }
-      case StationPowerEvent(:final action, :final mode):
-        _lastPowerAction = action;
-        _lastPowerMode = mode;
-        _lastPowerAt = DateTime.now();
-        final ok = await ref
-            .read(tvNativeProvider)
-            .setPower(action: action, mode: mode);
-        if (!ok && action == 'off') {
-          _alerts.toast('Mode siaga aktif · sesi berakhir.');
-        } else if (!ok && action == 'on') {
-          final inputId = state.device?.hdmiInputId ?? '';
-          if (inputId.isNotEmpty) {
-            await ref.read(tvNativeProvider).openHdmi(inputId: inputId);
-          }
-        }
+      case StationPowerEvent():
+        unawaited(_onPower(event));
+      case TvControlEvent(
+        :final id,
+        :final action,
+        :final command,
+        :final control,
+      ):
+        unawaited(
+          _tv.handle(
+            id: id,
+            action: action,
+            command: command,
+            control: control,
+          ),
+        );
       case MessageEvent(:final text, :final from):
         _alerts.message(text, from: from);
       case UnpairedEvent(:final deleted):
@@ -297,6 +294,30 @@ class DeviceController extends _$DeviceController {
       case UnknownEvent():
         break;
     }
+  }
+
+  Future<void> _onPower(StationPowerEvent event) async {
+    final on = event.action == 'on';
+    if (event.mode != 'hdmi_cec') {
+      // Dayanya lewat smart plug: server yang mengirim, TV cukup menyesuaikan.
+      if (!on) {
+        _alerts.toast('Mode siaga aktif · sesi berakhir.');
+      } else if (!_tv.isExternal) {
+        final inputId = state.device?.hdmiInputId ?? '';
+        if (inputId.isNotEmpty) {
+          await ref.read(tvNativeProvider).openHdmi(inputId: inputId);
+        }
+      }
+      return;
+    }
+    var result = TvControlResult(id: event.id, ok: true);
+    try {
+      await _tv.power(on: on, manual: event.manual);
+    } on TvControlException catch (e) {
+      result = TvControlResult(id: event.id, ok: false, message: e.message);
+    }
+    // Tanpa id: perintah otomatis; kegagalannya dilaporkan sekali saja.
+    if (event.id.isNotEmpty || !result.ok) await _tv.reply(result);
   }
 
   int _bookedMinutes(String sessionId) {

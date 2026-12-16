@@ -51,7 +51,7 @@ export const MORE_FEATURES: SmallFeature[] = [
   { icon: <CalendarCheck />, title: 'Booking online', text: 'Halaman rental Anda sendiri (billing.sissi.id/p/nama-rental): ketersediaan unit real-time dan formulir booking yang langsung masuk jadwal kasir.' },
   { icon: <Package />, title: 'Paket kombo', text: 'Gabungkan waktu main dengan makanan & minuman, mis. 2 jam + 2 mie + 1 snack. Stok F&B ikut berkurang dan tampil “Termasuk” di tagihan.' },
   { icon: <Star />, title: 'Poin loyalitas', text: 'Member dapat poin dari setiap transaksi dan menukarnya jadi potongan harga. Riwayat poin tercatat dan dikembalikan bila transaksi dibatalkan.' },
-  { icon: <Power />, title: 'Kontrol daya IoT', text: 'Sambungkan smart plug (Tasmota, ESPHome, webhook, Tuya bridge) atau HDMI-CEC: stasiun menyala saat sesi mulai dan mati sendiri saat selesai.' },
+  { icon: <Power />, title: 'Kontrol daya IoT', text: 'Sambungkan smart plug (Tasmota, ESPHome, webhook, Tuya bridge) atau alat IR: stasiun menyala saat sesi mulai dan mati sendiri saat selesai.' },
   { icon: <Hourglass />, title: 'Saldo waktu member', text: 'Member membeli paket jam di depan, lalu main kapan saja. Berhenti lebih awal? Sisa waktunya kembali ke saldo dan bisa dipakai hari lain.' },
   { icon: <UserCog />, title: 'Akses kasir per jenis', text: 'Kasir PS hanya mengatur PlayStation, kasir warnet hanya PC — atau satu kasir untuk keduanya. Billing PS atau PC yang tidak dipakai bisa dimatikan di Pengaturan.' },
   { icon: <Building2 />, title: 'Multi-cabang', text: 'Punya beberapa rental? Tautkan ke satu grup dan lihat pendapatan semua cabang sekaligus di Laporan.' },

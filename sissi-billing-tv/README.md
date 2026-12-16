@@ -54,6 +54,22 @@ Selama game berjalan, 5 menit terakhir ditampilkan sebagai **badge hitung mundur
 Semua tombol bisa dipilih dengan D-pad remote (OK / Enter / tombol A gamepad).
 Tombol **Kembali** tidak menutup layar billing.
 
+## Dipasang di STB / TV box
+
+Di STB, input HDMI PlayStation ada di TV, bukan di perangkat yang menjalankan
+aplikasi, jadi Android tidak bisa membukanya. Kasir memilih cara lain di
+**Perangkat → Input PlayStation**; perintahnya dijalankan aplikasi ini
+(`lib/features/tv_control/`) karena hanya STB yang satu jaringan dengan alatnya:
+
+- **Broadlink** — protokol UDP lokal (RM mini 3, RM4 mini/pro), tombol direkam dari kasir.
+- **HTTP** — Tasmota IR, ESPHome, Home Assistant, pengendali CEC, HDMI switch.
+- **HDMI-CEC** — eksperimental: node kernel Amlogic `/sys/class/cec/cmd`, langsung
+  atau lewat `su`. STB yang tidak ter-root akan menjawab gagal.
+- **Manual** — dipindah dengan remote.
+
+"Terkirim" bukan berarti TV menurut: IR dan CEC tidak melaporkan keadaan layar.
+Badge hitung mundur dan Toast tidak terlihat selama TV menampilkan PlayStation.
+
 ## Izin "Tampilkan di atas aplikasi lain" (wajib)
 
 Saat PlayStation dimainkan, input HDMI berada di depan aplikasi. Agar layar

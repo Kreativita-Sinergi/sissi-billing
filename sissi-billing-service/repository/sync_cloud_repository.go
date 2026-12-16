@@ -60,7 +60,7 @@ func (c *syncConnection) ResetTenant(ctx context.Context, tenantID uuid.UUID) er
 	db := conn(ctx, c.db)
 	stmts := []string{
 		`DELETE FROM device_calls WHERE tenant_id=$1`,
-		`UPDATE devices SET tenant_id=NULL, station_id=NULL, paired_at=NULL, hdmi_input_id='', updated_at=NOW() WHERE tenant_id=$1`,
+		`UPDATE devices SET tenant_id=NULL, station_id=NULL, paired_at=NULL, hdmi_input_id='', tv_control='{}', updated_at=NOW() WHERE tenant_id=$1`,
 	}
 	for i := len(entity.SyncTables) - 1; i >= 0; i-- {
 		if t := entity.SyncTables[i]; t != "settings" {

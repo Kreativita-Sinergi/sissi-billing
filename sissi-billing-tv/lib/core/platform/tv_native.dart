@@ -29,9 +29,11 @@ class TvNative {
   Future<bool> openHdmi({String? inputId}) =>
       _invoke('openHdmi', {'inputId': inputId});
 
-  /// Kirim perintah daya / standby (mis. HDMI-CEC) ke TV secara aman.
-  Future<bool> setPower({required String action, String mode = 'hdmi_cec'}) =>
-      _invoke('setPower', {'action': action, 'mode': mode});
+  /// Kirim pesan HDMI-CEC mentah (hex) ke TV. Hanya bisa di STB yang membuka
+  /// akses CEC-nya (atau ter-root); selain itu `false`. [oneTouchPlay]: boleh
+  /// diganti perintah bawaan Android "tampilkan perangkat ini".
+  Future<bool> sendCec(List<String> frames, {required bool oneTouchPlay}) =>
+      _invoke('sendCec', {'frames': frames, 'oneTouchPlay': oneTouchPlay});
 
   /// Input HDMI yang ada di TV ini. Kosong di perangkat tanpa input TV
   /// (tablet, sebagian TV box).

@@ -3,6 +3,8 @@ package response
 import (
 	"time"
 
+	"sissi-billing/entity"
+
 	"github.com/google/uuid"
 )
 
@@ -244,6 +246,7 @@ type DeviceResponse struct {
 	IpAddress   string              `json:"ip_address"`
 	HdmiInputs  []HdmiInputResponse `json:"hdmi_inputs"`
 	HdmiInputId string              `json:"hdmi_input_id"`
+	TvControl   TvControlResponse   `json:"tv_control"`
 	Online      bool                `json:"online"`
 	LastSeenAt  *time.Time          `json:"last_seen_at"`
 	PairedAt    *time.Time          `json:"paired_at"`
@@ -257,6 +260,25 @@ type DeviceSpecsResponse struct {
 	RamGb    float64 `json:"ram_gb"`
 	Gpu      string  `json:"gpu"`
 	Mac      string  `json:"mac"`
+}
+
+// TvControlResponse untuk kasir: token tidak pernah dikirim balik.
+type TvControlResponse struct {
+	entity.TvControl
+	TokenSet bool `json:"token_set"`
+}
+
+// TvControlResult: jawaban aplikasi TV atas satu perintah.
+type TvControlResult struct {
+	Ok      bool            `json:"ok"`
+	Message string          `json:"message"`
+	Code    string          `json:"code,omitempty"`
+	Devices []TvFoundDevice `json:"devices,omitempty"`
+}
+
+type TvFoundDevice struct {
+	Host string `json:"host"`
+	Name string `json:"name"`
 }
 
 type HdmiInputResponse struct {
@@ -283,6 +305,7 @@ type DeviceStateResponse struct {
 	IdleMessage           string            `json:"idle_message"`
 	WarnBeforeMinutes     int               `json:"warn_before_minutes"`
 	HdmiInputId           string            `json:"hdmi_input_id"`
+	TvControl             entity.TvControl  `json:"tv_control"`
 	Station               *StationResponse  `json:"station"`
 	Packages              []PackageResponse `json:"packages"`
 	Products              []ProductResponse `json:"products"`

@@ -10,7 +10,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-const deviceColumns = `id, kind, specs, tenant_id, name, token_hash, pair_code, station_id, model, app_version, ip_address, hdmi_inputs, hdmi_input_id, last_seen_at, paired_at, created_at, updated_at`
+const deviceColumns = `id, kind, specs, tenant_id, name, token_hash, pair_code, station_id, model, app_version, ip_address, hdmi_inputs, hdmi_input_id, tv_control, last_seen_at, paired_at, created_at, updated_at`
 
 // DeviceRepository. Ada dua kelompok method:
 //
@@ -49,6 +49,7 @@ type DeviceRepository interface {
 	Unpair(ctx context.Context, id uuid.UUID, pairCode string) (entity.Device, error)
 	Delete(context.Context, uuid.UUID) error
 	SetHdmiInput(ctx context.Context, id uuid.UUID, inputID string) (entity.Device, error)
+	SetTvControl(ctx context.Context, id uuid.UUID, control entity.TvControl) (entity.Device, error)
 
 	// CreateCall memakai tenant di ctx (middleware TV mengisinya dari TV).
 	CreateCall(context.Context, entity.DeviceCall) (entity.DeviceCall, error)
@@ -64,7 +65,7 @@ func NewDeviceRepository(db *pgxpool.Pool) DeviceRepository { return &deviceConn
 
 func scanDevice(row pgx.Row) (d entity.Device, err error) {
 	err = row.Scan(&d.Id, &d.Kind, &d.Specs, &d.TenantId, &d.Name, &d.TokenHash, &d.PairCode, &d.StationId, &d.Model, &d.AppVersion, &d.IpAddress,
-		&d.HdmiInputs, &d.HdmiInputId, &d.LastSeenAt, &d.PairedAt, &d.CreatedAt, &d.UpdatedAt)
+		&d.HdmiInputs, &d.HdmiInputId, &d.TvControl, &d.LastSeenAt, &d.PairedAt, &d.CreatedAt, &d.UpdatedAt)
 	if d.HdmiInputs == nil {
 		d.HdmiInputs = []entity.HdmiInput{}
 	}
@@ -183,7 +184,7 @@ func (c *deviceConnection) Unpair(ctx context.Context, id uuid.UUID, pairCode st
 		return entity.Device{}, err
 	}
 	return scanDevice(conn(ctx, c.db).QueryRow(ctx, `UPDATE devices SET tenant_id=NULL, station_id=NULL, paired_at=NULL,
-		pair_code=$1, name=CASE WHEN model <> '' THEN model ELSE name END, hdmi_input_id='', updated_at=NOW()
+		pair_code=$1, name=CASE WHEN model <> '' THEN model ELSE name END, hdmi_input_id='', tv_control='{}', updated_at=NOW()
 		WHERE id=$2 AND tenant_id=$3 RETURNING `+deviceColumns, pairCode, id, tid))
 }
 
@@ -194,6 +195,15 @@ func (c *deviceConnection) Delete(ctx context.Context, id uuid.UUID) error {
 	}
 	_, err = conn(ctx, c.db).Exec(ctx, `DELETE FROM devices WHERE id=$1 AND tenant_id=$2`, id, tid)
 	return err
+}
+
+func (c *deviceConnection) SetTvControl(ctx context.Context, id uuid.UUID, control entity.TvControl) (entity.Device, error) {
+	tid, err := tenantID(ctx)
+	if err != nil {
+		return entity.Device{}, err
+	}
+	return scanDevice(conn(ctx, c.db).QueryRow(ctx, `UPDATE devices SET tv_control=$1, updated_at=NOW()
+		WHERE id=$2 AND tenant_id=$3 RETURNING `+deviceColumns, control, id, tid))
 }
 
 func (c *deviceConnection) SetHdmiInput(ctx context.Context, id uuid.UUID, inputID string) (entity.Device, error) {

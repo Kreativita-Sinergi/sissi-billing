@@ -1,5 +1,6 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:sissi_billing_tv/core/utils/formatters.dart';
+import 'package:sissi_billing_tv/features/tv_control/models/tv_control.dart';
 
 part 'device_state.freezed.dart';
 part 'device_state.g.dart';
@@ -32,6 +33,9 @@ abstract class DeviceState with _$DeviceState {
 
     /// Input HDMI pilihan kasir untuk "Mulai Main"; kosong = HDMI pertama.
     @Default('') String hdmiInputId,
+
+    /// Cara memindahkan TV bila aplikasi ini berjalan di STB / TV box.
+    @Default(TvControl()) TvControl tvControl,
     Station? station,
     @Default(<RentalPackage>[]) List<RentalPackage> packages,
     @Default(<Product>[]) List<Product> products,

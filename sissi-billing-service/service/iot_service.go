@@ -122,7 +122,12 @@ func (s *iotService) SetPower(ctx context.Context, stationID uuid.UUID, action s
 		return response.StationPowerResponse{}, helper.NewConflict("Kontrol daya IoT belum diaktifkan di stasiun ini")
 	}
 	s.cancelPendingOff(stationID)
-	tvNotified, err := s.ExecutePower(ctx, st, action)
+	var tvNotified bool
+	if st.IotProvider == entity.IotProviderHdmiCec {
+		tvNotified, err = s.powerViaTv(ctx, st, action)
+	} else {
+		tvNotified, err = s.ExecutePower(ctx, st, action)
+	}
 	if err != nil {
 		return response.StationPowerResponse{}, err
 	}
@@ -133,6 +138,30 @@ func (s *iotService) SetPower(ctx context.Context, stationID uuid.UUID, action s
 		Provider:    st.IotProvider,
 		TvNotified:  tvNotified,
 	}, nil
+}
+
+// powerViaTv: tombol daya kasir untuk stasiun yang dayanya lewat aplikasi di
+// TV / STB. Menunggu hasilnya supaya kasir tidak melihat "dimatikan" padahal
+// TV tidak menerima apa pun.
+func (s *iotService) powerViaTv(ctx context.Context, st entity.Station, action string) (bool, error) {
+	dev, err := s.devices.FindByStation(ctx, st.Id)
+	if err != nil || dev.Kind != entity.DeviceKindTV {
+		return false, helper.NewConflict("Belum ada TV yang dipasangkan ke stasiun ini")
+	}
+	data := powerEvent(st, action, entity.IotProviderHdmiCec)
+	data["manual"] = true
+	res, err := s.realtime.AskDevice(ctx, dev.Id, DeviceEventStationPower, data, tvCommandWait)
+	if err != nil {
+		return false, err
+	}
+	if !res.Ok {
+		return true, tvCommandFailed(res)
+	}
+	return true, nil
+}
+
+func powerEvent(st entity.Station, action, mode string) map[string]any {
+	return map[string]any{"action": action, "mode": mode, "station_id": st.Id, "station_code": st.Code}
 }
 
 func (s *iotService) OnSessionStart(ctx context.Context, stationID uuid.UUID) {
@@ -233,12 +262,7 @@ func (s *iotService) ExecutePower(ctx context.Context, st entity.Station, action
 			if mode == "" {
 				mode = entity.IotProviderHdmiCec
 			}
-			tvNotified = s.realtime.Device(dev.Id, DeviceEventStationPower, map[string]any{
-				"action":       action,
-				"mode":         mode,
-				"station_id":   st.Id,
-				"station_code": st.Code,
-			})
+			tvNotified = s.realtime.Device(dev.Id, DeviceEventStationPower, powerEvent(st, action, mode))
 		}
 	}
 

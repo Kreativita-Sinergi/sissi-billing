@@ -20,7 +20,7 @@ const IOT_PROVIDERS: { value: IotProvider; label: string }[] = [
   { value: 'esphome', label: 'ESPHome' },
   { value: 'webhook', label: 'Webhook' },
   { value: 'tuya_bridge', label: 'Tuya Bridge' },
-  { value: 'hdmi_cec', label: 'HDMI-CEC TV' },
+  { value: 'hdmi_cec', label: 'Lewat TV / STB' },
 ]
 
 interface Props {
@@ -218,7 +218,7 @@ function StationBody({ onClose, station, defaultKind = 'console' }: Props) {
                 </Field>
               ) : (
                 <p className="rounded-xl bg-info-light px-3 py-2 text-[12.5px] font-semibold text-info">
-                  Perintah daya dikirim langsung ke aplikasi Android TV yang dipasangkan lewat WebSocket (station.power).
+                  Memakai perintah Nyalakan / Matikan TV di Perangkat → Input & kontrol TV (alat IR, HTTP, atau HDMI-CEC). Atur dan coba dulu di sana.
                 </p>
               )}
               {iotProvider !== 'hdmi_cec' ? (

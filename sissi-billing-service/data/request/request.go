@@ -3,6 +3,8 @@ package request
 import (
 	"time"
 
+	"sissi-billing/entity"
+
 	"github.com/google/uuid"
 )
 
@@ -208,6 +210,42 @@ type UpdateDeviceRequest struct {
 	StationId *uuid.UUID `json:"station_id"`
 	// HdmiInputId: nil = tidak diubah, "" = otomatis (HDMI pertama).
 	HdmiInputId *string `json:"hdmi_input_id"`
+	// TvControl: nil = tidak diubah.
+	TvControl *TvControlRequest `json:"tv_control"`
+}
+
+type TvControlRequest struct {
+	Mode string `json:"mode" binding:"omitempty,oneof=broadlink http cec manual"`
+	Host string `json:"host" binding:"max=100"`
+	// Token: nil = tetap memakai yang tersimpan, "" = dihapus.
+	Token        *string                    `json:"token" binding:"omitempty,max=500"`
+	PsPort       int                        `json:"ps_port" binding:"min=0,max=8"`
+	StbPort      int                        `json:"stb_port" binding:"min=0,max=8"`
+	PowerToggle  bool                       `json:"power_toggle"`
+	WakeDelaySec int                        `json:"wake_delay_sec" binding:"min=0,max=60"`
+	Commands     map[string][]entity.TvStep `json:"commands"`
+}
+
+// TvControlActionRequest: coba satu perintah, rekam tombol remote, atau cari
+// alat. Control = isian yang belum disimpan; nil = yang tersimpan.
+type TvControlActionRequest struct {
+	Action  string            `json:"action" binding:"required,oneof=run learn discover"`
+	Command string            `json:"command" binding:"omitempty,oneof=ps billing on off"`
+	Control *TvControlRequest `json:"control"`
+}
+
+// TvControlResultRequest: hasil yang dilaporkan aplikasi TV.
+type TvControlResultRequest struct {
+	Id      string          `json:"id" binding:"max=64"`
+	Ok      bool            `json:"ok"`
+	Message string          `json:"message" binding:"max=300"`
+	Code    string          `json:"code" binding:"max=8192"`
+	Devices []TvFoundDevice `json:"devices" binding:"max=32,dive"`
+}
+
+type TvFoundDevice struct {
+	Host string `json:"host" binding:"max=100"`
+	Name string `json:"name" binding:"max=100"`
 }
 
 type DeviceInputsRequest struct {

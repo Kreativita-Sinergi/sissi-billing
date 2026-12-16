@@ -47,7 +47,7 @@ final class PlayControllerProvider
   }
 }
 
-String _$playControllerHash() => r'f924280b9b9943c135c2ab7b40fcc1a4b5407de1';
+String _$playControllerHash() => r'9119fb7ed836a6ab6261495fbc6729e57a20061f';
 
 /// Pindah ke input HDMI tempat PlayStation tersambung: otomatis saat sesi
 /// mulai, atau lewat tombol "Mulai Main".

@@ -11,6 +11,7 @@ import 'package:sissi_billing_tv/features/device/models/live_session.dart';
 import 'package:sissi_billing_tv/features/station/controllers/play_controller.dart';
 import 'package:sissi_billing_tv/features/station/models/console_switch.dart';
 import 'package:sissi_billing_tv/features/system/controllers/app_lifecycle_controller.dart';
+import 'package:sissi_billing_tv/features/tv_control/controllers/tv_control_controller.dart';
 
 part 'session_watcher.g.dart';
 
@@ -22,6 +23,8 @@ part 'session_watcher.g.dart';
 void sessionWatcher(Ref ref) {
   final alerts = ref.read(alertsControllerProvider.notifier);
   final native = ref.read(tvNativeProvider);
+  final play = ref.read(playControllerProvider.notifier);
+  final tv = ref.read(tvControlControllerProvider.notifier);
   final switcher = ConsoleSwitcher();
   var overlayShown = false;
   String? lastClock;
@@ -62,17 +65,23 @@ void sessionWatcher(Ref ref) {
   void syncConsole(DeviceViewState view, LiveSession? live) {
     // Jangan pindah layar selama TV belum terpasang / sedang memilih server.
     if (view.phase != AppPhase.ready) return;
-    final foreground = ref
-        .read(appLifecycleControllerProvider.notifier)
-        .isForeground;
+    // Di STB aplikasi ini selalu "di depan"; yang menutupinya adalah input TV.
+    final foreground = tv.isExternal
+        ? !tv.onConsole
+        : ref.read(appLifecycleControllerProvider.notifier).isForeground;
     switch (switcher.update(live, foreground: foreground)) {
       case ConsoleSwitch.openConsole:
-        unawaited(ref.read(playControllerProvider.notifier).openConsole());
+        unawaited(play.openConsole());
       case ConsoleSwitch.returnToApp:
-        unawaited(native.bringToFront());
+        unawaited(play.returnToApp());
       case ConsoleSwitch.none:
         break;
     }
+  }
+
+  void timeUp(String key) {
+    alerts.timeUp(key);
+    if (tv.onConsole) unawaited(play.returnToApp());
   }
 
   void check() {
@@ -84,13 +93,13 @@ void sessionWatcher(Ref ref) {
     final id = live.session.id;
     final booked = live.session.bookedMinutes;
     if (live.isEnded) {
-      alerts.timeUp(alertKey(id, booked, 'timeup'));
+      timeUp(alertKey(id, booked, 'timeup'));
       return;
     }
     if (!live.isPackage || !live.isRunning) return;
     final remaining = live.remainingSeconds ?? 0;
     if (remaining <= 0) {
-      alerts.timeUp(alertKey(id, booked, 'timeup'));
+      timeUp(alertKey(id, booked, 'timeup'));
     } else if (live.isWarning) {
       // Sekali di batas peringatan, sekali lagi di menit terakhir.
       final last = live.minutesLeft <= 1 && live.warnSeconds > 60;

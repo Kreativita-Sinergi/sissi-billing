@@ -6,11 +6,13 @@ import { toast } from '@/components/ui/toast'
 import { useRealtime } from '@/store/realtime'
 import { confirm } from '@/components/ui/confirm-store'
 import type { Device, DeviceCall, PcCommand } from '@/types/api'
+import { tvControlLabel } from './tvControl'
 
 export const isPaired = (d: Device) => d.station_id != null
 
 /** Nama input HDMI yang dibuka tombol "Mulai Main" di TV. */
 export function hdmiLabel(d: Device) {
+  if (d.tv_control?.mode) return tvControlLabel(d)
   const inputs = list(d.hdmi_inputs)
   if (!d.hdmi_input_id) return inputs.length ? `Otomatis (${inputs[0].label})` : 'Otomatis'
   return inputs.find((i) => i.id === d.hdmi_input_id)?.label ?? 'Otomatis'

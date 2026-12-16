@@ -56,6 +56,7 @@ type Device struct {
 	// HdmiInputs dilaporkan TV sendiri; HdmiInputId dipilih kasir ("" = otomatis).
 	HdmiInputs  []HdmiInput
 	HdmiInputId string
+	TvControl   TvControl
 	LastSeenAt  *time.Time
 	PairedAt    *time.Time
 	CreatedAt   time.Time

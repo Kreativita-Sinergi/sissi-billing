@@ -31,7 +31,8 @@ func bearerToken(c *gin.Context) string {
 var pathAllowedWhenExpired = map[string]bool{
 	"/api/v1/auth/change-password": true,
 	// TV melaporkan daftar input HDMI-nya sendiri (bukan perubahan rental).
-	"/api/v1/device/inputs": true,
+	"/api/v1/device/inputs":            true,
+	"/api/v1/device/tv-control/result": true,
 }
 
 // expiryAllows: request tetap boleh walau trial / langganan habis.
@@ -46,11 +47,12 @@ func expiryAllows(c *gin.Context) bool {
 // Rental "mirror" di cloud adalah salinan dari server lokal di rental: hanya
 // boleh dibaca. Pengecualian: akun sendiri & mengatur/memutus sinkron.
 var pathAllowedForMirror = map[string]bool{
-	"/api/v1/auth/change-password": true,
-	"/api/v1/sync/key":             true,
-	"/api/v1/sync/unlink":          true,
-	"/api/v1/device/inputs":        true,
-	"/api/v1/device/specs":         true,
+	"/api/v1/auth/change-password":     true,
+	"/api/v1/sync/key":                 true,
+	"/api/v1/sync/unlink":              true,
+	"/api/v1/device/inputs":            true,
+	"/api/v1/device/specs":             true,
+	"/api/v1/device/tv-control/result": true,
 }
 
 // CodeMirrorReadOnly: perubahan data ditolak di rental mirror.

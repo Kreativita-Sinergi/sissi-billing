@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:sissi_billing_tv/features/device/models/device_state.dart';
+import 'package:sissi_billing_tv/features/tv_control/models/tv_control.dart';
 
 /// Pesan WebSocket dari server ke TV: `{"type": ..., "data": ...}`.
 sealed class WsEvent {
@@ -42,6 +43,18 @@ sealed class WsEvent {
           action: map['action'] as String? ?? '',
           mode: map['mode'] as String? ?? 'hdmi_cec',
           stationCode: map['station_code'] as String? ?? '',
+          id: map['id'] as String? ?? '',
+          manual: map['manual'] == true,
+        );
+      case 'tv_control':
+        final control = map['control'];
+        return TvControlEvent(
+          id: map['id'] as String? ?? '',
+          action: map['action'] as String? ?? '',
+          command: map['command'] as String? ?? '',
+          control: control is Map<String, dynamic>
+              ? TvControl.fromJson(control)
+              : const TvControl(),
         );
       case 'unpaired':
         return UnpairedEvent(deleted: map['deleted'] == true);
@@ -92,10 +105,30 @@ class StationPowerEvent extends WsEvent {
     required this.action,
     required this.mode,
     this.stationCode = '',
+    this.id = '',
+    this.manual = false,
   });
   final String action;
   final String mode;
   final String stationCode;
+
+  /// Terisi bila kasir menunggu hasilnya.
+  final String id;
+  final bool manual;
+}
+
+/// Kasir mencoba perintah TV, merekam tombol remote, atau mencari alat IR.
+class TvControlEvent extends WsEvent {
+  const TvControlEvent({
+    required this.id,
+    required this.action,
+    required this.command,
+    required this.control,
+  });
+  final String id;
+  final String action;
+  final String command;
+  final TvControl control;
 }
 
 class MessageEvent extends WsEvent {

@@ -292,6 +292,36 @@ export interface HdmiInput {
   label: string
 }
 
+/** '' = aplikasi di Android TV membuka input HDMI sendiri. */
+export type TvControlMode = '' | 'broadlink' | 'http' | 'cec' | 'manual'
+export type TvCommandName = 'ps' | 'billing' | 'on' | 'off'
+
+export interface TvStep {
+  code?: string
+  method?: string
+  url?: string
+  body?: string
+  delay_ms?: number
+}
+
+export interface TvControl {
+  mode: TvControlMode
+  host?: string
+  token_set?: boolean
+  ps_port?: number
+  stb_port?: number
+  power_toggle?: boolean
+  wake_delay_sec?: number
+  commands?: Partial<Record<TvCommandName, TvStep[]>>
+}
+
+export interface TvControlResult {
+  ok: boolean
+  message: string
+  code?: string
+  devices?: { host: string; name: string }[]
+}
+
 export interface DeviceSpecs {
   hostname: string
   os: string
@@ -316,6 +346,8 @@ export interface Device {
   ip_address: string
   hdmi_inputs: HdmiInput[] | null
   hdmi_input_id: string
+  /** Tidak ada pada server lama. */
+  tv_control?: TvControl
   online: boolean
   last_seen_at: string | null
   paired_at: string | null

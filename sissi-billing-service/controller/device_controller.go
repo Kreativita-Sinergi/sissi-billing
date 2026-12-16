@@ -23,6 +23,7 @@ type DeviceController interface {
 	Delete(ctx *gin.Context)
 	Identify(ctx *gin.Context)
 	TestHdmiInput(ctx *gin.Context)
+	TvControl(ctx *gin.Context)
 	Message(ctx *gin.Context)
 	Calls(ctx *gin.Context)
 	CloseCall(ctx *gin.Context)
@@ -34,6 +35,7 @@ type DeviceController interface {
 	State(ctx *gin.Context)
 	ReportInputs(ctx *gin.Context)
 	ReportSpecs(ctx *gin.Context)
+	TvControlResult(ctx *gin.Context)
 	Call(ctx *gin.Context)
 	DeviceSocket(ctx *gin.Context)
 }
@@ -81,6 +83,18 @@ func (c *deviceController) Identify(ctx *gin.Context) {
 func (c *deviceController) TestHdmiInput(ctx *gin.Context) {
 	handleIDBody(ctx, "TV sedang pindah ke input HDMI", func(id uuid.UUID, in request.TestHdmiInputRequest) (any, error) {
 		return nil, c.devices.TestHdmiInput(ctx.Request.Context(), id, in.InputId)
+	})
+}
+
+func (c *deviceController) TvControl(ctx *gin.Context) {
+	handleIDBody(ctx, "Perintah TV dijalankan", func(id uuid.UUID, in request.TvControlActionRequest) (response.TvControlResult, error) {
+		return c.devices.TvControl(ctx.Request.Context(), id, in)
+	})
+}
+
+func (c *deviceController) TvControlResult(ctx *gin.Context) {
+	handleBody(ctx, http.StatusOK, "Hasil tersimpan", func(in request.TvControlResultRequest) (any, error) {
+		return nil, c.devices.TvControlResult(ctx.Request.Context(), currentDevice(ctx), in)
 	})
 }
 

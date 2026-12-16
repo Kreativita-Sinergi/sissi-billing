@@ -86,6 +86,7 @@ pendaftaran per jam dari IP yang sama (`REGISTER_LIMIT_PER_HOUR`).
 | GET | `/device/state` | Header `X-Device-Token`. → `DeviceStateResponse`. Bila 401: token hilang/dihapus → daftar ulang. |
 | POST | `/device/call` | Header `X-Device-Token`. Body `{kind: help|order|extend|other, message, items?: [{product_id, qty}], package_id?}` → panggil kasir. `items` (pesanan) dan `package_id` (tambah waktu) membuat panggilan bisa disetujui kasir dengan satu klik. |
 | PUT | `/device/inputs` | Header `X-Device-Token`. Body `{inputs: [{id, label}]}` — daftar input HDMI di TV (id dari `TvInputManager`). Dikirim setiap tersambung; daftar yang sama diabaikan. Pilihan kasir yang tidak ada lagi kembali ke otomatis. |
+| PUT | `/device/tv-control/result` | Header `X-Device-Token`. `{id, ok, message, code?, devices?}` — jawaban atas event `tv_control` / `station.power`. `id` kosong + `ok:false` = perintah otomatis gagal → kasir menerima event `device.tv_control_failed`. |
 | WS | `/device/ws?token=<token>&app_version=<versi>` | Lihat pesan di bawah. `app_version` (opsional) memperbarui versi yang tampil di kasir. |
 
 TV yang baru mendaftar belum milik rental mana pun: `state` berisi pengaturan netral
@@ -106,9 +107,13 @@ Pesan WebSocket ke TV (`{"type": ..., "data": ...}`):
 | `identify` | `{name}` — kasir menekan "Kenali TV": kedipkan layar / tampilkan nama besar beberapa detik. |
 | `message` | `{text, from}` — pesan dari kasir, tampilkan sebagai banner. |
 | `open_input` | `{input_id}` — kasir menekan "Coba di TV": pindah ke input HDMI itu sekarang (`""` = input tersimpan / HDMI pertama). |
+| `tv_control` | `{id, action, command, control}` — coba perintah TV, rekam tombol remote, atau cari alat IR; jawab lewat `PUT /device/tv-control/result` dengan `id` yang sama. |
+| `station.power` | `{action: on\|off, mode, station_id, station_code, id?, manual?}` — bila `mode` = `hdmi_cec` ("Lewat TV / STB"), aplikasi menjalankan perintah `on`/`off` dari `tv_control`; `id` terisi = kasir menunggu jawaban. |
 | `unpaired` | `null` atau `{deleted: true}` — TV dilepas. Bila `deleted`, hapus token lalu daftar ulang. |
 
 `DeviceStateResponse.hdmi_input_id`: input HDMI pilihan kasir yang dibuka TV saat sesi mulai & tombol "Mulai Main" (`""` = HDMI pertama).
+
+`tv_control` — cara memindahkan TV bila aplikasi berjalan di STB / TV box: `{mode: ""\|broadlink\|http\|cec\|manual, host, token, ps_port, stb_port, power_toggle, wake_delay_sec, commands: {ps, billing, on, off: [{code \| method, url, body, delay_ms}]}}`. Dijalankan oleh aplikasi TV karena server internet tidak bisa menjangkau alat di WiFi rental. Ke kasir `token` diganti `token_set`.
 
 `DeviceStateResponse.station.status`: `idle` · `running` · `paused` · `ended` (waktu habis, menunggu bayar) · `maintenance`.
 `station.session` (bila ada): `billing_mode` `open` (argo, hitung naik dari `played_seconds`) atau `package`
@@ -224,7 +229,8 @@ Rute bertanda 👑 hanya untuk `role = owner`.
 | GET · PUT 👑 · DELETE 👑 | `/settings/qris` | Gambar QRIS statis `{image}` (data URL PNG/JPEG/WebP, ≤ 1 MB). `GET` → `{image, updated_at}`; `/settings` hanya membawa `has_qris`. |
 | GET | `/devices` | TV milik rental ini saja (TV yang menunggu pairing tidak ditampilkan; terpasang = `station_id` terisi) |
 | POST | `/devices/pair` | `{pair_code, station_id, name}` — klaim TV yang menunggu pairing ke rental ini & stasiunnya. 404 bila kode tidak ada / sudah dipakai. TV lama di stasiun itu dilepas. |
-| PUT | `/devices/:id` | `{name, station_id, hdmi_input_id?}` — `hdmi_input_id` harus salah satu `hdmi_inputs` TV itu, `""` = otomatis. |
+| PUT | `/devices/:id` | `{name, station_id, hdmi_input_id?, tv_control?}` — `hdmi_input_id` harus salah satu `hdmi_inputs` TV itu, `""` = otomatis. |
+| POST | `/devices/:id/tv-control` | `{action: run\|learn\|discover, command?: ps\|billing\|on\|off, control?}` — dijalankan aplikasi di TV/STB, menunggu hasilnya (maks. 18 detik). `control` = isian yang belum disimpan. Balasan `{ok, message, code?, devices?}`; gagal = 409 dengan pesan dari TV. |
 | POST | `/devices/:id/test-input` | `{input_id?}` — TV langsung pindah ke input itu (409 bila TV offline). |
 | POST | `/devices/:id/unpair` · `/identify` | |
 | POST | `/devices/:id/message` | `{text}` |

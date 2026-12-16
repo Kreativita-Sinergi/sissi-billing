@@ -6,6 +6,7 @@ import 'package:sissi_billing_tv/core/storage/local_store.dart';
 import 'package:sissi_billing_tv/features/device/models/device_api_models.dart';
 import 'package:sissi_billing_tv/features/device/models/device_state.dart';
 import 'package:sissi_billing_tv/features/device/services/device_api.dart';
+import 'package:sissi_billing_tv/features/tv_control/models/tv_control.dart';
 
 part 'device_service.g.dart';
 
@@ -59,6 +60,14 @@ class DeviceService {
   Future<void> reportInputs(List<HdmiInput> inputs) async {
     try {
       await _client.reportInputs(InputsRequest(inputs: inputs));
+    } on Object catch (e) {
+      throw ApiException.from(e);
+    }
+  }
+
+  Future<void> reportTvControl(TvControlResult result) async {
+    try {
+      await _client.reportTvControl(result);
     } on Object catch (e) {
       throw ApiException.from(e);
     }

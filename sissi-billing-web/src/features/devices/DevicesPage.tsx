@@ -11,7 +11,7 @@ import { isPcDevice } from '@/lib/stationKind'
 import type { Device } from '@/types/api'
 import { CallsHistory } from './CallsHistory'
 import { DeviceCard, HowTo, PendingCard } from './DeviceCards'
-import { HdmiInputDialog } from './HdmiInputDialog'
+import { TvControlDialog } from './TvControlDialog'
 import { PairDialog } from './PairDialog'
 import { SendMessageDialog } from './SendMessageDialog'
 import { isPaired } from './deviceUtils'
@@ -108,7 +108,7 @@ export default function DevicesPage() {
       </div>
 
       <PairDialog open={pair != null} onOpenChange={(o) => !o && setPair(null)} code={pair?.code} device={pair?.device} />
-      <HdmiInputDialog device={hdmi} onOpenChange={(o) => !o && setHdmi(null)} />
+      <TvControlDialog device={hdmi} onOpenChange={(o) => !o && setHdmi(null)} />
       <SendMessageDialog device={message} onOpenChange={(o) => !o && setMessage(null)} />
       <QrLinksDialog open={qrOpen} onOpenChange={setQrOpen} />
     </div>

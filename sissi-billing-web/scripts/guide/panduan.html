@@ -155,7 +155,7 @@
     <div class="card"><h4>Aplikasi PC warnet</h4><p>Untuk PC gaming / warnet (Windows 10/11). PC terkunci saat kosong, terbuka saat sesi dimulai, dan terkunci lagi tepat saat waktu habis.</p></div>
     <div class="card"><h4>Halaman pelanggan</h4><p>QR meja dan booking online di HP pelanggan, tanpa aplikasi atau akun. Pesanan dan booking langsung masuk ke kasir.</p></div>
     <div class="card"><h4>Server</h4><p>Menyimpan data dan menghitung waktu. Bawaannya <b>server online</b> Sissi. Rental yang ingin tetap jalan tanpa internet bisa memasang <b>server lokal</b> di satu PC.</p></div>
-    <div class="card"><h4>Kontrol daya IoT (opsional)</h4><p>Smart plug atau HDMI-CEC yang menyalakan dan mematikan konsol/TV mengikuti sesi.</p></div>
+    <div class="card"><h4>Kontrol daya IoT (opsional)</h4><p>Smart plug atau alat IR yang menyalakan dan mematikan konsol/TV mengikuti sesi.</p></div>
   </div>
   <p>Aksi di kasir langsung terlihat di TV dan PC, dan sebaliknya. Lampu <b>Live</b> hijau di kanan atas kasir berarti kasir tersambung. Jam yang dipakai adalah jam server, jadi jam PC atau TV yang melenceng tidak berpengaruh.</p>
   <h2>Alur singkat</h2>
@@ -299,9 +299,35 @@
   <figure><img src="img/tv-pairing.jpg" alt="" /><figcaption>Kode pairing di layar TV.</figcaption></figure>
   <div class="callout"><b>Memakai server lokal?</b> Di layar kode pairing tekan <b>Ganti Server</b>. TV mencari server Sissi Billing di Wi-Fi/LAN rental; pilih server yang ditemukan, atau ketik alamatnya (mis. <code>192.168.1.5</code>). Pilih <b>Server internet (bawaan)</b> untuk kembali ke server online. Pilihan ini tersimpan di TV.</div>
   <h2>4. Atur port HDMI PlayStation</h2>
-  <p>Di kartu TV pada <b>Perangkat</b>, klik <b>Input PlayStation → Atur</b>. Pilih port HDMI tempat PS dicolok dan tekan <b>Coba di TV</b> untuk memastikan layar pindah ke PS. TV membuka port ini sendiri saat sesi mulai.</p>
+  <p>Di kartu TV pada <b>Perangkat</b>, klik <b>Input PlayStation → Atur</b>. Biarkan pilihan <b>Android TV langsung</b>, pilih port HDMI tempat PS dicolok, dan tekan <b>Coba di TV</b> untuk memastikan layar pindah ke PS. TV membuka port ini sendiri saat sesi mulai.</p>
   <figure class="half"><img src="img/hdmi-input.jpg" alt="" /><figcaption>Memilih input HDMI PlayStation.</figcaption></figure>
   <div class="callout"><b>Saran</b>: jadikan Sissi Billing aplikasi Beranda TV (tekan tombol Home → pilih Sissi Billing → <i>Selalu</i>) agar pelanggan tidak keluar dari aplikasi. Google TV umumnya tidak mengizinkan; cukup pastikan izin overlay aktif.</div>
+  <h2>5. Sissi terpasang di STB / TV box</h2>
+  <p>STB tidak bisa memindahkan input TV sendiri. Buka <b>Perangkat → Input PlayStation → Atur</b>, lalu pilih cara yang sesuai:</p>
+  <table>
+    <thead><tr><th style="width:26%">Cara</th><th>Kapan dipakai</th></tr></thead>
+    <tbody>
+      <tr><td>Alat IR Broadlink</td><td>Paling mudah. Alat kecil di depan TV yang meniru remote, mis. RM4 mini. Satu alat per TV.</td></tr>
+      <tr><td>Perintah HTTP</td><td>Sudah punya Tasmota IR, ESPHome, Home Assistant, pengendali CEC, atau HDMI switch di WiFi rental.</td></tr>
+      <tr><td>HDMI-CEC dari STB</td><td>Eksperimental. Hanya jalan di STB yang ter-root.</td></tr>
+      <tr><td>Manual dengan remote</td><td>Tanpa alat. Kasir memindahkan TV saat sesi mulai dan saat waktu habis.</td></tr>
+    </tbody>
+  </table>
+  <p><b>Memasang alat IR Broadlink:</b></p>
+  <ol class="steps">
+    <li>Sambungkan alat ke WiFi yang sama dengan STB lewat aplikasi Broadlink, lalu matikan <b>Kunci perangkat</b>. Letakkan alat menghadap TV.</li>
+    <li>Di kasir pilih <b>Alat IR Broadlink</b> dan tekan <b>Cari alat</b>, atau ketik alamat IP-nya.</li>
+    <li>Pada <b>Pindah ke PlayStation</b> tekan <b>Rekam</b>, arahkan remote TV ke alat, dan tekan tombol HDMI tempat PS dicolok. Ulangi untuk <b>Kembali ke billing</b> dengan tombol HDMI tempat STB dicolok.</li>
+    <li>Remote tidak punya tombol HDMI langsung? Rekam urutannya satu per satu (Source, panah, OK) dengan <b>Rekam tombol berikutnya</b>.</li>
+    <li>Tekan <b>Coba</b> pada setiap perintah sambil melihat TV, lalu <b>Simpan</b>.</li>
+  </ol>
+  <ul>
+    <li><b>Nyala/mati TV otomatis</b>: rekam juga <b>Nyalakan TV</b> dan <b>Matikan TV</b>, lalu di <b>Stasiun &amp; Tarif</b> pilih <b>Kontrol Daya → Lewat TV / STB</b>.</li>
+    <li>Di PlayStation, matikan <b>Tautan Perangkat HDMI</b> supaya PS tidak merebut layar setelah waktu habis.</li>
+    <li>TV berdekatan? Tempel alat dekat sensor TV dan halangi sisinya supaya TV sebelah tidak ikut berpindah.</li>
+  </ul>
+  <div class="callout">Butuh aplikasi TV versi <b>1.2.0</b> ke atas. Remote yang hanya memakai Bluetooth tidak bisa direkam. Selama TV menampilkan PlayStation, peringatan sisa waktu dari STB tidak terlihat di atas game; kasir tetap mendapat peringatannya.</div>
+  <figure class="half"><img src="img/tv-ir.jpg" alt="" style="max-height:165mm" /><figcaption>Merekam tombol remote TV lewat alat IR.</figcaption></figure>
 </section>
 
 <!-- ───────────────────────── Bagian 5 ───────────────────────── -->
@@ -481,7 +507,7 @@
     <tbody>
       <tr><td>Tasmota / ESPHome</td><td>Alamat smart plug di jaringan rental, mis. <code>http://192.168.1.51</code>.</td></tr>
       <tr><td>Webhook / Tuya bridge</td><td>URL endpoint yang menerima perintah nyala/mati; Device ID dan Token bila diminta.</td></tr>
-      <tr><td>HDMI-CEC TV</td><td>Tidak perlu alamat; perintah dikirim ke TV lewat aplikasi Sissi Billing TV (bila TV mendukung).</td></tr>
+      <tr><td>Lewat TV / STB</td><td>Tidak perlu alamat; memakai perintah Nyalakan / Matikan TV yang diatur di <b>Perangkat → Input PlayStation</b>.</td></tr>
     </tbody>
   </table>
   <ul>

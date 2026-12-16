@@ -15,6 +15,7 @@ export type RealtimeEvent =
   | { type: 'booking.updated' }
   | { type: 'member.updated' }
   | { type: 'device.updated'; device: Device }
+  | { type: 'device.tv_control_failed'; deviceName: string; message: string }
   | { type: 'outage.detected' }
   | { type: 'outage.resolved' }
 
@@ -97,6 +98,9 @@ export const useRealtime = create<RealtimeState>()((set, get) => {
       case 'outage.detected':
       case 'outage.resolved':
         emit({ type: msg.type })
+        break
+      case 'device.tv_control_failed':
+        emit({ type: 'device.tv_control_failed', deviceName: String(data.device_name ?? 'TV'), message: String(data.message ?? '') })
         break
       case 'device.updated':
         emit({ type: 'device.updated', device: msg.data as Device })

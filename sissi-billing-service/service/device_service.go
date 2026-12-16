@@ -28,6 +28,7 @@ type DeviceService interface {
 	ReportInputs(ctx context.Context, device entity.Device, in request.DeviceInputsRequest) error
 	// ReportSpecs: spesifikasi yang dilaporkan PC warnet (tidak berlaku untuk TV).
 	ReportSpecs(ctx context.Context, device entity.Device, in request.DeviceSpecsRequest) error
+	TvControlResult(ctx context.Context, device entity.Device, in request.TvControlResultRequest) error
 
 	// Untuk monitor kasir.
 	List(ctx context.Context) ([]response.DeviceResponse, error)
@@ -37,6 +38,8 @@ type DeviceService interface {
 	Delete(ctx context.Context, id uuid.UUID) error
 	Identify(ctx context.Context, id uuid.UUID) error
 	TestHdmiInput(ctx context.Context, id uuid.UUID, inputID string) error
+	// TvControl menjalankan satu perintah kontrol TV lewat aplikasi di TV/STB dan menunggu hasilnya.
+	TvControl(ctx context.Context, id uuid.UUID, in request.TvControlActionRequest) (response.TvControlResult, error)
 	Message(ctx context.Context, actor helper.Actor, id uuid.UUID, text string) error
 	Calls(ctx context.Context, status string) ([]response.DeviceCallResponse, error)
 	CloseCall(ctx context.Context, actor helper.Actor, id uuid.UUID) (response.DeviceCallResponse, error)
@@ -181,7 +184,7 @@ func (s *deviceService) callPayload(ctx context.Context, in request.DeviceCallRe
 func (s *deviceService) view(ctx context.Context, d entity.Device, names map[uuid.UUID]string) response.DeviceResponse {
 	out := response.DeviceResponse{
 		Id: d.Id, Kind: d.Kind, Specs: response.DeviceSpecsResponse(d.Specs), Name: d.Name, PairCode: d.PairCode, StationId: d.StationId, Model: d.Model, AppVersion: d.AppVersion,
-		IpAddress: d.IpAddress, HdmiInputId: d.HdmiInputId, HdmiInputs: make([]response.HdmiInputResponse, 0, len(d.HdmiInputs)),
+		IpAddress: d.IpAddress, HdmiInputId: d.HdmiInputId, TvControl: tvControlView(d.TvControl), HdmiInputs: make([]response.HdmiInputResponse, 0, len(d.HdmiInputs)),
 		Online: s.hub.IsOnline(d.Id), LastSeenAt: d.LastSeenAt, PairedAt: d.PairedAt, CreatedAt: d.CreatedAt,
 	}
 	for _, in := range d.HdmiInputs {
@@ -272,6 +275,17 @@ func (s *deviceService) Update(ctx context.Context, id uuid.UUID, in request.Upd
 	if in.HdmiInputId != nil && *in.HdmiInputId != "" && !hasInput(before.HdmiInputs, *in.HdmiInputId) {
 		return response.DeviceResponse{}, helper.NewBadRequest("Input HDMI itu tidak ada di TV ini")
 	}
+	var control *entity.TvControl
+	if in.TvControl != nil {
+		if before.Kind != entity.DeviceKindTV {
+			return response.DeviceResponse{}, helper.NewBadRequest("Kontrol TV hanya untuk perangkat TV")
+		}
+		c, err := buildTvControl(*in.TvControl, before.TvControl)
+		if err != nil {
+			return response.DeviceResponse{}, err
+		}
+		control = &c
+	}
 	if in.StationId != nil {
 		s.releaseStation(ctx, *in.StationId, id)
 	}
@@ -281,6 +295,11 @@ func (s *deviceService) Update(ctx context.Context, id uuid.UUID, in request.Upd
 	}
 	if in.HdmiInputId != nil && *in.HdmiInputId != d.HdmiInputId {
 		if d, err = s.devices.SetHdmiInput(ctx, id, *in.HdmiInputId); err != nil {
+			return response.DeviceResponse{}, err
+		}
+	}
+	if control != nil {
+		if d, err = s.devices.SetTvControl(ctx, id, *control); err != nil {
 			return response.DeviceResponse{}, err
 		}
 	}

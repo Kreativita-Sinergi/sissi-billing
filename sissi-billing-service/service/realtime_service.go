@@ -26,6 +26,8 @@ const (
 	EventCallCreated        = "call.created"
 	EventCallUpdated        = "call.updated"
 	EventDeviceUpdated      = "device.updated"
+	// EventTvControlFailed: perintah otomatis ke TV gagal (mis. alat IR mati).
+	EventTvControlFailed = "device.tv_control_failed"
 
 	DeviceEventState    = "state"
 	DeviceEventWarning  = "warning"
@@ -35,6 +37,8 @@ const (
 	DeviceEventUnpaired = "unpaired"
 	// DeviceEventOpenInput: pindah ke input HDMI tertentu (tombol "Coba" di kasir).
 	DeviceEventOpenInput = "open_input"
+	// DeviceEventTvControl: jalankan / rekam / cari perintah kontrol TV eksternal.
+	DeviceEventTvControl = "tv_control"
 )
 
 // Pengaturan netral untuk TV yang belum dipasangkan ke rental mana pun.
@@ -61,9 +65,15 @@ type RealtimeService interface {
 	Device(deviceID uuid.UUID, typ string, data any) bool
 	// TenantDevice mengirim ke TV hanya bila TV itu milik tenant di ctx.
 	TenantDevice(ctx context.Context, deviceID uuid.UUID, typ string, data any) bool
+	// AskDevice mengirim perintah ke TV lalu menunggu jawabannya
+	// (PUT /device/tv-control/result). "id" ditambahkan ke data.
+	AskDevice(ctx context.Context, deviceID uuid.UUID, typ string, data map[string]any, wait time.Duration) (response.TvControlResult, error)
+	// DeviceReplied meneruskan jawaban TV; false bila tidak ada yang menunggu.
+	DeviceReplied(deviceID uuid.UUID, id string, result response.TvControlResult) bool
 }
 
 type realtimeService struct {
+	replies  deviceReplies
 	hub      *realtime.Hub
 	stations StationService
 	devices  repository.DeviceRepository
@@ -146,8 +156,8 @@ func (s *realtimeService) DeviceState(ctx context.Context, device entity.Device)
 	state := response.DeviceStateResponse{
 		DeviceId: device.Id, DeviceKind: device.Kind, PcOfflineGraceMinutes: neutralPcGraceMinutes, DeviceName: device.Name, Paired: device.TenantId != nil && device.StationId != nil, PairCode: device.PairCode,
 		BusinessName: neutralBusinessName, IdleMessage: neutralIdleMessage, WarnBeforeMinutes: neutralWarnMinutes,
-		HdmiInputId: device.HdmiInputId,
-		Packages:    []response.PackageResponse{}, Products: []response.ProductResponse{}, ServerTime: time.Now(),
+		HdmiInputId: device.HdmiInputId, TvControl: device.TvControl,
+		Packages: []response.PackageResponse{}, Products: []response.ProductResponse{}, ServerTime: time.Now(),
 	}
 	if device.TenantId == nil {
 		return state, nil

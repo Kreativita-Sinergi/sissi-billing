@@ -63,6 +63,10 @@ export function RealtimeBridge() {
           case 'device.updated':
             void qc.invalidateQueries({ queryKey: qk.devices })
             break
+          case 'device.tv_control_failed':
+            playSound('warning')
+            toast.warning(`${e.deviceName}: TV perlu dipindah manual`, e.message)
+            break
           case 'outage.detected':
             playSound('warning')
             toast.warning('Server sempat mati', 'Sesi yang berjalan dijeda. Putuskan apakah waktunya diganti.')

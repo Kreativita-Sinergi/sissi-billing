@@ -172,6 +172,7 @@ func NewRouter(workerCtx context.Context, db *pgxpool.Pool, version, httpPort st
 	device.POST("/call", deviceController.Call)
 	device.PUT("/inputs", deviceController.ReportInputs)
 	device.PUT("/specs", deviceController.ReportSpecs)
+	device.PUT("/tv-control/result", deviceController.TvControlResult)
 	device.GET("/ws", deviceController.DeviceSocket)
 
 	// ── Monitor kasir (Windows) ──────────────────────────────────────────
@@ -219,6 +220,7 @@ func NewRouter(workerCtx context.Context, db *pgxpool.Pool, version, httpPort st
 	auth.POST("/devices/:id/unpair", deviceController.Unpair)
 	auth.POST("/devices/:id/identify", deviceController.Identify)
 	auth.POST("/devices/:id/test-input", deviceController.TestHdmiInput)
+	auth.POST("/devices/:id/tv-control", deviceController.TvControl)
 	auth.POST("/devices/:id/message", deviceController.Message)
 	auth.POST("/devices/:id/command", deviceController.Command)
 	auth.GET("/calls", deviceController.Calls)

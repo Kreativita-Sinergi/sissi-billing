@@ -8,11 +8,14 @@ import android.media.tv.TvInputInfo
 import android.media.tv.TvInputManager
 import android.net.Uri
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import android.util.Log
 import android.widget.Toast
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import kotlin.concurrent.thread
 
 /** MethodChannel `sissi/tv`: jembatan ke fitur Android TV. */
 object TvChannel {
@@ -25,6 +28,15 @@ object TvChannel {
                 "openHdmi" -> result.success(openHdmi(context, call.argument<String>("inputId")))
                 "listHdmiInputs" -> result.success(listHdmiInputs(context))
                 "bringToFront" -> result.success(bringToFront(context))
+                "sendCec" -> {
+                    val frames = call.argument<List<String>>("frames").orEmpty()
+                    val oneTouchPlay = call.argument<Boolean>("oneTouchPlay") ?: false
+                    // Bisa menunggu `su`, jadi tidak boleh di thread utama.
+                    thread(name = "sissi-cec") {
+                        val ok = CecBridge.send(frames, oneTouchPlay)
+                        Handler(Looper.getMainLooper()).post { result.success(ok) }
+                    }
+                }
                 "showToast" -> {
                     val text = call.argument<String>("text") ?: call.arguments as? String ?: ""
                     Toast.makeText(context, text, Toast.LENGTH_LONG).show()

@@ -56,7 +56,7 @@ final class DeviceControllerProvider
   }
 }
 
-String _$deviceControllerHash() => r'fd988850f46e543d33d729aacc99560f41c4c5db';
+String _$deviceControllerHash() => r'8feaf1ee574268286841ef3d4215c40f5944a0e4';
 
 /// Otak aplikasi TV: pendaftaran, pemasangan, state layar, WebSocket dengan
 /// sambung ulang bertahap, dan polling cadangan.

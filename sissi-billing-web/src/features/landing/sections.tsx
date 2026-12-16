@@ -528,7 +528,7 @@ export function Guide() {
 
 export function Requirements() {
   const items = [
-    { icon: <Tv />, title: 'Android TV atau TV box Android', text: 'Satu untuk setiap stasiun PS. PlayStation tetap tersambung lewat HDMI — tidak perlu dimodifikasi.' },
+    { icon: <Tv />, title: 'Android TV atau TV box Android', text: 'Satu untuk setiap stasiun PS. PlayStation tetap tersambung lewat HDMI. Dengan TV box, pindah layar otomatis memakai alat IR WiFi.' },
     { icon: <Monitor />, title: 'PC Windows untuk warnet', text: 'Windows 10/11 64-bit, satu aplikasi per PC. Tidak perlu instal program lain.' },
     { icon: <Wifi />, title: 'Wi-Fi rental', text: 'Wi-Fi yang biasa dipakai sudah cukup untuk TV, PC, dan kasir. Warnet atau internet sering putus? Pasang server lokal di PC kasir.' },
     { icon: <Laptop />, title: 'PC, laptop, atau HP kasir', text: 'Cukup browser seperti Chrome atau Edge. Bisa juga dipasang sebagai aplikasi di Windows.' },
