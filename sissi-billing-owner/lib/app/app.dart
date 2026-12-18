@@ -7,6 +7,7 @@ import 'package:sissi_billing_owner/core/network/api.dart';
 import 'package:sissi_billing_owner/core/storage/local_store.dart';
 import 'package:sissi_billing_owner/core/theme/app_theme.dart';
 import 'package:sissi_billing_owner/shared/widgets/toast.dart';
+import 'package:sissi_billing_owner/shared/widgets/update_prompt.dart';
 
 /// Akar aplikasi. Ganti akun → [ProviderScope] dipasang ulang dari nol, jadi
 /// tidak ada data akun lama yang tersisa.
@@ -56,6 +57,7 @@ class _App extends ConsumerWidget {
       GlobalCupertinoLocalizations.delegate,
     ],
     routerConfig: ref.watch(routerProvider),
-    builder: (_, child) => ToastHost(child: child ?? const SizedBox()),
+    builder: (_, child) =>
+        ToastHost(child: UpdatePrompt(child: child ?? const SizedBox())),
   );
 }

@@ -54,6 +54,7 @@ object TvChannel {
                 "canDrawOverlays" -> result.success(canDrawOverlays(context))
                 "requestOverlayPermission" -> result.success(requestOverlayPermission(context))
                 "startKeepAlive" -> result.success(KeepAliveService.start(context))
+                "installApk" -> result.success(ApkInstaller.install(context, call.argument<String>("path")!!))
                 "stopKeepAlive" -> {
                     KeepAliveService.stop(context)
                     result.success(true)

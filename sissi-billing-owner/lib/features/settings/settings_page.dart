@@ -9,6 +9,7 @@ import 'package:sissi_billing_owner/core/realtime/realtime.dart';
 import 'package:sissi_billing_owner/core/sound.dart';
 import 'package:sissi_billing_owner/core/storage/local_store.dart';
 import 'package:sissi_billing_owner/core/theme/app_theme.dart';
+import 'package:sissi_billing_owner/core/update/app_update.dart';
 import 'package:sissi_billing_owner/core/utils/fmt.dart';
 import 'package:sissi_billing_owner/features/settings/change_password_sheet.dart';
 import 'package:sissi_billing_owner/features/settings/cloud_sync_card.dart';
@@ -20,6 +21,7 @@ import 'package:sissi_billing_owner/shared/widgets/button.dart';
 import 'package:sissi_billing_owner/shared/widgets/fields.dart';
 import 'package:sissi_billing_owner/shared/widgets/layout.dart';
 import 'package:sissi_billing_owner/shared/widgets/sheet.dart';
+import 'package:sissi_billing_owner/shared/widgets/toast.dart';
 import 'package:sissi_billing_owner/shared/widgets/tone.dart';
 
 class SettingsPage extends ConsumerWidget {
@@ -216,6 +218,42 @@ final _appVersionProvider = FutureProvider.autoDispose<String>(
   (ref) async => (await PackageInfo.fromPlatform()).version,
 );
 
+class _CheckUpdateButton extends ConsumerStatefulWidget {
+  const _CheckUpdateButton();
+
+  @override
+  ConsumerState<_CheckUpdateButton> createState() => _CheckUpdateButtonState();
+}
+
+class _CheckUpdateButtonState extends ConsumerState<_CheckUpdateButton> {
+  bool _busy = false;
+
+  Future<void> _check() async {
+    setState(() => _busy = true);
+    final res = await ref.read(updateProvider.notifier).check(manual: true);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    switch (res) {
+      case CheckResult.upToDate:
+        Toast.success('Sudah versi terbaru');
+      case CheckResult.failed:
+        Toast.error('Gagal memeriksa pembaruan', 'Periksa koneksi internet.');
+      case CheckResult.available:
+        break;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => AppButton(
+    'Periksa pembaruan',
+    icon: Icons.system_update_rounded,
+    kind: ButtonKind.outline,
+    expand: true,
+    loading: _busy,
+    onPressed: _check,
+  );
+}
+
 class _AboutCard extends ConsumerWidget {
   const _AboutCard();
 
@@ -246,6 +284,8 @@ class _AboutCard extends ConsumerWidget {
                 (health.hasError ? 'Tidak terjangkau' : '…'),
           ),
           InfoRow('Jam server', time == null ? '-' : Fmt.dateTime(time)),
+          const SizedBox(height: 12),
+          const _CheckUpdateButton(),
         ],
       ),
     );

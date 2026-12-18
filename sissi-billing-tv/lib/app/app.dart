@@ -3,6 +3,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sissi_billing_tv/app/router.dart';
 import 'package:sissi_billing_tv/core/theme/app_theme.dart';
+import 'package:sissi_billing_tv/core/update/update_prompt.dart';
 import 'package:sissi_billing_tv/features/alerts/controllers/session_watcher.dart';
 import 'package:sissi_billing_tv/features/alerts/views/widgets/alerts_host.dart';
 import 'package:sissi_billing_tv/features/system/controllers/system_controller.dart';
@@ -32,8 +33,11 @@ class SissiTvApp extends ConsumerWidget {
         GlobalCupertinoLocalizations.delegate,
       ],
       routerConfig: ref.watch(routerProvider),
-      builder: (context, child) =>
-          TvCanvas(child: AlertsHost(child: child ?? const SizedBox())),
+      builder: (context, child) => TvCanvas(
+        child: AlertsHost(
+          child: UpdatePrompt(child: child ?? const SizedBox()),
+        ),
+      ),
     );
   }
 }

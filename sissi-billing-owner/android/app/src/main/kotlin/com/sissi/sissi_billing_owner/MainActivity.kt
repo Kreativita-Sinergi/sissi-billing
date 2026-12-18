@@ -42,6 +42,7 @@ class MainActivity : FlutterActivity() {
                     }
                     "printRawBt" -> result.success(printRawBt(call.argument("data")!!))
                     "printHtml" -> printHtml(call.argument("title")!!, call.argument("html")!!, result)
+                    "installApk" -> result.success(ApkInstaller.install(this, call.argument("path")!!))
                     "bluetoothSettings" -> {
                         startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
                         result.success(null)
