@@ -14,7 +14,7 @@ export const TV_APK = {
   url: (import.meta.env.VITE_TV_APK_URL ?? '').trim() || `${DOWNLOAD_BASE}/sissi-billing-tv.apk`,
   shortUrl: 'billing.sissi.id/tv',
   version: '1.3.0',
-  size: '52 MB',
+  size: '53 MB',
   minAndroid: 'Android 7.0',
 }
 
@@ -23,7 +23,7 @@ export const OWNER_APK = {
   url: `${DOWNLOAD_BASE}/sissi-billing-owner.apk`,
   shortUrl: 'billing.sissi.id/pemilik',
   version: '1.1.0',
-  size: '59 MB',
+  size: '60 MB',
   minAndroid: 'Android 7.0',
 }
 
