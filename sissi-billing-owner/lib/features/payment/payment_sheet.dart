@@ -48,6 +48,8 @@ Future<Transaction?> showPayment(
   required Future<Transaction> Function(PayInput input) onPay,
   String? subtitle,
   String? memberId,
+  String? footnote,
+  String? payLabel,
 }) async {
   Transaction? done;
   await showSheet<void>(
@@ -57,6 +59,8 @@ Future<Transaction?> showPayment(
       subtitle: subtitle,
       lines: lines,
       memberId: memberId,
+      footnote: footnote,
+      payLabel: payLabel,
       onPay: (i) async => done = await onPay(i),
     ),
   );
@@ -70,11 +74,19 @@ class _Payment extends ConsumerStatefulWidget {
     required this.onPay,
     this.subtitle,
     this.memberId,
+    this.footnote,
+    this.payLabel,
   });
   final String title;
   final String? subtitle;
   final List<BillLine> lines;
   final String? memberId;
+
+  /// Catatan di bawah rincian (mis. yang sudah dibayar di muka).
+  final String? footnote;
+
+  /// Label tombol bayar; default "Terima Rp…".
+  final String? payLabel;
   final Future<Transaction> Function(PayInput) onPay;
 
   @override
@@ -167,7 +179,7 @@ class _PaymentState extends ConsumerState<_Payment> {
         closable: !_loading,
         actions: [
           AppButton(
-            'Terima ${Fmt.rupiah(calc.total)}',
+            '${widget.payLabel ?? 'Terima'} ${Fmt.rupiah(calc.total)}',
             loading: _loading,
             onPressed: () => _pay(calc, method, member),
           ),
@@ -226,6 +238,12 @@ class _PaymentState extends ConsumerState<_Payment> {
                 ],
               ),
             ),
+            if (widget.footnote != null)
+              NoticeBox(
+                widget.footnote!,
+                tone: Tone.success,
+                icon: Icons.verified_outlined,
+              ),
             Field(
               label: 'Metode bayar',
               child: Segmented(

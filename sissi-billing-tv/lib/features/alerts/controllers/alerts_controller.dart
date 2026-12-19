@@ -95,11 +95,16 @@ class AlertsController extends _$AlertsController {
   }
 
   /// Waktu paket habis: tampilkan layar Waktu Habis di depan game.
-  void timeUp(String key) {
+  /// [paid]: sudah lunas dibayar di muka, tidak perlu ke kasir.
+  void timeUp(String key, {bool paid = false}) {
     if (!_timedUp.add(key)) return;
     if (_background) {
       _native
-        ..showToast('Waktu habis — silakan ke kasir')
+        ..showToast(
+          paid
+              ? 'Waktu habis — terima kasih sudah bermain!'
+              : 'Waktu habis — silakan ke kasir',
+        )
         ..bringToFront();
     }
   }

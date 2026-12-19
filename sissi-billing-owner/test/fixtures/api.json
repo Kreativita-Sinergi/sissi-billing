@@ -1688,7 +1688,9 @@
    "enable_pc": true,
    "has_qris": false,
    "qris_updated_at": null,
-   "updated_at": "2026-12-16T19:30:51.500493+07:00"
+   "updated_at": "2026-12-16T19:30:51.500493+07:00",
+   "tv_background": "",
+   "tv_background_dim": 35
   }
  },
  "GET /settings/qris": {
@@ -1697,6 +1699,26 @@
   "data": {
    "image": "",
    "updated_at": null
+  }
+ },
+ "GET /settings/tv-background": {
+  "status": true,
+  "message": "!OK",
+  "data": {
+   "background": "",
+   "dim": 35,
+   "image": "",
+   "image_updated_at": null,
+   "presets": [
+    "nebula",
+    "retro",
+    "senja",
+    "samudra",
+    "pegunungan",
+    "kota",
+    "karbon",
+    "aurora"
+   ]
   }
  },
  "GET /devices": {

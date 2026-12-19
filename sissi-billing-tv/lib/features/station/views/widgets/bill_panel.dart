@@ -95,6 +95,20 @@ class BillPanel extends StatelessWidget {
               ),
             ],
           ),
+          if (session.prepaid) ...[
+            const SizedBox(height: 10),
+            Align(
+              alignment: Alignment.centerRight,
+              child: Text(
+                session.settled
+                    ? 'LUNAS · dibayar di muka'
+                    : 'Kurang ${formatRupiah(session.amountDue ?? 0)}',
+                style: AppText.label.copyWith(
+                  color: session.settled ? AppColors.running : AppColors.paused,
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );

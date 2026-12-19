@@ -23,6 +23,10 @@ type CatalogService interface {
 	SaveSetting(ctx context.Context, in request.SettingRequest) (response.SettingResponse, error)
 	GetQris(ctx context.Context) (response.QrisResponse, error)
 	SaveQris(ctx context.Context, image string) (response.QrisResponse, error)
+	GetTvBackground(ctx context.Context) (response.TvBackgroundResponse, error)
+	SaveTvBackground(ctx context.Context, in request.TvBackgroundRequest) (response.TvBackgroundResponse, error)
+	DeleteTvImage(ctx context.Context) (response.TvBackgroundResponse, error)
+	TvImage(ctx context.Context) ([]byte, string, error)
 
 	ListRatePlans(ctx context.Context) ([]response.RatePlanResponse, error)
 	CreateRatePlan(ctx context.Context, in request.RatePlanRequest) (response.RatePlanResponse, error)
@@ -68,8 +72,10 @@ func (s *catalogService) SaveSetting(ctx context.Context, in request.SettingRequ
 	loyaltyEarnPerRp := int64(10000)
 	loyaltyPointValueRp := int64(500)
 	enableConsole, enablePc := true, true
+	prepay := false
 	if curErr == nil {
 		enableConsole, enablePc = current.EnableConsole, current.EnablePc
+		prepay = current.PrepayPackages
 		grace = current.PcOfflineGraceMinutes
 		loyaltyEnabled = current.LoyaltyEnabled
 		loyaltyEarnPerRp = current.LoyaltyEarnPerRp
@@ -83,6 +89,9 @@ func (s *catalogService) SaveSetting(ctx context.Context, in request.SettingRequ
 	}
 	if in.EnablePc != nil {
 		enablePc = *in.EnablePc
+	}
+	if in.PrepayPackages != nil {
+		prepay = *in.PrepayPackages
 	}
 	if !enableConsole && !enablePc {
 		return response.SettingResponse{}, helper.NewBadRequest("Nyalakan minimal satu: billing PlayStation atau PC warnet")
@@ -106,6 +115,7 @@ func (s *catalogService) SaveSetting(ctx context.Context, in request.SettingRequ
 		LoyaltyPointValueRp:   loyaltyPointValueRp,
 		EnableConsole:         enableConsole,
 		EnablePc:              enablePc,
+		PrepayPackages:        prepay,
 	})
 	if err != nil {
 		return response.SettingResponse{}, err

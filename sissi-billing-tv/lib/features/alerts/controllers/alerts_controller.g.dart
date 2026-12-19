@@ -50,7 +50,7 @@ final class AlertsControllerProvider
   }
 }
 
-String _$alertsControllerHash() => r'b8769a7648efa758b01b464a0209078c68240d1b';
+String _$alertsControllerHash() => r'647eb876afe80ac6797ff1fcf3f0dd463886a4b5';
 
 /// Banner, overlay, dan toast di atas semua layar. Bila aplikasi sedang
 /// tertutup HDMI, peringatan juga dikirim sebagai Toast Android dan "waktu

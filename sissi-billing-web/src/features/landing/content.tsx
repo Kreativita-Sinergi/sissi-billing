@@ -1,4 +1,4 @@
-import { BarChart3, Building2, CalendarCheck, CalendarDays, Globe, Hourglass, Package, Power, QrCode, ScanLine, Star, Timer, UserCog, UsersRound } from 'lucide-react'
+import { BarChart3, Building2, CalendarCheck, CalendarDays, Globe, Hourglass, Package, Power, QrCode, ScanLine, Star, Timer, UserCog, UsersRound, Wallet } from 'lucide-react'
 import type { ReactNode } from 'react'
 
 // Isi halaman depan. Jangan menulis harga atau angka klaim yang belum pasti —
@@ -47,6 +47,7 @@ export const SMALL_FEATURES: SmallFeature[] = [
 
 /** Fitur tambahan: pelanggan pesan sendiri, kombo, poin, IoT, cabang. */
 export const MORE_FEATURES: SmallFeature[] = [
+  { icon: <Wallet />, title: 'Bayar di muka', text: 'Pelanggan bayar paket dulu, baru main. Sesi mulai setelah lunas, selesai sendiri saat waktu habis, dan tambah waktu atau F&B tercatat sebagai kekurangan — tidak ada yang kabur sebelum bayar.' },
   { icon: <ScanLine />, title: 'QR meja', text: 'Tempel QR di setiap stasiun. Pelanggan scan pakai HP untuk melihat sisa waktu & tagihan, pesan F&B, minta tambah waktu, atau memanggil kasir — tanpa TV sekalipun.' },
   { icon: <CalendarCheck />, title: 'Booking online', text: 'Halaman rental Anda sendiri (billing.sissi.id/p/nama-rental): ketersediaan unit real-time dan formulir booking yang langsung masuk jadwal kasir.' },
   { icon: <Package />, title: 'Paket kombo', text: 'Gabungkan waktu main dengan makanan & minuman, mis. 2 jam + 2 mie + 1 snack. Stok F&B ikut berkurang dan tampil “Termasuk” di tagihan.' },
@@ -90,7 +91,7 @@ export const GUIDE_STAGES: { title: string; steps: ReactNode[] }[] = [
     title: 'Kerja harian kasir',
     steps: [
       <><b className="font-bold text-ink">Buka shift</b> dan isi uang modal di laci.</>,
-      <>Di <b className="font-bold text-ink">Monitor</b>, tekan ▶ 1 jam — atau ⋯ untuk paket, durasi bebas, argo, atau <b className="font-bold text-ink">saldo member</b>.</>,
+      <>Di <b className="font-bold text-ink">Monitor</b>, tekan ▶ 1 jam — atau ⋯ untuk paket, durasi bebas, argo, atau <b className="font-bold text-ink">saldo member</b>. Mau pelanggan bayar dulu? Pilih <b className="font-bold text-ink">Bayar di muka</b>, atau nyalakan <b className="font-bold text-ink">Paket dibayar di muka</b> di Pengaturan.</>,
       <>Panggilan dan pesanan dari TV/PC masuk ke lonceng; tekan <b className="font-bold text-ink">Setujui</b>.</>,
       <>Saat waktu habis, tekan <b className="font-bold text-ink">Bayar</b> (tunai, QRIS, atau saldo member), lalu tutup shift di akhir jaga.</>,
     ],
@@ -140,6 +141,10 @@ export const faqs = (trialDays: number): { q: string; a: string }[] => [
   {
     q: 'Member bisa beli paket jam lalu main lain hari?',
     a: 'Bisa. Di menu Member, pilih Beli waktu (paket atau menit bebas). Saat datang, kasir memulai sesi dengan mode Saldo member. Kalau berhenti sebelum waktunya habis, sisa menitnya kembali ke saldo member dan bisa dipakai kapan saja.',
+  },
+  {
+    q: 'Bisa pelanggan bayar dulu baru main?',
+    a: 'Bisa. Saat memulai paket atau durasi, pilih Bayar di muka: kasir menerima pembayaran dulu, lalu sesi mulai dan selesai sendiri saat waktunya habis — tidak perlu bayar lagi di akhir. Nyalakan Paket dibayar di muka di Pengaturan supaya tombol paket cepat di Monitor selalu meminta bayar dulu. Tambah waktu atau pesanan F&B bisa dibayar langsung atau ditagih sebagai kekurangan; kalau sesi dibatalkan, pembayarannya ikut dibatalkan.',
   },
   {
     q: 'Ada rekap keuangan per bulan?',

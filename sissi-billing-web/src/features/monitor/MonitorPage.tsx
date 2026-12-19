@@ -8,14 +8,15 @@ import { Button } from '@/components/ui/button'
 import { PageHeader, Segmented } from '@/components/ui/misc'
 import { EmptyState, LoadingState } from '@/components/ui/states'
 import { useNow } from '@/hooks/useNow'
-import { liveTotal } from '@/lib/clock'
+import { liveDue } from '@/lib/clock'
 import { Fmt } from '@/lib/format'
 import { kindsOf, matchesKind, type KindFilter } from '@/lib/stationKind'
 import { cn } from '@/lib/utils'
 import { useIsOwner } from '@/store/auth'
 import { isOccupied, sortStations, useRealtime } from '@/store/realtime'
 import type { Station } from '@/types/api'
-import { CheckoutDialog } from './Checkout'
+import { packageLines } from './billLines'
+import { CheckoutDialog, StartPaymentDialog } from './Checkout'
 import { COMPACT_BELOW, FILTERS, loadViewMode, matchesFilter, saveViewMode, useWindowHeight, type MonitorFilter, type ViewMode } from './helpers'
 import { TickValue } from './parts'
 import { ExtendSessionDialog, MoveSessionDialog, OrderDialog, SendMessageDialog, StartSessionDialog } from './SessionDialogs'
@@ -218,7 +219,7 @@ function SummaryStrip({ stations, compact }: { stations: Station[]; compact: boo
 
 function RunningBill({ stations, compact }: { stations: Station[]; compact: boolean }) {
   const now = useNow()
-  const total = stations.reduce((a, s) => a + (s.session ? liveTotal(s.session, now) : 0), 0)
+  const total = stations.reduce((a, s) => a + (s.session ? liveDue(s.session, now) : 0), 0)
   return <MiniStat label="Tagihan berjalan" value={Fmt.rupiahCompact(total)} icon={<Banknote />} color="var(--color-purple)" compact={compact} />
 }
 
@@ -248,9 +249,18 @@ function DialogHost() {
   const dialog = useMonitorUi((s) => s.dialog)
   const close = useMonitorUi((s) => s.close)
   const station = useRealtime((s) => (dialog ? s.stations[dialog.stationId] : undefined))
+  const packages = usePackages().data ?? []
   if (!dialog || !station) return null
   const key = `${dialog.kind}:${dialog.stationId}`
   switch (dialog.kind) {
+    case 'prepay': {
+      // Tombol paket cepat saat "Paket dibayar di muka" aktif.
+      const pkg = packages.find((p) => p.id === dialog.packageId)
+      if (!pkg) return null
+      return (
+        <StartPaymentDialog key={key} station={station} input={{ mode: 'package', packageId: pkg.id }} lines={packageLines(pkg)} onBack={close} onDone={close} />
+      )
+    }
     case 'start':
       return <StartSessionDialog key={key} station={station} onClose={close} />
     case 'extend':

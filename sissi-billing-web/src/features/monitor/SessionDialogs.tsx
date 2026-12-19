@@ -1,9 +1,9 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { ArrowLeftRight, CalendarDays, Clock3, Coffee, CookingPot, Cookie, CupSoda, Hourglass, Infinity as InfinityIcon, Info, MessageSquare, Minus, Package, PlayCircle, Plus, Search, Timer, TimerReset, UserRound } from 'lucide-react'
+import { ArrowLeftRight, CalendarDays, Clock3, Coffee, CookingPot, Cookie, CupSoda, Hourglass, Infinity as InfinityIcon, Info, MessageSquare, Minus, Package, PlayCircle, Plus, Search, Timer, TimerReset, UserRound, Wallet } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useState, type ReactNode } from 'react'
 import { errorMessage } from '@/api/client'
-import { packagesFor, useMembers, usePackages, useProducts } from '@/api/hooks'
+import { packagesFor, useMembers, usePackages, useProducts, useSettings } from '@/api/hooks'
 import { MemberPicker } from '@/components/MemberPicker'
 import { Pill } from '@/components/ui/badges'
 import { Button } from '@/components/ui/button'
@@ -20,7 +20,9 @@ import { stationKind } from '@/lib/stationKind'
 import { cn } from '@/lib/utils'
 import { sortStations, useRealtime } from '@/store/realtime'
 import type { Product, Station } from '@/types/api'
-import { sessionActions } from './actions'
+import { sessionActions, type StartInput } from './actions'
+import { dueLines, packageLines } from './billLines'
+import { ExtendPaymentDialog, StartPaymentDialog } from './Checkout'
 import { hasSpecialRate, priceFor } from './helpers'
 import { ChoiceCard } from './parts'
 
@@ -49,6 +51,9 @@ export function StartSessionDialog({ station: s, onClose }: DialogProps) {
   const [memberId, setMemberId] = useState<string | null>(null)
   const [showMember, setShowMember] = useState(false)
   const [loading, setLoading] = useState(false)
+  // Input sesi yang sedang dibayar di muka (dialog bayar tampil).
+  const [paying, setPaying] = useState<StartInput | null>(null)
+  const prepayDefault = !!useSettings().data?.prepay_packages
   // Mode saldo member: 0 = pakai semua saldo waktu.
   const [takeMinutes, setTakeMinutes] = useState(0)
   const member = (useMembers().data ?? []).find((m) => m.id === memberId) ?? null
@@ -63,19 +68,21 @@ export function StartSessionDialog({ station: s, onClose }: DialogProps) {
   const next = s.next_booking
   const clash = next != null && (endsAt ?? new Date(now + 3600_000)).getTime() > Date.parse(next.start_at)
 
-  const start = async () => {
+  // Paket & durasi bebas bisa dibayar di muka; argo dan saldo member tidak.
+  const canPrepay = mode === 'package' || mode === 'custom'
+
+  const input = (): StartInput | null => {
     if (mode === 'package' && !selected) {
       if (packages.length > 0) toast.error('Tidak ada paket yang berlaku sekarang', 'Pakai Durasi bebas atau Argo, atau tunggu jam paketnya.')
       else toast.error('Belum ada paket', 'Tambahkan paket di menu Stasiun & Tarif, atau pakai mode Argo.')
-      return
+      return null
     }
-    if (mode === 'custom' && minutes < 1) return
+    if (mode === 'custom' && minutes < 1) return null
     if (mode === 'member' && (!member || memberTime <= 0)) {
       toast.error(member ? 'Saldo waktu kosong' : 'Pilih member', member ? 'Beli paket waktu untuk member ini di menu Member & Saldo.' : 'Mode ini memakai saldo waktu milik member.')
-      return
+      return null
     }
-    setLoading(true)
-    const ok = await sessionActions.start(s, {
+    return {
       mode: mode === 'open' ? 'open' : 'package',
       packageId: mode === 'package' ? selected?.id : undefined,
       minutes: mode === 'custom' ? minutes : mode === 'member' && takeMinutes > 0 ? take : undefined,
@@ -83,9 +90,35 @@ export function StartSessionDialog({ station: s, onClose }: DialogProps) {
       customer: customer.trim(),
       note: note.trim(),
       memberId,
-    })
+    }
+  }
+
+  const start = async () => {
+    const i = input()
+    if (!i) return
+    setLoading(true)
+    const ok = await sessionActions.start(s, i)
     setLoading(false)
     if (ok) onClose()
+  }
+
+  const payFirst = () => {
+    const i = input()
+    if (i) setPaying(i)
+  }
+
+  if (paying) {
+    const lines =
+      mode === 'package' && selected
+        ? packageLines(selected)
+        : [
+            {
+              label: `Sewa · Durasi bebas ${Fmt.minutes(minutes)}`,
+              amount: priceFor(minutes, s.price_per_hour),
+              caption: special ? 'Perkiraan; server menghitung ulang sesuai tarif yang berlaku' : `${Fmt.rupiah(s.price_per_hour)}/jam`,
+            },
+          ]
+    return <StartPaymentDialog station={s} input={paying} lines={lines} onBack={() => setPaying(null)} onDone={onClose} />
   }
 
   return (
@@ -97,12 +130,27 @@ export function StartSessionDialog({ station: s, onClose }: DialogProps) {
       icon={<PlayCircle />}
       width={680}
       actions={
-        <>
-          <Button variant="outline" onClick={onClose}>Batal</Button>
-          <Button loading={loading} onClick={() => void start()}>
-            {loading ? null : <PlayCircle />} Mulai Sekarang
-          </Button>
-        </>
+        canPrepay && prepayDefault ? (
+          <>
+            <Button variant="outline" onClick={onClose}>Batal</Button>
+            <Button variant="outline" loading={loading} onClick={() => void start()}>Mulai, bayar nanti</Button>
+            <Button onClick={payFirst}>
+              <Wallet /> Bayar & Mulai
+            </Button>
+          </>
+        ) : (
+          <>
+            <Button variant="outline" onClick={onClose}>Batal</Button>
+            {canPrepay ? (
+              <Button variant="outline" onClick={payFirst}>
+                <Wallet /> Bayar di muka
+              </Button>
+            ) : null}
+            <Button loading={loading} onClick={() => void start()}>
+              {loading ? null : <PlayCircle />} Mulai Sekarang
+            </Button>
+          </>
+        )
       }
     >
       <Segmented<StartMode>
@@ -292,6 +340,7 @@ export function ExtendSessionDialog({ station: s, onClose }: DialogProps) {
   const [packageId, setPackageId] = useState<string | null>(null)
   const [fromMember, setFromMember] = useState(false)
   const [loading, setLoading] = useState(false)
+  const [paying, setPaying] = useState(false)
   const member = (useMembers().data ?? []).find((m) => m.id === session?.member_id) ?? null
   const memberTime = member?.time_minutes ?? 0
   if (!session) return null
@@ -303,11 +352,23 @@ export function ExtendSessionDialog({ station: s, onClose }: DialogProps) {
   const remaining = ended ? 0 : (liveRemainingSeconds(session, now) ?? 0)
   const newEnd = new Date(now + (remaining + addMinutes * 60) * 1000)
 
+  const extendInput = fromMember ? { memberTime: true } : custom ? { minutes } : { packageId: packageId ?? undefined }
+  // Sesi bayar di muka: tambah waktu bisa langsung dibayar (bersama kekurangan lain).
+  const canPay = !!session.prepaid && !fromMember && addMinutes > 0
+
   const submit = async () => {
     setLoading(true)
-    const ok = await sessionActions.extend(s, fromMember ? { memberTime: true } : custom ? { minutes } : { packageId: packageId ?? undefined })
+    const ok = await sessionActions.extend(s, extendInput)
     setLoading(false)
     if (ok) onClose()
+  }
+
+  if (paying) {
+    const lines = [
+      ...dueLines(session),
+      { label: `Tambah ${custom ? Fmt.minutes(minutes) : (pkg?.name ?? '')}`, amount: addPrice, caption: custom ? `${Fmt.rupiah(session.price_per_hour)}/jam` : Fmt.minutes(addMinutes) },
+    ]
+    return <ExtendPaymentDialog station={s} input={custom ? { minutes } : { packageId: packageId ?? undefined }} lines={lines} onBack={() => setPaying(false)} onDone={onClose} />
   }
 
   return (
@@ -321,9 +382,18 @@ export function ExtendSessionDialog({ station: s, onClose }: DialogProps) {
       actions={
         <>
           <Button variant="outline" onClick={onClose}>Batal</Button>
-          <Button loading={loading} disabled={addMinutes === 0} onClick={() => void submit()}>
-            {addMinutes === 0 ? 'Pilih durasi' : fromMember ? `Tambah ${Fmt.minutes(addMinutes)} dari saldo member` : `Tambah ${Fmt.minutes(addMinutes)} · ${Fmt.rupiah(addPrice)}`}
-          </Button>
+          {canPay ? (
+            <>
+              <Button variant="outline" loading={loading} onClick={() => void submit()}>Tambah, bayar nanti</Button>
+              <Button onClick={() => setPaying(true)}>
+                <Wallet /> Bayar & Tambah {Fmt.minutes(addMinutes)}
+              </Button>
+            </>
+          ) : (
+            <Button loading={loading} disabled={addMinutes === 0} onClick={() => void submit()}>
+              {addMinutes === 0 ? 'Pilih durasi' : fromMember ? `Tambah ${Fmt.minutes(addMinutes)} dari saldo member` : `Tambah ${Fmt.minutes(addMinutes)} · ${Fmt.rupiah(addPrice)}`}
+            </Button>
+          )}
         </>
       }
     >

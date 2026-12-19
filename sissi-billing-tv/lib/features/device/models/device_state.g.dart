@@ -31,6 +31,9 @@ _DeviceState _$DeviceStateFromJson(Map<String, dynamic> json) => _DeviceState(
           ?.map((e) => Product.fromJson(e as Map<String, dynamic>))
           .toList() ??
       const <Product>[],
+  tvBackground: json['tv_background'] == null
+      ? const TvBackground()
+      : TvBackground.fromJson(json['tv_background'] as Map<String, dynamic>),
   serverTime: DateTime.parse(json['server_time'] as String),
   serverUtcOffsetMinutes:
       (readUtcOffsetMinutes(json, 'server_utc_offset_minutes') as num?)
@@ -51,7 +54,22 @@ Map<String, dynamic> _$DeviceStateToJson(_DeviceState instance) =>
       'station': instance.station?.toJson(),
       'packages': instance.packages.map((e) => e.toJson()).toList(),
       'products': instance.products.map((e) => e.toJson()).toList(),
+      'tv_background': instance.tvBackground.toJson(),
       'server_time': instance.serverTime.toIso8601String(),
+    };
+
+_TvBackground _$TvBackgroundFromJson(Map<String, dynamic> json) =>
+    _TvBackground(
+      id: json['id'] as String? ?? '',
+      dim: (json['dim'] as num?)?.toInt() ?? 35,
+      imageVersion: (json['image_version'] as num?)?.toInt() ?? 0,
+    );
+
+Map<String, dynamic> _$TvBackgroundToJson(_TvBackground instance) =>
+    <String, dynamic>{
+      'id': instance.id,
+      'dim': instance.dim,
+      'image_version': instance.imageVersion,
     };
 
 _Station _$StationFromJson(Map<String, dynamic> json) => _Station(
@@ -151,6 +169,8 @@ _Session _$SessionFromJson(Map<String, dynamic> json) => _Session(
   rentalAmount: (json['rental_amount'] as num?)?.toInt() ?? 0,
   fnbAmount: (json['fnb_amount'] as num?)?.toInt() ?? 0,
   totalAmount: (json['total_amount'] as num?)?.toInt() ?? 0,
+  prepaid: json['prepaid'] as bool? ?? false,
+  amountDue: (json['amount_due'] as num?)?.toInt(),
   note: json['note'] as String? ?? '',
   orders:
       (json['orders'] as List<dynamic>?)
@@ -182,6 +202,8 @@ Map<String, dynamic> _$SessionToJson(_Session instance) => <String, dynamic>{
   'rental_amount': instance.rentalAmount,
   'fnb_amount': instance.fnbAmount,
   'total_amount': instance.totalAmount,
+  'prepaid': instance.prepaid,
+  'amount_due': instance.amountDue,
   'note': instance.note,
   'orders': instance.orders.map((e) => e.toJson()).toList(),
   'server_time': instance.serverTime.toIso8601String(),

@@ -7,6 +7,7 @@ import 'package:sissi_billing_owner/features/settings/qr_links_sheet.dart';
 import 'package:sissi_billing_owner/features/settings/qris_card.dart';
 import 'package:sissi_billing_owner/features/settings/settings_page.dart';
 import 'package:sissi_billing_owner/features/settings/users_page.dart';
+import 'package:sissi_billing_owner/shared/widgets/button.dart';
 
 import 'support/app_harness.dart';
 
@@ -92,7 +93,25 @@ void main() {
       'loyalty_point_value_rp': 500,
       'enable_console': true,
       'enable_pc': false,
+      'prepay_packages': false,
     });
+    await _close(tester);
+  });
+
+  testWidgets('pilih background TV bawaan lalu simpan', (tester) async {
+    final server = await pumpPage(
+      tester,
+      const SettingsPage(),
+      size: const Size(411, 4200),
+      replies: {'PUT /settings/tv-background': null},
+    );
+    await _tap(tester, find.text('Senja'));
+    await _tap(tester, find.widgetWithText(AppButton, 'Simpan'));
+    final put = server.calls.singleWhere(
+      (c) => c.key == 'PUT /settings/tv-background',
+    );
+    expect(put.body, {'background': 'senja', 'dim': 35, 'image': ''});
+    expect(tester.takeException(), isNull);
     await _close(tester);
   });
 
@@ -107,6 +126,10 @@ void main() {
     expect(find.text('Hanya pemilik yang bisa mengubah'), findsOneWidget);
     expect(find.text('Simpan pengaturan'), findsNothing);
     expect(find.text('Upload QRIS'), findsNothing);
+    expect(
+      find.text('Hanya pemilik yang bisa mengganti background TV.'),
+      findsOneWidget,
+    );
     expect(find.text('Sinkron cloud'), findsNothing);
     expect(
       server.calls.map((c) => c.key),

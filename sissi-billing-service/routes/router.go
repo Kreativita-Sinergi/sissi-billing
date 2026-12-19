@@ -174,6 +174,7 @@ func NewRouter(workerCtx context.Context, db *pgxpool.Pool, version, httpPort st
 	device.PUT("/specs", deviceController.ReportSpecs)
 	device.PUT("/tv-control/result", deviceController.TvControlResult)
 	device.GET("/ws", deviceController.DeviceSocket)
+	device.GET("/tv-background", catalogController.DeviceTvBackground)
 
 	// ── Monitor kasir (Windows) ──────────────────────────────────────────
 	auth := api.Group("", middleware.AuthorizeJWT(jwtService, tenantService))
@@ -199,6 +200,7 @@ func NewRouter(workerCtx context.Context, db *pgxpool.Pool, version, httpPort st
 	auth.POST("/sessions/:id/orders", sessionController.AddOrder)
 	auth.DELETE("/sessions/:id/orders/:orderId", sessionController.RemoveOrder)
 	auth.POST("/sessions/:id/checkout", sessionController.Checkout)
+	auth.POST("/sessions/:id/pay", sessionController.Pay)
 
 	// Server sempat mati: kasir memutuskan apakah waktu yang hilang diganti.
 	auth.GET("/outages", outageController.Pending)
@@ -213,6 +215,7 @@ func NewRouter(workerCtx context.Context, db *pgxpool.Pool, version, httpPort st
 	auth.GET("/rate-plans", catalogController.ListRatePlans)
 	auth.GET("/settings", catalogController.GetSetting)
 	auth.GET("/settings/qris", catalogController.GetQris)
+	auth.GET("/settings/tv-background", catalogController.GetTvBackground)
 
 	auth.GET("/devices", deviceController.List)
 	auth.POST("/devices/pair", deviceController.Pair)
@@ -289,6 +292,8 @@ func NewRouter(workerCtx context.Context, db *pgxpool.Pool, version, httpPort st
 	owner.PUT("/settings", catalogController.SaveSetting)
 	owner.PUT("/settings/qris", catalogController.SaveQris)
 	owner.DELETE("/settings/qris", catalogController.DeleteQris)
+	owner.PUT("/settings/tv-background", catalogController.SaveTvBackground)
+	owner.DELETE("/settings/tv-background/image", catalogController.DeleteTvImage)
 	owner.DELETE("/devices/:id", deviceController.Delete)
 
 	owner.GET("/users", authController.ListUsers)

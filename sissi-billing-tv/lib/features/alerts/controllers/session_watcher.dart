@@ -79,8 +79,8 @@ void sessionWatcher(Ref ref) {
     }
   }
 
-  void timeUp(String key) {
-    alerts.timeUp(key);
+  void timeUp(String key, {bool paid = false}) {
+    alerts.timeUp(key, paid: paid);
     if (tv.onConsole) unawaited(play.returnToApp());
   }
 
@@ -92,14 +92,15 @@ void sessionWatcher(Ref ref) {
     if (live == null) return;
     final id = live.session.id;
     final booked = live.session.bookedMinutes;
+    final paid = live.session.settled;
     if (live.isEnded) {
-      timeUp(alertKey(id, booked, 'timeup'));
+      timeUp(alertKey(id, booked, 'timeup'), paid: paid);
       return;
     }
     if (!live.isPackage || !live.isRunning) return;
     final remaining = live.remainingSeconds ?? 0;
     if (remaining <= 0) {
-      timeUp(alertKey(id, booked, 'timeup'));
+      timeUp(alertKey(id, booked, 'timeup'), paid: paid);
     } else if (live.isWarning) {
       // Sekali di batas peringatan, sekali lagi di menit terakhir.
       final last = live.minutesLeft <= 1 && live.warnSeconds > 60;

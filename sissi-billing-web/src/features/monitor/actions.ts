@@ -1,10 +1,12 @@
 import { api, errorMessage } from '@/api/client'
 import { qk } from '@/api/hooks'
 import { confirm } from '@/components/ui/confirm-store'
+import { Fmt } from '@/lib/format'
 import { toast } from '@/components/ui/toast'
 import { queryClient } from '@/lib/queryClient'
 import { useRealtime } from '@/store/realtime'
-import type { BillingMode, PaymentMethod, Session, Station, Transaction } from '@/types/api'
+import type { PayInput } from '@/components/PaymentDialog'
+import type { BillingMode, Session, Station, Transaction } from '@/types/api'
 import { useMonitorUi } from './store'
 
 // Semua aksi sesi dari layar Monitor (padanan SessionActions di Flutter).
@@ -48,61 +50,106 @@ export interface StartInput {
 
 const sid = (s: Station) => s.session?.id ?? ''
 
+/** Isi pembayaran (checkout / bayar di muka) untuk API. */
+const payBody = (i: PayInput) => ({
+  payment_method: i.method,
+  paid: i.paid,
+  discount: i.discount,
+  note: '',
+  ...(i.memberId ? { member_id: i.memberId } : {}),
+  ...(i.redeemPoints && i.redeemPoints > 0 ? { redeem_points: i.redeemPoints } : {}),
+})
+
+const startBody = (i: StartInput) => ({
+  billing_mode: i.mode,
+  ...(i.packageId ? { package_id: i.packageId } : {}),
+  ...(i.minutes ? { minutes: i.minutes } : {}),
+  ...(i.memberId ? { member_id: i.memberId } : {}),
+  ...(i.memberTime ? { use_member_time: true } : {}),
+  customer_name: i.customer ?? '',
+  note: i.note ?? '',
+})
+
+type ExtendInput = { packageId?: string; minutes?: number; memberTime?: boolean }
+
+const extendBody = (i: ExtendInput) =>
+  i.memberTime ? { use_member_time: true, minutes: i.minutes ?? 0 } : i.packageId ? { package_id: i.packageId } : { minutes: i.minutes }
+
+/**
+ * Aksi yang sekaligus menerima pembayaran (dipanggil dari PaymentDialog):
+ * galat dilempar supaya tampil di dialog, transaksi dikembalikan untuk struk.
+ */
+async function paid(station: Station, call: () => Promise<Station>): Promise<Transaction> {
+  const updated = await call()
+  useRealtime.getState().apply(updated)
+  if (station.session) void invalidateSession(station.session.id)
+  void queryClient.invalidateQueries({ queryKey: qk.products })
+  if (!updated.transaction) throw new Error('Server belum mendukung bayar di muka. Muat ulang halaman.')
+  return updated.transaction
+}
+
 export const sessionActions = {
   start: (s: Station, i: StartInput) =>
     run(
       s,
       () =>
-        api.post<Station>(`/stations/${s.id}/start`, {
-          billing_mode: i.mode,
-          ...(i.packageId ? { package_id: i.packageId } : {}),
-          ...(i.minutes ? { minutes: i.minutes } : {}),
-          ...(i.memberId ? { member_id: i.memberId } : {}),
-          ...(i.memberTime ? { use_member_time: true } : {}),
-          customer_name: i.customer ?? '',
-          note: i.note ?? '',
-        }),
+        api.post<Station>(`/stations/${s.id}/start`, startBody(i)),
       `${s.name} mulai main`,
       i.memberTime ? 'Saldo waktu member dipakai. Sisanya kembali bila dihentikan lebih awal.' : 'Layar TV sudah terbuka untuk pemain.',
     ),
 
-  extend: (s: Station, i: { packageId?: string; minutes?: number; memberTime?: boolean }) =>
-    run(
-      s,
-      () =>
-        api.post<Station>(
-          `/sessions/${sid(s)}/extend`,
-          i.memberTime ? { use_member_time: true, minutes: i.minutes ?? 0 } : i.packageId ? { package_id: i.packageId } : { minutes: i.minutes },
-        ),
-      `Waktu ${s.name} ditambah`,
-    ),
+  /** Bayar di muka lalu mulai (paket / durasi). */
+  startPaid: (s: Station, i: StartInput, pay: PayInput) =>
+    paid(s, () => api.post<Station>(`/stations/${s.id}/start`, { ...startBody(i), pay: payBody(pay) })),
+
+  extend: (s: Station, i: ExtendInput) =>
+    run(s, () => api.post<Station>(`/sessions/${sid(s)}/extend`, extendBody(i)), `Waktu ${s.name} ditambah`),
+
+  /** Tambah waktu dan langsung bayar kekurangannya. */
+  extendPaid: (s: Station, i: ExtendInput, pay: PayInput) =>
+    paid(s, () => api.post<Station>(`/sessions/${sid(s)}/extend`, { ...extendBody(i), pay: payBody(pay) })),
+
+  /** Lunasi kekurangan sesi tanpa menghentikannya. */
+  pay: (s: Station, pay: PayInput) => paid(s, () => api.post<Station>(`/sessions/${sid(s)}/pay`, payBody(pay))),
 
   pause: (s: Station) => run(s, () => api.post<Station>(`/sessions/${sid(s)}/pause`), `${s.name} dijeda`, 'Timer berhenti sampai dilanjutkan.'),
 
   resume: (s: Station) => run(s, () => api.post<Station>(`/sessions/${sid(s)}/resume`), `${s.name} lanjut main`),
 
   async stop(s: Station) {
+    const settled = !!s.session?.prepaid && (s.session.amount_due ?? 0) === 0
     const ok = await confirm({
       title: `Stop ${s.name}?`,
-      message: s.session?.member_minutes
-        ? 'Timer berhenti dan layar terkunci. Sisa waktu yang belum terpakai kembali ke saldo waktu member, bisa dipakai lain kali.'
-        : 'Timer berhenti dan layar TV terkunci. Tagihan dibekukan lalu bisa langsung dibayar.',
+      message: settled
+        ? 'Sesi ini sudah dibayar di muka. Timer berhenti, layar TV terkunci, dan stasiun langsung kosong. Sisa waktu tidak dikembalikan.'
+        : s.session?.member_minutes
+          ? 'Timer berhenti dan layar terkunci. Sisa waktu yang belum terpakai kembali ke saldo waktu member, bisa dipakai lain kali.'
+          : 'Timer berhenti dan layar TV terkunci. Tagihan dibekukan lalu bisa langsung dibayar.',
       confirmLabel: 'Stop sekarang',
     })
     if (!ok) return false
-    return run(s, () => api.post<Station>(`/sessions/${sid(s)}/stop`), `${s.name} dihentikan`, 'Tagihan dibekukan, siap dibayar.')
+    return settled
+      ? run(s, () => api.post<Station>(`/sessions/${sid(s)}/stop`), `${s.name} selesai`, 'Sudah dibayar di muka, stasiun kosong lagi.')
+      : run(s, () => api.post<Station>(`/sessions/${sid(s)}/stop`), `${s.name} dihentikan`, 'Tagihan dibekukan, siap dibayar.')
   },
 
   async cancel(s: Station) {
+    const paidAmount = s.session?.prepaid ? (s.session.paid_amount ?? 0) : 0
     const ok = await confirm({
-      title: 'Batalkan sesi tanpa tagihan?',
-      message: 'Dipakai bila salah mulai. Sesi dicatat sebagai batal, pesanan F&B dihapus dan stoknya dikembalikan.',
+      title: paidAmount > 0 ? 'Batalkan sesi yang sudah dibayar?' : 'Batalkan sesi tanpa tagihan?',
+      message:
+        paidAmount > 0
+          ? `Pembayaran di muka ikut dibatalkan: kembalikan uang ${Fmt.rupiah(paidAmount)} ke pelanggan (bayar pakai saldo member kembali otomatis). Pesanan F&B dihapus dan stoknya dikembalikan.`
+          : 'Dipakai bila salah mulai. Sesi dicatat sebagai batal, pesanan F&B dihapus dan stoknya dikembalikan.',
       confirmLabel: 'Batalkan sesi',
       danger: true,
     })
     if (!ok) return false
     const done = await run(s, () => api.post<Station>(`/sessions/${sid(s)}/cancel`), `Sesi ${s.name} dibatalkan`)
-    if (done) void queryClient.invalidateQueries({ queryKey: qk.products })
+    if (done) {
+      void queryClient.invalidateQueries({ queryKey: qk.products })
+      if (paidAmount > 0) void queryClient.invalidateQueries({ queryKey: qk.transactions })
+    }
     return done
   },
 
@@ -135,15 +182,7 @@ export const sessionActions = {
     }
   },
 
-  checkout: (session: Session, i: { method: PaymentMethod; paid: number; discount: number; memberId: string | null; redeemPoints?: number }) =>
-    api.post<Transaction>(`/sessions/${session.id}/checkout`, {
-      payment_method: i.method,
-      paid: i.paid,
-      discount: i.discount,
-      note: '',
-      ...(i.memberId ? { member_id: i.memberId } : {}),
-      ...(i.redeemPoints && i.redeemPoints > 0 ? { redeem_points: i.redeemPoints } : {}),
-    }),
+  checkout: (session: Session, i: PayInput) => api.post<Transaction>(`/sessions/${session.id}/checkout`, payBody(i)),
 
   async power(station: Station, action: 'on' | 'off') {
     try {

@@ -24,6 +24,7 @@ type SessionController interface {
 	AddOrder(ctx *gin.Context)
 	RemoveOrder(ctx *gin.Context)
 	Checkout(ctx *gin.Context)
+	Pay(ctx *gin.Context)
 }
 
 type sessionController struct{ service service.SessionService }
@@ -106,5 +107,12 @@ func (c *sessionController) Checkout(ctx *gin.Context) {
 	}
 	handleBody(ctx, http.StatusCreated, "Pembayaran berhasil", func(in request.CheckoutRequest) (response.TransactionResponse, error) {
 		return c.service.Checkout(ctx.Request.Context(), helper.GetActor(ctx), id, in)
+	})
+}
+
+// Pay: lunasi tagihan sesi tanpa menghentikannya (bayar di muka).
+func (c *sessionController) Pay(ctx *gin.Context) {
+	handleIDBody(ctx, "Pembayaran diterima", func(id uuid.UUID, in request.CheckoutRequest) (response.StationResponse, error) {
+		return c.service.Pay(ctx.Request.Context(), helper.GetActor(ctx), id, in)
 	})
 }

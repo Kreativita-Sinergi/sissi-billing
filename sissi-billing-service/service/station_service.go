@@ -175,12 +175,18 @@ func buildSessionView(sess entity.Session, orders []entity.SessionOrder, now tim
 		MemberMinutes: sess.MemberMinutes, MemberMinutesReturned: sess.MemberMinutesReturned,
 		Note: sess.Note, Orders: []response.SessionOrderResponse{}, ServerTime: now,
 	}
+	view.Prepaid, view.RentalPaid = sess.Prepaid, sess.RentalPaid
+	view.PaidAmount = min(sess.RentalPaid, view.RentalAmount)
 	for _, o := range orders {
 		mapped := mapper.SessionOrder(o)
 		view.FnbAmount += mapped.Subtotal
+		if mapped.Paid {
+			view.PaidAmount += mapped.Subtotal
+		}
 		view.Orders = append(view.Orders, mapped)
 	}
 	view.TotalAmount = view.RentalAmount + view.FnbAmount
+	view.AmountDue = max(0, view.TotalAmount-view.PaidAmount)
 	return view
 }
 

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:sissi_billing_owner/core/data/providers.dart';
 import 'package:sissi_billing_owner/core/models/models.dart';
 import 'package:sissi_billing_owner/core/theme/app_colors.dart';
 import 'package:sissi_billing_owner/core/theme/app_theme.dart';
@@ -295,6 +296,7 @@ class _SessionBody extends StatelessWidget {
                   Fmt.rupiah(v.total),
                   style: AppText.money.copyWith(fontSize: 18),
                 ),
+                if (session.prepaid) PaidPill(session),
               ],
             ),
           ),
@@ -429,6 +431,9 @@ class StationActions extends ConsumerWidget {
     );
     final a = ref.read(monitorActionsProvider.notifier);
     final session = s.session;
+    final prepay = ref.watch(
+      settingsProvider.select((v) => v.value?.prepayPackages ?? false),
+    );
     void start() => showSheet<void>(context, (_) => StartSheet(s));
     void extend() => showSheet<void>(context, (_) => ExtendSheet(s.id));
     Widget wide(
@@ -464,7 +469,15 @@ class StationActions extends ConsumerWidget {
                   Fmt.minutes(p.durationMinutes),
                   Icons.play_arrow_rounded,
                   i == 0 ? ButtonKind.primary : ButtonKind.soft,
-                  () => a.start(s, mode: 'package', packageId: p.id),
+                  () => prepay
+                      ? showStartPayment(
+                          context,
+                          ref,
+                          s,
+                          lines: packageLines(p),
+                          packageId: p.id,
+                        )
+                      : a.start(s, mode: 'package', packageId: p.id),
                 ),
               Tooltip(
                 message: 'Paket lain, argo, atau durasi bebas',
@@ -489,7 +502,7 @@ class StationActions extends ConsumerWidget {
         Expanded(
           flex: 2,
           child: AppButton(
-            'Bayar ${Fmt.rupiah(session.totalAmount)}',
+            'Bayar ${Fmt.rupiah(session.liveDue())}',
             small: true,
             icon: Icons.account_balance_wallet_outlined,
             onPressed: busy ? null : () => showCheckout(context, ref, s),
@@ -523,5 +536,19 @@ class StationActions extends ConsumerWidget {
       ];
     }
     return Row(spacing: 6, children: buttons);
+  }
+}
+
+/// Sesi bayar di muka: lunas, atau masih ada kekurangan.
+class PaidPill extends StatelessWidget {
+  const PaidPill(this.session, {super.key});
+  final PlaySession session;
+
+  @override
+  Widget build(BuildContext context) {
+    final due = session.amountDue ?? 0;
+    return due > 0
+        ? Pill('Kurang ${Fmt.rupiahCompact(due)}', tone: Tone.warning)
+        : const Pill('Lunas', tone: Tone.success);
   }
 }

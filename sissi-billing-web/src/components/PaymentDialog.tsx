@@ -49,13 +49,17 @@ export function PaymentDialog(props: {
   lines: BillLine[]
   /** Member yang sudah terhubung ke sesi (bisa diganti saat bayar pakai saldo). */
   memberId?: string | null
+  /** Catatan di bawah rincian (mis. yang sudah dibayar di muka). */
+  footnote?: string
+  /** Label tombol bayar; default "Terima Rp…". */
+  payLabel?: string
   onPay: (input: PayInput) => Promise<Transaction>
   onDone?: (trx: Transaction) => void
 }) {
   return props.open ? <PaymentBody {...props} /> : null
 }
 
-function PaymentBody({ onOpenChange, title, subtitle, lines, memberId: initialMember, onPay, onDone }: Parameters<typeof PaymentDialog>[0]) {
+function PaymentBody({ onOpenChange, title, subtitle, lines, memberId: initialMember, footnote, payLabel, onPay, onDone }: Parameters<typeof PaymentDialog>[0]) {
   const qc = useQueryClient()
   const settings = useSettings().data
   const qris = useQris(!!settings?.has_qris).data?.image
@@ -150,7 +154,7 @@ function PaymentBody({ onOpenChange, title, subtitle, lines, memberId: initialMe
       actions={
         <>
           <Button variant="outline" onClick={close} disabled={loading}>Batal</Button>
-          <Button size="lg" loading={loading} onClick={pay}>Terima {Fmt.rupiah(total)}</Button>
+          <Button size="lg" loading={loading} onClick={pay}>{payLabel ? `${payLabel} · ${Fmt.rupiah(total)}` : `Terima ${Fmt.rupiah(total)}`}</Button>
         </>
       }
     >
@@ -177,6 +181,7 @@ function PaymentBody({ onOpenChange, title, subtitle, lines, memberId: initialMe
             <span className="text-[15px] font-extrabold">Total</span>
             <span className="tabular text-[24px] font-extrabold text-primary">{Fmt.rupiah(total)}</span>
           </div>
+          {footnote ? <p className="mt-2 rounded-xl bg-success-light px-3 py-2 text-[12.5px] font-semibold text-success">{footnote}</p> : null}
         </div>
 
         <div className="space-y-4">

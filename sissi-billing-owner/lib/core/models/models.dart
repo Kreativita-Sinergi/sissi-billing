@@ -122,6 +122,7 @@ class Settings {
     this.loyaltyPointValueRp = 500,
     this.enableConsole = true,
     this.enablePc = true,
+    this.prepayPackages = false,
     this.hasQris = false,
     this.qrisUpdatedAt,
   });
@@ -143,9 +144,38 @@ class Settings {
   final int loyaltyPointValueRp;
   final bool enableConsole;
   final bool enablePc;
+
+  /// Kasir meminta bayar dulu saat memulai paket.
+  final bool prepayPackages;
   final bool hasQris;
   final DateTime? qrisUpdatedAt;
   final DateTime updatedAt;
+}
+
+/// GET/PUT /settings/tv-background.
+@JsonSerializable(createToJson: false)
+class TvBackground {
+  const TvBackground({
+    this.background = '',
+    this.dim = 35,
+    this.image = '',
+    this.imageUpdatedAt,
+    this.presets = const [],
+  });
+
+  factory TvBackground.fromJson(Map<String, dynamic> json) =>
+      _$TvBackgroundFromJson(json);
+
+  /// '' = animasi bawaan, id gambar bawaan (lihat [presets]), atau 'custom'.
+  final String background;
+
+  /// Persen lapisan gelap di atas gambar (0–80).
+  final int dim;
+
+  /// Data URL gambar upload ('' = belum ada).
+  final String image;
+  final DateTime? imageUpdatedAt;
+  final List<String> presets;
 }
 
 @JsonSerializable(createToJson: false)
@@ -322,6 +352,7 @@ class SessionOrder {
     this.subtotal = 0,
     this.note = '',
     this.isCombo = false,
+    this.paid = false,
   });
 
   factory SessionOrder.fromJson(Map<String, dynamic> json) =>
@@ -335,6 +366,9 @@ class SessionOrder {
   final int subtotal;
   final String note;
   final bool isCombo;
+
+  /// Sudah masuk transaksi (dibayar di muka / bayar sebagian).
+  final bool paid;
   final DateTime createdAt;
 }
 
@@ -393,6 +427,10 @@ class PlaySession {
     this.rentalAmount = 0,
     this.fnbAmount = 0,
     this.totalAmount = 0,
+    this.prepaid = false,
+    this.rentalPaid = 0,
+    this.paidAmount = 0,
+    this.amountDue,
     this.note = '',
     this.orders = const [],
     this.events = const [],
@@ -426,6 +464,16 @@ class PlaySession {
   final int rentalAmount;
   final int fnbAmount;
   final int totalAmount;
+
+  /// Dibayar di muka: selesai sendiri saat waktu habis bila [amountDue] 0.
+  final bool prepaid;
+
+  /// Sewa yang sudah dibayar.
+  final int rentalPaid;
+
+  /// Bagian [totalAmount] yang sudah dibayar dan sisanya (null = server lama).
+  final int paidAmount;
+  final int? amountDue;
   final String note;
   final List<SessionOrder> orders;
   final List<SessionEvent> events;
@@ -481,6 +529,7 @@ class Station {
     this.status = '',
     this.device,
     this.session,
+    this.transaction,
   });
 
   factory Station.fromJson(Map<String, dynamic> json) =>
@@ -512,6 +561,10 @@ class Station {
   final DeviceBrief? device;
   final PlaySession? session;
   final DateTime serverTime;
+
+  /// Hanya pada jawaban mulai / tambah waktu / bayar yang sekaligus menerima
+  /// pembayaran (untuk struk).
+  final Transaction? transaction;
 }
 
 @JsonSerializable(createToJson: false)

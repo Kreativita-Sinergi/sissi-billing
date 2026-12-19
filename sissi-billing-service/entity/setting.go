@@ -21,7 +21,18 @@ type Setting struct {
 	// dipakai rental ini (minimal salah satu menyala).
 	EnableConsole bool
 	EnablePc      bool
-	HasQris       bool
-	QrisUpdatedAt *time.Time
-	UpdatedAt     time.Time
+	// PrepayPackages: kasir meminta bayar dulu sebelum sesi paket dimulai.
+	PrepayPackages bool
+	HasQris        bool
+	QrisUpdatedAt  *time.Time
+	// TvBackground: "" = animasi bawaan, id gambar bawaan (mis. "nebula"),
+	// atau TvBackgroundCustom = gambar upload rental.
+	TvBackground    string
+	TvBackgroundDim int
+	// TvImageUpdatedAt: kapan gambar upload terakhir diganti (nil = belum ada).
+	TvImageUpdatedAt *time.Time
+	UpdatedAt        time.Time
 }
+
+// TvBackgroundCustom: background layar TV memakai gambar upload rental.
+const TvBackgroundCustom = "custom"

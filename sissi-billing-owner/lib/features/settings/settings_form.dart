@@ -29,6 +29,7 @@ Json settingsBody(Settings s) => {
   'loyalty_point_value_rp': s.loyaltyPointValueRp,
   'enable_console': s.enableConsole,
   'enable_pc': s.enablePc,
+  'prepay_packages': s.prepayPackages,
 };
 
 /// Profil & operasional rental. Hanya pemilik yang bisa menyimpan. Beri `key`
@@ -198,6 +199,15 @@ class _SettingsFormState extends ConsumerState<SettingsForm> {
                 'Minimal satu jenis harus menyala.',
                 style: AppText.caption,
               ),
+          ]),
+          _box([
+            SwitchRow(
+              title: 'Paket dibayar di muka',
+              subtitle:
+                  'Tombol paket di Monitor langsung membuka pembayaran; sesi mulai setelah lunas dan selesai sendiri saat waktunya habis. Argo tetap bayar di akhir.',
+              value: _bool('prepay_packages'),
+              onChanged: on ? (v) => _set('prepay_packages', v) : null,
+            ),
           ]),
           _minutes(
             'warn_before_minutes',

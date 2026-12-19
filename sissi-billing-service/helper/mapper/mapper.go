@@ -43,7 +43,9 @@ func Setting(s entity.Setting) response.SettingResponse {
 		LoyaltyPointValueRp:   s.LoyaltyPointValueRp,
 		EnableConsole:         s.EnableConsole,
 		EnablePc:              s.EnablePc,
-		HasQris:               s.HasQris, QrisUpdatedAt: s.QrisUpdatedAt, UpdatedAt: s.UpdatedAt,
+		PrepayPackages:        s.PrepayPackages,
+		HasQris:               s.HasQris, QrisUpdatedAt: s.QrisUpdatedAt,
+		TvBackground: s.TvBackground, TvBackgroundDim: s.TvBackgroundDim, UpdatedAt: s.UpdatedAt,
 	}
 }
 
@@ -100,7 +102,7 @@ func Product(p entity.Product, soldToday int) response.ProductResponse {
 func SessionOrder(o entity.SessionOrder) response.SessionOrderResponse {
 	return response.SessionOrderResponse{
 		Id: o.Id, ProductId: o.ProductId, ProductName: o.ProductName, Price: o.Price, Qty: o.Qty,
-		Subtotal: o.Price * int64(o.Qty), Note: o.Note, IsCombo: o.IsCombo, CreatedAt: o.CreatedAt,
+		Subtotal: o.Price * int64(o.Qty), Note: o.Note, IsCombo: o.IsCombo, Paid: o.TransactionId != nil, CreatedAt: o.CreatedAt,
 	}
 }
 

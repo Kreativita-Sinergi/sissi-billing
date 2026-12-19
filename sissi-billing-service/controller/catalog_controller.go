@@ -18,6 +18,10 @@ type CatalogController interface {
 	GetQris(ctx *gin.Context)
 	SaveQris(ctx *gin.Context)
 	DeleteQris(ctx *gin.Context)
+	GetTvBackground(ctx *gin.Context)
+	SaveTvBackground(ctx *gin.Context)
+	DeleteTvImage(ctx *gin.Context)
+	DeviceTvBackground(ctx *gin.Context)
 	ListRatePlans(ctx *gin.Context)
 	CreateRatePlan(ctx *gin.Context)
 	UpdateRatePlan(ctx *gin.Context)
@@ -64,6 +68,41 @@ func (c *catalogController) DeleteQris(ctx *gin.Context) {
 		return
 	}
 	ctx.JSON(http.StatusOK, helper.BuildResponse(true, "QRIS dihapus", gin.H{}))
+}
+
+func (c *catalogController) GetTvBackground(ctx *gin.Context) {
+	handleList(ctx, func() (response.TvBackgroundResponse, error) { return c.service.GetTvBackground(ctx.Request.Context()) })
+}
+
+func (c *catalogController) SaveTvBackground(ctx *gin.Context) {
+	handleBody(ctx, http.StatusOK, "Background TV disimpan", func(in request.TvBackgroundRequest) (response.TvBackgroundResponse, error) {
+		return c.service.SaveTvBackground(ctx.Request.Context(), in)
+	})
+}
+
+func (c *catalogController) DeleteTvImage(ctx *gin.Context) {
+	res, err := c.service.DeleteTvImage(ctx.Request.Context())
+	if err != nil {
+		helper.RespondError(ctx, err, "")
+		return
+	}
+	ctx.JSON(http.StatusOK, helper.BuildResponse(true, "Gambar background dihapus", res))
+}
+
+// DeviceTvBackground mengirim gambar background upload apa adanya ke TV.
+// TV memanggilnya dengan ?v=<image_version>, jadi boleh di-cache lama.
+func (c *catalogController) DeviceTvBackground(ctx *gin.Context) {
+	if currentDevice(ctx).TenantId == nil {
+		helper.RespondError(ctx, helper.NewNotFound("TV belum dipasangkan"), "")
+		return
+	}
+	img, mime, err := c.service.TvImage(ctx.Request.Context())
+	if err != nil {
+		helper.RespondError(ctx, err, "")
+		return
+	}
+	ctx.Header("Cache-Control", "private, max-age=31536000, immutable")
+	ctx.Data(http.StatusOK, mime, img)
 }
 
 func (c *catalogController) ListRatePlans(ctx *gin.Context) {

@@ -188,68 +188,91 @@ func (s *transactionService) Void(ctx context.Context, actor helper.Actor, id uu
 	var trx entity.Transaction
 	var items []entity.TransactionItem
 	err := s.tx.Do(ctx, func(ctx context.Context) error {
-		var err error
-		trx, err = s.transactions.Void(ctx, id)
-		if repository.IsNoRows(err) {
-			return helper.NewConflict("Transaksi tidak ditemukan atau sudah dibatalkan")
-		}
-		if err != nil {
-			return err
-		}
-		if items, err = s.transactions.FindItems(ctx, id); err != nil {
-			return err
-		}
-		for _, it := range items {
-			if it.ProductId != nil {
-				if err := s.products.AdjustStock(ctx, *it.ProductId, it.Qty); err != nil {
-					return err
-				}
-			}
-		}
-		if err := voidMemberTime(ctx, s.members, trx, actor.Name); err != nil {
-			return err
-		}
-		// Dibayar pakai saldo atau ada poin loyalitas: kembalikan saldo & koreksi poin.
-		if trx.MemberId != nil && (trx.PaymentMethod == entity.PaymentBalance || trx.PointsEarned > 0 || trx.PointsRedeemed > 0) {
-			m, err := s.members.FindForUpdate(ctx, *trx.MemberId)
+		if cur, err := s.transactions.FindById(ctx, id); err == nil && cur.SessionId != nil {
+			// Bayar di muka: sesinya masih main. Membatalkan transaksinya saja
+			// membuat sesi dianggap lunas padahal uangnya dikembalikan.
+			active, err := s.transactions.SessionActive(ctx, *cur.SessionId)
 			if err != nil {
 				return err
 			}
-			if trx.PaymentMethod == entity.PaymentBalance {
-				m.Balance += trx.Total
-				if _, err := s.members.ApplyLedger(ctx, m, entity.MemberLedger{
-					Type: entity.LedgerRefund, Amount: trx.Total, BalanceAfter: m.Balance, PaymentMethod: entity.PaymentBalance,
-					TransactionId: &trx.Id, Note: "Batal " + trx.Number, UserName: actor.Name,
-				}); err != nil {
-					return err
-				}
-			}
-			deltaPts := trx.PointsRedeemed - trx.PointsEarned
-			if deltaPts != 0 {
-				nextPts := m.LoyaltyPoints + deltaPts
-				if nextPts < 0 {
-					deltaPts = -m.LoyaltyPoints
-					nextPts = 0
-				}
-				m.LoyaltyPoints = nextPts
-				if deltaPts != 0 {
-					if _, err := s.members.ApplyPoints(ctx, m, entity.MemberPointLedger{
-						TransactionId: &trx.Id,
-						Delta:         deltaPts,
-						BalanceAfter:  m.LoyaltyPoints,
-						Kind:          entity.PointVoidRefund,
-						Note:          "Pembatalan " + trx.Number,
-						UserName:      actor.Name,
-					}); err != nil {
-						return err
-					}
-				}
+			if active {
+				return helper.NewConflict("Sesi transaksi ini masih berjalan. Batalkan sesinya dari Monitor; pembayarannya ikut dibatalkan.")
 			}
 		}
-		return nil
+		var err error
+		trx, items, err = voidTransaction(ctx, s.transactions, s.products, s.members, id, actor.Name, true)
+		return err
 	})
 	if err != nil {
 		return response.TransactionResponse{}, err
 	}
 	return mapper.Transaction(trx, items), nil
+}
+
+// voidTransaction membatalkan transaksi lunas: saldo member dikembalikan,
+// poin dikoreksi, saldo waktu dibatalkan, dan (restoreStock) stok produknya
+// dikembalikan. Panggil di dalam transaksi database.
+func voidTransaction(ctx context.Context, transactions repository.TransactionRepository, products repository.ProductRepository,
+	members repository.MemberRepository, id uuid.UUID, user string, restoreStock bool) (entity.Transaction, []entity.TransactionItem, error) {
+	trx, err := transactions.Void(ctx, id)
+	if repository.IsNoRows(err) {
+		return trx, nil, helper.NewConflict("Transaksi tidak ditemukan atau sudah dibatalkan")
+	}
+	if err != nil {
+		return trx, nil, err
+	}
+	items, err := transactions.FindItems(ctx, id)
+	if err != nil {
+		return trx, nil, err
+	}
+	if restoreStock {
+		for _, it := range items {
+			if it.ProductId != nil {
+				if err := products.AdjustStock(ctx, *it.ProductId, it.Qty); err != nil {
+					return trx, nil, err
+				}
+			}
+		}
+	}
+	if err := voidMemberTime(ctx, members, trx, user); err != nil {
+		return trx, nil, err
+	}
+	// Dibayar pakai saldo atau ada poin loyalitas: kembalikan saldo & koreksi poin.
+	if trx.MemberId != nil && (trx.PaymentMethod == entity.PaymentBalance || trx.PointsEarned > 0 || trx.PointsRedeemed > 0) {
+		m, err := members.FindForUpdate(ctx, *trx.MemberId)
+		if err != nil {
+			return trx, nil, err
+		}
+		if trx.PaymentMethod == entity.PaymentBalance {
+			m.Balance += trx.Total
+			if _, err := members.ApplyLedger(ctx, m, entity.MemberLedger{
+				Type: entity.LedgerRefund, Amount: trx.Total, BalanceAfter: m.Balance, PaymentMethod: entity.PaymentBalance,
+				TransactionId: &trx.Id, Note: "Batal " + trx.Number, UserName: user,
+			}); err != nil {
+				return trx, nil, err
+			}
+		}
+		deltaPts := trx.PointsRedeemed - trx.PointsEarned
+		if deltaPts != 0 {
+			nextPts := m.LoyaltyPoints + deltaPts
+			if nextPts < 0 {
+				deltaPts = -m.LoyaltyPoints
+				nextPts = 0
+			}
+			m.LoyaltyPoints = nextPts
+			if deltaPts != 0 {
+				if _, err := members.ApplyPoints(ctx, m, entity.MemberPointLedger{
+					TransactionId: &trx.Id,
+					Delta:         deltaPts,
+					BalanceAfter:  m.LoyaltyPoints,
+					Kind:          entity.PointVoidRefund,
+					Note:          "Pembatalan " + trx.Number,
+					UserName:      user,
+				}); err != nil {
+					return trx, nil, err
+				}
+			}
+		}
+	}
+	return trx, items, nil
 }

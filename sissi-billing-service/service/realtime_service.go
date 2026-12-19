@@ -169,6 +169,7 @@ func (s *realtimeService) DeviceState(ctx context.Context, device entity.Device)
 	}
 	state.BusinessName, state.IdleMessage, state.WarnBeforeMinutes = setting.BusinessName, setting.IdleMessage, setting.WarnBeforeMinutes
 	state.PcOfflineGraceMinutes = setting.PcOfflineGraceMinutes
+	state.TvBackground = effectiveTvBackground(setting)
 	if device.StationId == nil {
 		return state, nil
 	}

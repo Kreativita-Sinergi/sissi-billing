@@ -56,4 +56,8 @@ extension LiveSession on PlaySession {
   }
 
   int liveTotal([DateTime? now]) => liveRental(now) + fnbAmount;
+
+  /// Tagihan yang belum dibayar: seluruh tagihan untuk sesi biasa, sisa
+  /// kekurangan dari server untuk sesi bayar di muka.
+  int liveDue([DateTime? now]) => prepaid ? amountDue ?? 0 : liveTotal(now);
 }

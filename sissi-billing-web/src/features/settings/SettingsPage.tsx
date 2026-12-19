@@ -21,6 +21,7 @@ import { CloudSyncCard } from './CloudSyncCard'
 import { PrinterCard } from './PrinterCard'
 import { QrisCard } from './QrisCard'
 import { SettingsForm } from './SettingsForm'
+import { TvBackgroundCard } from './TvBackgroundCard'
 import { QrLinksDialog } from '@/components/QrLinksDialog'
 
 const rise = (delay: number) => ({ initial: { opacity: 0, y: 10 }, animate: { opacity: 1, y: 0 }, transition: { delay, duration: 0.35 } })
@@ -46,9 +47,14 @@ export default function SettingsPage() {
         <ErrorState message={errorMessage(q.error)} onRetry={() => void q.refetch()} />
       ) : (
         <div className="grid grid-cols-1 items-start gap-[18px] @4xl:grid-cols-5">
-          <motion.div {...rise(0)} className="@4xl:col-span-3">
-            <SettingsForm key={q.data.updated_at} setting={q.data} enabled={owner} />
-          </motion.div>
+          <div className="space-y-[18px] @4xl:col-span-3">
+            <motion.div {...rise(0)}>
+              <SettingsForm key={q.data.updated_at} setting={q.data} enabled={owner} />
+            </motion.div>
+            <motion.div {...rise(0.05)}>
+              <TvBackgroundCard />
+            </motion.div>
+          </div>
           <div className="space-y-[18px] @4xl:col-span-2">
             {owner ? (
               <motion.div {...rise(0.04)}>

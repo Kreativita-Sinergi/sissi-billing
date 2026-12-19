@@ -39,6 +39,9 @@ abstract class DeviceState with _$DeviceState {
     Station? station,
     @Default(<RentalPackage>[]) List<RentalPackage> packages,
     @Default(<Product>[]) List<Product> products,
+
+    /// Background layar pilihan rental.
+    @Default(TvBackground()) TvBackground tvBackground,
     required DateTime serverTime,
 
     /// Zona waktu server (menit dari UTC), dibaca dari string `server_time`.
@@ -64,6 +67,48 @@ int? parseUtcOffsetMinutes(String iso) {
   if (match == null) return null;
   final minutes = int.parse(match.group(2)!) * 60 + int.parse(match.group(3)!);
   return match.group(1) == '-' ? -minutes : minutes;
+}
+
+/// `DeviceTvBackground` — background layar TV pilihan rental.
+@freezed
+abstract class TvBackground with _$TvBackground {
+  const factory TvBackground({
+    /// '' = animasi bawaan, id gambar bawaan (`assets/backgrounds/<id>.jpg`),
+    /// atau [TvBackground.custom] = gambar upload rental.
+    @Default('') String id,
+
+    /// Persen lapisan gelap di atas gambar (0–80).
+    @Default(35) int dim,
+
+    /// Versi gambar upload; berubah setiap gambarnya diganti.
+    @Default(0) int imageVersion,
+  }) = _TvBackground;
+
+  const TvBackground._();
+
+  factory TvBackground.fromJson(Map<String, dynamic> json) =>
+      _$TvBackgroundFromJson(json);
+
+  static const custom = 'custom';
+
+  /// Gambar bawaan yang ada di aplikasi ini. Id lain (dari server yang lebih
+  /// baru) tampil sebagai animasi bawaan.
+  static const presets = {
+    'nebula',
+    'retro',
+    'senja',
+    'samudra',
+    'pegunungan',
+    'kota',
+    'karbon',
+    'aurora',
+  };
+
+  bool get isCustom => id == custom && imageVersion > 0;
+
+  /// Aset gambar bawaan, atau null bila bukan gambar bawaan yang dikenal.
+  String? get presetAsset =>
+      presets.contains(id) ? 'assets/backgrounds/$id.jpg' : null;
 }
 
 @freezed
@@ -141,6 +186,10 @@ abstract class Session with _$Session {
     @Default(0) int rentalAmount,
     @Default(0) int fnbAmount,
     @Default(0) int totalAmount,
+
+    /// Dibayar di muka di kasir; [amountDue] = kekurangan yang belum dibayar.
+    @Default(false) bool prepaid,
+    int? amountDue,
     @Default('') String note,
     @Default(<SessionOrder>[]) List<SessionOrder> orders,
     required DateTime serverTime,
@@ -152,6 +201,9 @@ abstract class Session with _$Session {
       _$SessionFromJson(json);
 
   bool get isPackage => billingMode == BillingMode.package;
+
+  /// Sudah lunas dibayar di muka: saat waktu habis tidak perlu ke kasir.
+  bool get settled => prepaid && (amountDue ?? 0) == 0;
 
   /// Nama sewa paket untuk layar. Setelah "Tambah waktu", nama paket awal
   /// ("1 Jam") tidak lagi cocok dengan durasinya, jadi yang tampil total

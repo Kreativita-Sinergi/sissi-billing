@@ -8,6 +8,7 @@ import type { Device, Member, Product, Qris, RatePlan, RentalPackage, Settings, 
 export const qk = {
   settings: ['settings'] as const,
   qris: ['settings', 'qris'] as const,
+  tvBackground: ['settings', 'tv-background'] as const,
   shiftCurrent: ['shift', 'current'] as const,
   shifts: ['shifts'] as const,
   packages: ['packages'] as const,

@@ -57,6 +57,8 @@ type SettingRequest struct {
 	// Billing PlayStation / PC warnet menyala. nil = tidak diubah.
 	EnableConsole *bool `json:"enable_console"`
 	EnablePc      *bool `json:"enable_pc"`
+	// Paket dibayar di muka di kasir. nil = tidak diubah.
+	PrepayPackages *bool `json:"prepay_packages"`
 }
 
 type RatePlanRequest struct {
@@ -132,6 +134,9 @@ type StartSessionRequest struct {
 	// UseMemberTime: main memakai saldo waktu member (billing_mode package).
 	// Minutes = menit yang diambil; 0 = seluruh saldo waktu member.
 	UseMemberTime bool `json:"use_member_time"`
+	// Pay: bayar di muka (hanya paket / durasi). Transaksi dibuat saat
+	// sesi dimulai, dan sesi selesai sendiri saat waktunya habis.
+	Pay *CheckoutRequest `json:"pay"`
 }
 
 type ExtendSessionRequest struct {
@@ -143,6 +148,8 @@ type ExtendSessionRequest struct {
 	// UseMemberTime: tambah waktu dari saldo waktu member sesi ini
 	// (Minutes 0 = seluruh saldonya).
 	UseMemberTime bool `json:"use_member_time"`
+	// Pay: waktu tambahan (dan pesanan yang belum dibayar) langsung dibayar.
+	Pay *CheckoutRequest `json:"pay"`
 }
 
 // BuyMemberTimeRequest: member membeli saldo waktu main (paket atau menit bebas).
@@ -359,6 +366,16 @@ type BookingRequest struct {
 	DurationMinutes int        `json:"duration_minutes" binding:"required,min=15,max=1440"`
 	PackageId       *uuid.UUID `json:"package_id"`
 	Note            string     `json:"note"`
+}
+
+// TvBackgroundRequest: PUT /settings/tv-background.
+type TvBackgroundRequest struct {
+	// "" = animasi bawaan, id gambar bawaan, atau "custom" = gambar upload.
+	Background string `json:"background"`
+	Dim        int    `json:"dim" binding:"min=0,max=80"`
+	// Image: data URL gambar baru (JPG / PNG / WebP). Kosong = gambar
+	// tersimpan tidak diubah.
+	Image string `json:"image"`
 }
 
 type QrisRequest struct {

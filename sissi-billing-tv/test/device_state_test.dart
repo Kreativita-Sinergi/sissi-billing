@@ -54,6 +54,29 @@ void main() {
       expect(state.products.first.stock, isNotNull);
     });
 
+    test('prepaid session: settled only when nothing is owed', () {
+      final at = DateTime.utc(2026, 12, 19);
+      expect(Session(startedAt: at, serverTime: at).settled, isFalse);
+      expect(
+        Session(
+          startedAt: at,
+          serverTime: at,
+          prepaid: true,
+          amountDue: 0,
+        ).settled,
+        isTrue,
+      );
+      expect(
+        Session(
+          startedAt: at,
+          serverTime: at,
+          prepaid: true,
+          amountDue: 5000,
+        ).settled,
+        isFalse,
+      );
+    });
+
     test('Go nil slices (null) become empty lists', () {
       final state = DeviceState.fromJson({
         'device_id': 'x',
@@ -118,7 +141,15 @@ void main() {
           'type': 'timeup',
           'data': {'session_id': 'abc', 'station_name': 'TV 03'},
         }),
-        isA<TimeUpEvent>(),
+        isA<TimeUpEvent>().having((e) => e.paid, 'paid', isFalse),
+      );
+      // Bayar di muka: sesi langsung selesai, TV tidak menyuruh ke kasir.
+      expect(
+        parse({
+          'type': 'timeup',
+          'data': {'session_id': 'abc', 'paid': true},
+        }),
+        isA<TimeUpEvent>().having((e) => e.paid, 'paid', isTrue),
       );
       final id = parse({
         'type': 'identify',

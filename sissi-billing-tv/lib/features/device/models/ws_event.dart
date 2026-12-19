@@ -28,6 +28,7 @@ sealed class WsEvent {
         return TimeUpEvent(
           sessionId: map['session_id'] as String? ?? '',
           stationName: map['station_name'] as String? ?? '',
+          paid: map['paid'] == true,
         );
       case 'identify':
         return IdentifyEvent(map['name'] as String? ?? '');
@@ -83,9 +84,16 @@ class WarningEvent extends WsEvent {
 }
 
 class TimeUpEvent extends WsEvent {
-  const TimeUpEvent({required this.sessionId, required this.stationName});
+  const TimeUpEvent({
+    required this.sessionId,
+    required this.stationName,
+    this.paid = false,
+  });
   final String sessionId;
   final String stationName;
+
+  /// Sesi sudah lunas dibayar di muka dan langsung selesai.
+  final bool paid;
 }
 
 class IdentifyEvent extends WsEvent {

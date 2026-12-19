@@ -24,6 +24,11 @@ abstract class DeviceApi {
   @PUT('/device/inputs')
   Future<void> reportInputs(@Body() InputsRequest body);
 
+  /// Gambar background upload rental (byte mentah).
+  @GET('/device/tv-background')
+  @DioResponseType(ResponseType.bytes)
+  Future<List<int>> tvBackground(@Query('v') int version);
+
   @PUT('/device/tv-control/result')
   Future<void> reportTvControl(@Body() TvControlResult body);
 }

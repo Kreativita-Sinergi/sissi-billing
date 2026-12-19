@@ -323,12 +323,18 @@ class _Session extends ConsumerWidget {
       spacing: 14,
       children: [
         _TimerHero(session),
-        AppButton(
-          ended ? 'Bayar ${Fmt.rupiah(session.totalAmount)}' : 'Stop & bayar',
-          expand: true,
-          icon: Icons.account_balance_wallet_outlined,
-          onPressed: busy ? null : onCheckout,
-        ),
+        // Bayar di muka yang lunas & masih main: tidak ada yang perlu dibayar.
+        if (ended || !session.prepaid || (session.amountDue ?? 0) > 0)
+          AppButton(
+            ended
+                ? 'Bayar ${Fmt.rupiah(session.liveDue())}'
+                : session.prepaid
+                ? 'Bayar kekurangan ${Fmt.rupiah(session.amountDue ?? 0)}'
+                : 'Stop & bayar',
+            expand: true,
+            icon: Icons.account_balance_wallet_outlined,
+            onPressed: busy ? null : onCheckout,
+          ),
         ResponsiveGrid(
           minWidth: 120,
           maxColumns: 3,
@@ -400,15 +406,21 @@ class _Session extends ConsumerWidget {
                         o.isCombo ? 'Termasuk' : Fmt.rupiah(o.subtotal),
                         style: AppText.money,
                       ),
-                      IconButton(
-                        onPressed: () => a.removeOrder(session, o),
-                        icon: const Icon(
-                          Icons.close_rounded,
-                          size: 18,
-                          color: AppColors.muted,
+                      if (o.paid)
+                        const Padding(
+                          padding: EdgeInsets.only(right: 12),
+                          child: Pill('Lunas', tone: Tone.success),
+                        )
+                      else
+                        IconButton(
+                          onPressed: () => a.removeOrder(session, o),
+                          icon: const Icon(
+                            Icons.close_rounded,
+                            size: 18,
+                            color: AppColors.muted,
+                          ),
+                          tooltip: 'Hapus pesanan ${o.productName}',
                         ),
-                        tooltip: 'Hapus pesanan ${o.productName}',
-                      ),
                     ],
                   ),
                 ],
@@ -495,6 +507,18 @@ class _TimerHero extends StatelessWidget {
                       color: AppColors.primary,
                     ),
                   ),
+                  if (session.prepaid)
+                    Text(
+                      (session.amountDue ?? 0) > 0
+                          ? 'Kurang ${Fmt.rupiah(session.amountDue!)}'
+                          : 'Lunas dibayar di muka',
+                      style: AppText.bold.copyWith(
+                        fontSize: 13,
+                        color: (session.amountDue ?? 0) > 0
+                            ? AppColors.warning
+                            : AppColors.success,
+                      ),
+                    ),
                 ],
               ),
             ),
@@ -536,6 +560,11 @@ class _Info extends StatelessWidget {
               '${s.activeRateName} · ${Fmt.rupiah(s.currentPricePerHour)}/jam',
             ),
           if (s.isPackage) InfoRow('Total paket', Fmt.minutes(s.bookedMinutes)),
+          if (s.prepaid)
+            InfoRow(
+              'Pembayaran',
+              'Di muka · sudah dibayar ${Fmt.rupiah(s.paidAmount)}',
+            ),
           InfoRow('Pelanggan', s.customerName.isEmpty ? '-' : s.customerName),
           if (s.note.isNotEmpty) InfoRow('Catatan', s.note),
         ],
@@ -554,7 +583,10 @@ class _Info extends StatelessWidget {
   'move' => (Icons.swap_horiz_rounded, AppColors.info),
   'order' => (Icons.local_cafe_outlined, AppColors.purple),
   'order_removed' => (Icons.close_rounded, AppColors.muted),
-  'paid' => (Icons.account_balance_wallet_outlined, AppColors.success),
+  'paid' || 'prepaid' => (
+    Icons.account_balance_wallet_outlined,
+    AppColors.success,
+  ),
   'cancel' => (Icons.delete_outline_rounded, AppColors.danger),
   'outage' => (Icons.bolt_rounded, AppColors.warning),
   _ => (Icons.info_outline_rounded, AppColors.sub),

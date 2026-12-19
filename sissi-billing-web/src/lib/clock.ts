@@ -56,3 +56,13 @@ export function liveRentalAmount(s: Session, now?: number) {
 }
 
 export const liveTotal = (s: Session, now?: number) => liveRentalAmount(s, now) + s.fnb_amount
+
+/** Sesi dibayar di muka (server lama: tidak ada field = tidak). */
+export const isPrepaid = (s: Session) => !!s.prepaid
+
+/**
+ * Tagihan yang belum dibayar. Sesi biasa: seluruh tagihan (argo diperkirakan
+ * langsung); sesi bayar di muka: kekurangan dari server (tambah waktu /
+ * pesanan yang belum dibayar).
+ */
+export const liveDue = (s: Session, now?: number) => (isPrepaid(s) ? (s.amount_due ?? 0) : liveTotal(s, now))

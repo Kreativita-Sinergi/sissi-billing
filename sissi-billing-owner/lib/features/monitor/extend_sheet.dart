@@ -7,6 +7,7 @@ import 'package:sissi_billing_owner/core/theme/app_theme.dart';
 import 'package:sissi_billing_owner/core/utils/fmt.dart';
 import 'package:sissi_billing_owner/core/utils/session_clock.dart';
 import 'package:sissi_billing_owner/core/utils/stations.dart';
+import 'package:sissi_billing_owner/features/monitor/checkout.dart';
 import 'package:sissi_billing_owner/features/monitor/monitor_actions.dart';
 import 'package:sissi_billing_owner/features/monitor/monitor_helpers.dart';
 import 'package:sissi_billing_owner/features/monitor/monitor_parts.dart';
@@ -54,6 +55,25 @@ class _ExtendSheetState extends ConsumerState<ExtendSheet> {
     if (ok) Navigator.pop(context);
   }
 
+  /// Sesi bayar di muka: tambah waktu langsung dibayar.
+  Future<void> _payAndExtend(Station s, RentalPackage? pkg, int price) async {
+    final ok = await showExtendPayment(
+      context,
+      ref,
+      s,
+      extra: (
+        label: 'Tambah ${pkg?.name ?? Fmt.minutes(_minutes)}',
+        amount: price,
+        caption: pkg != null
+            ? Fmt.minutes(pkg.durationMinutes)
+            : '${Fmt.rupiah(s.session!.pricePerHour)}/jam',
+      ),
+      packageId: pkg?.id,
+      minutes: pkg == null ? _minutes : null,
+    );
+    if (ok && mounted) Navigator.pop(context);
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = ref.watch(
@@ -88,15 +108,28 @@ class _ExtendSheetState extends ConsumerState<ExtendSheet> {
           : 'Sisa ${Fmt.duration(remaining(null))}',
       icon: Icons.more_time_rounded,
       actions: [
-        AppButton(
-          add == 0
-              ? 'Pilih durasi'
-              : _fromMember
-              ? 'Tambah ${Fmt.minutes(add)} dari saldo member'
-              : 'Tambah ${Fmt.minutes(add)} · ${Fmt.rupiah(price)}',
-          loading: _loading,
-          onPressed: add == 0 ? null : () => _submit(s),
-        ),
+        if (session.prepaid && !_fromMember && add > 0) ...[
+          AppButton(
+            'Tambah, bayar nanti',
+            kind: ButtonKind.outline,
+            loading: _loading,
+            onPressed: () => _submit(s),
+          ),
+          AppButton(
+            'Bayar & Tambah',
+            icon: Icons.account_balance_wallet_outlined,
+            onPressed: () => _payAndExtend(s, pkg, price),
+          ),
+        ] else
+          AppButton(
+            add == 0
+                ? 'Pilih durasi'
+                : _fromMember
+                ? 'Tambah ${Fmt.minutes(add)} dari saldo member'
+                : 'Tambah ${Fmt.minutes(add)} · ${Fmt.rupiah(price)}',
+            loading: _loading,
+            onPressed: add == 0 ? null : () => _submit(s),
+          ),
       ],
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

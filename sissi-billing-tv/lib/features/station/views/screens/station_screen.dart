@@ -5,6 +5,7 @@ import 'package:sissi_billing_tv/core/theme/app_text.dart';
 import 'package:sissi_billing_tv/features/device/controllers/device_controller.dart';
 import 'package:sissi_billing_tv/features/device/controllers/live_session_provider.dart';
 import 'package:sissi_billing_tv/features/device/models/device_state.dart';
+import 'package:sissi_billing_tv/features/station/controllers/tv_background_controller.dart';
 import 'package:sissi_billing_tv/features/station/views/widgets/idle_view.dart';
 import 'package:sissi_billing_tv/features/station/views/widgets/maintenance_view.dart';
 import 'package:sissi_billing_tv/features/station/views/widgets/playing_view.dart';
@@ -32,6 +33,18 @@ class _StationScreenState extends ConsumerState<StationScreen> {
         (l) => l != null && l.isWarning && l.isRunning,
       ),
     );
+
+    final background = device?.tvBackground ?? const TvBackground();
+    final ImageProvider? image;
+    if (background.isCustom) {
+      final bytes = ref
+          .watch(customTvBackgroundProvider(background.imageVersion))
+          .value;
+      image = bytes == null ? null : MemoryImage(bytes);
+    } else {
+      final asset = background.presetAsset;
+      image = asset == null ? null : AssetImage(asset);
+    }
 
     final (tint, intensity) = switch (status) {
       StationStatus.ended => (AppColors.ended, 1.6),
@@ -72,6 +85,8 @@ class _StationScreenState extends ConsumerState<StationScreen> {
         body: AnimatedBackdrop(
           tint: tint,
           intensity: intensity,
+          image: image,
+          dim: background.dim,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(80, 44, 80, 48),
             child: Column(

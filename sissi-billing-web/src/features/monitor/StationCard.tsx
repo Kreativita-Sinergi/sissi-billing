@@ -2,10 +2,11 @@ import { CalendarDays, Clock3, Gamepad2, Monitor, MoreHorizontal, Pause, Percent
 import { motion } from 'motion/react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
+import { useSettings } from '@/api/hooks'
 import { Pill } from '@/components/ui/badges'
 import { Tooltip } from '@/components/ui/misc'
 import { useNow } from '@/hooks/useNow'
-import { isPackage, livePlayedSeconds, liveRemainingSeconds, liveTotal, sessionProgress } from '@/lib/clock'
+import { isPackage, isPrepaid, liveDue, livePlayedSeconds, liveRemainingSeconds, liveTotal, sessionProgress } from '@/lib/clock'
 import { Fmt } from '@/lib/format'
 import { deviceNoun, isPcStation, stationKind } from '@/lib/stationKind'
 import { cn } from '@/lib/utils'
@@ -240,10 +241,17 @@ function SessionBody({ session, warnSeconds }: { session: Session; warnSeconds: 
       <div className={cn('mt-2 flex items-center gap-1.5 rounded-xl px-3 py-2', live.low ? 'bg-danger-light' : 'bg-surface-alt')}>
         <span className="text-[12.5px] font-semibold text-sub">Tagihan</span>
         {fnb > 0 ? <Pill tone="purple">{fnb} F&B</Pill> : null}
+        {isPrepaid(session) ? <PaidPill session={session} /> : null}
         <span className="tabular ml-auto text-[15px] font-extrabold">{Fmt.rupiah(live.total)}</span>
       </div>
     </div>
   )
+}
+
+/** Sesi bayar di muka: lunas, atau masih ada kekurangan. */
+export function PaidPill({ session }: { session: Session }) {
+  const due = session.amount_due ?? 0
+  return due > 0 ? <Pill tone="warning">Kurang {Fmt.rupiahCompact(due)}</Pill> : <Pill tone="success">Lunas</Pill>
 }
 
 function InfoRow({ icon, label, value, labelClass }: { icon: ReactNode; label: string; value: string | null; labelClass?: string }) {
@@ -261,6 +269,7 @@ function InfoRow({ icon, label, value, labelClass }: { icon: ReactNode; label: s
 export function StationActions({ station: s, quickPackages }: { station: Station; quickPackages: RentalPackage[] }) {
   const open = useMonitorUi((st) => st.open)
   const busy = useMonitorUi((st) => !!st.busy[s.id])
+  const prepay = !!useSettings().data?.prepay_packages
   const session = s.session
 
   if (!session) {
@@ -275,9 +284,9 @@ export function StationActions({ station: s, quickPackages }: { station: Station
               primary={i === 0}
               icon={<Play />}
               label={Fmt.minutes(p.duration_minutes)}
-              tooltip={`Mulai ${p.name} · ${Fmt.rupiah(p.price)}`}
+              tooltip={prepay ? `Bayar dulu ${p.name} · ${Fmt.rupiah(p.price)}` : `Mulai ${p.name} · ${Fmt.rupiah(p.price)}`}
               disabled={busy}
-              onClick={() => void sessionActions.start(s, { mode: 'package', packageId: p.id })}
+              onClick={() => (prepay ? open('prepay', s.id, p.id) : void sessionActions.start(s, { mode: 'package', packageId: p.id }))}
             />
           ))}
           <ActBtn icon={<MoreHorizontal />} tooltip="Paket lain, argo, atau durasi bebas" onClick={() => open('start', s.id)} />
@@ -291,7 +300,7 @@ export function StationActions({ station: s, quickPackages }: { station: Station
     return (
       <div className="flex gap-2">
         {isPackage(session) ? <ActBtn icon={<TimerReset />} tooltip="Tambah waktu" onClick={() => open('extend', s.id)} /> : null}
-        <ActBtn className="flex-1" primary shimmer icon={<Wallet />} label={`Bayar ${Fmt.rupiah(session.total_amount)}`} onClick={() => open('checkout', s.id)} />
+        <ActBtn className="flex-1" primary shimmer icon={<Wallet />} label={`Bayar ${Fmt.rupiah(liveDue(session))}`} onClick={() => open('checkout', s.id)} />
       </div>
     )
   }

@@ -8,6 +8,7 @@ import 'package:sissi_billing_owner/core/utils/fmt.dart';
 import 'package:sissi_billing_owner/core/utils/package_window.dart';
 import 'package:sissi_billing_owner/core/utils/session_clock.dart';
 import 'package:sissi_billing_owner/core/utils/stations.dart';
+import 'package:sissi_billing_owner/features/monitor/checkout.dart';
 import 'package:sissi_billing_owner/features/monitor/monitor_actions.dart';
 import 'package:sissi_billing_owner/features/monitor/monitor_helpers.dart';
 import 'package:sissi_billing_owner/features/monitor/monitor_parts.dart';
@@ -60,11 +61,8 @@ class _StartSheetState extends ConsumerState<StartSheet> {
     if (m != null) _customer.text = m.name;
   });
 
-  Future<void> _start(
-    RentalPackage? selected,
-    Member? member, {
-    required bool anyPackage,
-  }) async {
+  /// Isian valid untuk dimulai; false = sudah ditampilkan kesalahannya.
+  bool _valid(RentalPackage? selected, Member? member, bool anyPackage) {
     if (_mode == _Mode.package && selected == null) {
       if (anyPackage) {
         Toast.error(
@@ -77,11 +75,11 @@ class _StartSheetState extends ConsumerState<StartSheet> {
           'Tambahkan paket di menu Stasiun & Tarif, atau pakai mode Argo.',
         );
       }
-      return;
+      return false;
     }
     if (_mode == _Mode.custom && _minutes < 1) {
       Toast.error('Isi durasi', 'Durasi minimal 1 menit.');
-      return;
+      return false;
     }
     if (_mode == _Mode.member && (member?.timeMinutes ?? 0) <= 0) {
       Toast.error(
@@ -90,8 +88,17 @@ class _StartSheetState extends ConsumerState<StartSheet> {
             ? 'Mode ini memakai saldo waktu milik member.'
             : 'Beli paket waktu untuk member ini di menu Member & Saldo.',
       );
-      return;
+      return false;
     }
+    return true;
+  }
+
+  Future<void> _start(
+    RentalPackage? selected,
+    Member? member, {
+    required bool anyPackage,
+  }) async {
+    if (!_valid(selected, member, anyPackage)) return;
     setState(() => _loading = true);
     final ok = await ref
         .read(monitorActionsProvider.notifier)
@@ -112,6 +119,38 @@ class _StartSheetState extends ConsumerState<StartSheet> {
     if (!mounted) return;
     setState(() => _loading = false);
     if (ok) Navigator.pop(context);
+  }
+
+  /// Bayar dulu (paket / durasi bebas), lalu sesi dimulai.
+  Future<void> _payFirst(
+    RentalPackage? selected,
+    Member? member, {
+    required bool anyPackage,
+  }) async {
+    if (!_valid(selected, member, anyPackage)) return;
+    final package = _mode == _Mode.package ? selected : null;
+    final ok = await showStartPayment(
+      context,
+      ref,
+      s,
+      lines: package != null
+          ? packageLines(package)
+          : [
+              (
+                label: 'Sewa · Durasi bebas ${Fmt.minutes(_minutes)}',
+                amount: priceFor(_minutes, s.pricePerHour),
+                caption: s.hasSpecialRate
+                    ? 'Perkiraan; server menghitung ulang sesuai tarif yang berlaku'
+                    : '${Fmt.rupiah(s.pricePerHour)}/jam',
+              ),
+            ],
+      packageId: package?.id,
+      minutes: package == null ? _minutes : null,
+      customer: _customer.text.trim(),
+      note: _note.trim(),
+      memberId: _memberId,
+    );
+    if (ok && mounted) Navigator.pop(context);
   }
 
   @override
@@ -144,6 +183,15 @@ class _StartSheetState extends ConsumerState<StartSheet> {
       _Mode.open => rate,
     };
 
+    // Paket & durasi bebas bisa dibayar di muka; argo dan saldo member tidak.
+    final canPrepay = _mode == _Mode.package || _mode == _Mode.custom;
+    final prepayDefault =
+        ref.watch(settingsProvider).value?.prepayPackages ?? false;
+    void startNow() =>
+        _start(selected, member, anyPackage: packages.isNotEmpty);
+    void payFirst() =>
+        _payFirst(selected, member, anyPackage: packages.isNotEmpty);
+
     return AppSheet(
       title: 'Mulai sesi ${s.name}',
       subtitle:
@@ -151,16 +199,33 @@ class _StartSheetState extends ConsumerState<StartSheet> {
           '${s.hasSpecialRate ? ' (${s.activeRateName}, normal ${Fmt.rupiah(s.basePricePerHour)})' : ''}',
       icon: Icons.play_circle_outline_rounded,
       actions: [
-        AppButton(
-          'Mulai Sekarang',
-          icon: Icons.play_arrow_rounded,
-          loading: _loading,
-          onPressed: () => _start(
-            selected,
-            member,
-            anyPackage: packages.isNotEmpty,
+        if (canPrepay && prepayDefault) ...[
+          AppButton(
+            'Mulai, bayar nanti',
+            kind: ButtonKind.outline,
+            loading: _loading,
+            onPressed: startNow,
           ),
-        ),
+          AppButton(
+            'Bayar & Mulai',
+            icon: Icons.account_balance_wallet_outlined,
+            onPressed: payFirst,
+          ),
+        ] else ...[
+          if (canPrepay)
+            AppButton(
+              'Bayar di muka',
+              kind: ButtonKind.outline,
+              icon: Icons.account_balance_wallet_outlined,
+              onPressed: payFirst,
+            ),
+          AppButton(
+            'Mulai Sekarang',
+            icon: Icons.play_arrow_rounded,
+            loading: _loading,
+            onPressed: startNow,
+          ),
+        ],
       ],
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

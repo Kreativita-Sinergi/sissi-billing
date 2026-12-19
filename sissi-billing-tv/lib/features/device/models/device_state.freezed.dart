@@ -18,7 +18,8 @@ mixin _$DeviceState {
 
  String get deviceId; String get deviceName; bool get paired; String? get pairCode; String get businessName; String get idleMessage; int get warnBeforeMinutes;/// Input HDMI pilihan kasir untuk "Mulai Main"; kosong = HDMI pertama.
  String get hdmiInputId;/// Cara memindahkan TV bila aplikasi ini berjalan di STB / TV box.
- TvControl get tvControl; Station? get station; List<RentalPackage> get packages; List<Product> get products; DateTime get serverTime;/// Zona waktu server (menit dari UTC), dibaca dari string `server_time`.
+ TvControl get tvControl; Station? get station; List<RentalPackage> get packages; List<Product> get products;/// Background layar pilihan rental.
+ TvBackground get tvBackground; DateTime get serverTime;/// Zona waktu server (menit dari UTC), dibaca dari string `server_time`.
 /// Dipakai agar jam di layar mengikuti jam kasir, bukan zona waktu TV.
 @JsonKey(readValue: readUtcOffsetMinutes, includeToJson: false) int? get serverUtcOffsetMinutes;
 /// Create a copy of DeviceState
@@ -34,20 +35,20 @@ $DeviceStateCopyWith<DeviceState> get copyWith => _$DeviceStateCopyWithImpl<Devi
 @override
 bool operator ==(Object other) {
   final _this = this as DeviceState;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is DeviceState&&(identical(other.deviceId, _this.deviceId) || other.deviceId == _this.deviceId)&&(identical(other.deviceName, _this.deviceName) || other.deviceName == _this.deviceName)&&(identical(other.paired, _this.paired) || other.paired == _this.paired)&&(identical(other.pairCode, _this.pairCode) || other.pairCode == _this.pairCode)&&(identical(other.businessName, _this.businessName) || other.businessName == _this.businessName)&&(identical(other.idleMessage, _this.idleMessage) || other.idleMessage == _this.idleMessage)&&(identical(other.warnBeforeMinutes, _this.warnBeforeMinutes) || other.warnBeforeMinutes == _this.warnBeforeMinutes)&&(identical(other.hdmiInputId, _this.hdmiInputId) || other.hdmiInputId == _this.hdmiInputId)&&(identical(other.tvControl, _this.tvControl) || other.tvControl == _this.tvControl)&&(identical(other.station, _this.station) || other.station == _this.station)&&const DeepCollectionEquality().equals(other.packages, _this.packages)&&const DeepCollectionEquality().equals(other.products, _this.products)&&(identical(other.serverTime, _this.serverTime) || other.serverTime == _this.serverTime)&&(identical(other.serverUtcOffsetMinutes, _this.serverUtcOffsetMinutes) || other.serverUtcOffsetMinutes == _this.serverUtcOffsetMinutes));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is DeviceState&&(identical(other.deviceId, _this.deviceId) || other.deviceId == _this.deviceId)&&(identical(other.deviceName, _this.deviceName) || other.deviceName == _this.deviceName)&&(identical(other.paired, _this.paired) || other.paired == _this.paired)&&(identical(other.pairCode, _this.pairCode) || other.pairCode == _this.pairCode)&&(identical(other.businessName, _this.businessName) || other.businessName == _this.businessName)&&(identical(other.idleMessage, _this.idleMessage) || other.idleMessage == _this.idleMessage)&&(identical(other.warnBeforeMinutes, _this.warnBeforeMinutes) || other.warnBeforeMinutes == _this.warnBeforeMinutes)&&(identical(other.hdmiInputId, _this.hdmiInputId) || other.hdmiInputId == _this.hdmiInputId)&&(identical(other.tvControl, _this.tvControl) || other.tvControl == _this.tvControl)&&(identical(other.station, _this.station) || other.station == _this.station)&&const DeepCollectionEquality().equals(other.packages, _this.packages)&&const DeepCollectionEquality().equals(other.products, _this.products)&&(identical(other.tvBackground, _this.tvBackground) || other.tvBackground == _this.tvBackground)&&(identical(other.serverTime, _this.serverTime) || other.serverTime == _this.serverTime)&&(identical(other.serverUtcOffsetMinutes, _this.serverUtcOffsetMinutes) || other.serverUtcOffsetMinutes == _this.serverUtcOffsetMinutes));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as DeviceState;
-  return Object.hash(runtimeType,_this.deviceId,_this.deviceName,_this.paired,_this.pairCode,_this.businessName,_this.idleMessage,_this.warnBeforeMinutes,_this.hdmiInputId,_this.tvControl,_this.station,const DeepCollectionEquality().hash(_this.packages),const DeepCollectionEquality().hash(_this.products),_this.serverTime,_this.serverUtcOffsetMinutes);
+  return Object.hash(runtimeType,_this.deviceId,_this.deviceName,_this.paired,_this.pairCode,_this.businessName,_this.idleMessage,_this.warnBeforeMinutes,_this.hdmiInputId,_this.tvControl,_this.station,const DeepCollectionEquality().hash(_this.packages),const DeepCollectionEquality().hash(_this.products),_this.tvBackground,_this.serverTime,_this.serverUtcOffsetMinutes);
 }
 
 @override
 String toString() {
   final _this = this as DeviceState;
-  return 'DeviceState(deviceId: ${_this.deviceId}, deviceName: ${_this.deviceName}, paired: ${_this.paired}, pairCode: ${_this.pairCode}, businessName: ${_this.businessName}, idleMessage: ${_this.idleMessage}, warnBeforeMinutes: ${_this.warnBeforeMinutes}, hdmiInputId: ${_this.hdmiInputId}, tvControl: ${_this.tvControl}, station: ${_this.station}, packages: ${_this.packages}, products: ${_this.products}, serverTime: ${_this.serverTime}, serverUtcOffsetMinutes: ${_this.serverUtcOffsetMinutes})';
+  return 'DeviceState(deviceId: ${_this.deviceId}, deviceName: ${_this.deviceName}, paired: ${_this.paired}, pairCode: ${_this.pairCode}, businessName: ${_this.businessName}, idleMessage: ${_this.idleMessage}, warnBeforeMinutes: ${_this.warnBeforeMinutes}, hdmiInputId: ${_this.hdmiInputId}, tvControl: ${_this.tvControl}, station: ${_this.station}, packages: ${_this.packages}, products: ${_this.products}, tvBackground: ${_this.tvBackground}, serverTime: ${_this.serverTime}, serverUtcOffsetMinutes: ${_this.serverUtcOffsetMinutes})';
 }
 
 
@@ -58,11 +59,11 @@ abstract mixin class $DeviceStateCopyWith<$Res>  {
   factory $DeviceStateCopyWith(DeviceState value, $Res Function(DeviceState) _then) = _$DeviceStateCopyWithImpl;
 @useResult
 $Res call({
- String deviceId, String deviceName, bool paired, String? pairCode, String businessName, String idleMessage, int warnBeforeMinutes, String hdmiInputId, TvControl tvControl, Station? station, List<RentalPackage> packages, List<Product> products, DateTime serverTime,@JsonKey(readValue: readUtcOffsetMinutes, includeToJson: false) int? serverUtcOffsetMinutes
+ String deviceId, String deviceName, bool paired, String? pairCode, String businessName, String idleMessage, int warnBeforeMinutes, String hdmiInputId, TvControl tvControl, Station? station, List<RentalPackage> packages, List<Product> products, TvBackground tvBackground, DateTime serverTime,@JsonKey(readValue: readUtcOffsetMinutes, includeToJson: false) int? serverUtcOffsetMinutes
 });
 
 
-$TvControlCopyWith<$Res> get tvControl;$StationCopyWith<$Res>? get station;
+$TvControlCopyWith<$Res> get tvControl;$StationCopyWith<$Res>? get station;$TvBackgroundCopyWith<$Res> get tvBackground;
 
 }
 /// @nodoc
@@ -75,7 +76,7 @@ class _$DeviceStateCopyWithImpl<$Res>
 
 /// Create a copy of DeviceState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? deviceId = null,Object? deviceName = null,Object? paired = null,Object? pairCode = freezed,Object? businessName = null,Object? idleMessage = null,Object? warnBeforeMinutes = null,Object? hdmiInputId = null,Object? tvControl = null,Object? station = freezed,Object? packages = null,Object? products = null,Object? serverTime = null,Object? serverUtcOffsetMinutes = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? deviceId = null,Object? deviceName = null,Object? paired = null,Object? pairCode = freezed,Object? businessName = null,Object? idleMessage = null,Object? warnBeforeMinutes = null,Object? hdmiInputId = null,Object? tvControl = null,Object? station = freezed,Object? packages = null,Object? products = null,Object? tvBackground = null,Object? serverTime = null,Object? serverUtcOffsetMinutes = freezed,}) {
   return _then(DeviceState(
 deviceId: null == deviceId ? _self.deviceId : deviceId // ignore: cast_nullable_to_non_nullable
 as String,deviceName: null == deviceName ? _self.deviceName : deviceName // ignore: cast_nullable_to_non_nullable
@@ -89,7 +90,8 @@ as String,tvControl: null == tvControl ? _self.tvControl : tvControl // ignore: 
 as TvControl,station: freezed == station ? _self.station : station // ignore: cast_nullable_to_non_nullable
 as Station?,packages: null == packages ? _self.packages : packages // ignore: cast_nullable_to_non_nullable
 as List<RentalPackage>,products: null == products ? _self.products : products // ignore: cast_nullable_to_non_nullable
-as List<Product>,serverTime: null == serverTime ? _self.serverTime : serverTime // ignore: cast_nullable_to_non_nullable
+as List<Product>,tvBackground: null == tvBackground ? _self.tvBackground : tvBackground // ignore: cast_nullable_to_non_nullable
+as TvBackground,serverTime: null == serverTime ? _self.serverTime : serverTime // ignore: cast_nullable_to_non_nullable
 as DateTime,serverUtcOffsetMinutes: freezed == serverUtcOffsetMinutes ? _self.serverUtcOffsetMinutes : serverUtcOffsetMinutes // ignore: cast_nullable_to_non_nullable
 as int?,
   ));
@@ -114,6 +116,15 @@ $StationCopyWith<$Res>? get station {
 
   return $StationCopyWith<$Res>(_self.station!, (value) {
     return _then(_self.copyWith(station: value));
+  });
+}/// Create a copy of DeviceState
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$TvBackgroundCopyWith<$Res> get tvBackground {
+  
+  return $TvBackgroundCopyWith<$Res>(_self.tvBackground, (value) {
+    return _then(_self.copyWith(tvBackground: value));
   });
 }
 }
@@ -197,10 +208,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String deviceId,  String deviceName,  bool paired,  String? pairCode,  String businessName,  String idleMessage,  int warnBeforeMinutes,  String hdmiInputId,  TvControl tvControl,  Station? station,  List<RentalPackage> packages,  List<Product> products,  DateTime serverTime, @JsonKey(readValue: readUtcOffsetMinutes, includeToJson: false)  int? serverUtcOffsetMinutes)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String deviceId,  String deviceName,  bool paired,  String? pairCode,  String businessName,  String idleMessage,  int warnBeforeMinutes,  String hdmiInputId,  TvControl tvControl,  Station? station,  List<RentalPackage> packages,  List<Product> products,  TvBackground tvBackground,  DateTime serverTime, @JsonKey(readValue: readUtcOffsetMinutes, includeToJson: false)  int? serverUtcOffsetMinutes)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _DeviceState() when $default != null:
-return $default(_that.deviceId,_that.deviceName,_that.paired,_that.pairCode,_that.businessName,_that.idleMessage,_that.warnBeforeMinutes,_that.hdmiInputId,_that.tvControl,_that.station,_that.packages,_that.products,_that.serverTime,_that.serverUtcOffsetMinutes);case _:
+return $default(_that.deviceId,_that.deviceName,_that.paired,_that.pairCode,_that.businessName,_that.idleMessage,_that.warnBeforeMinutes,_that.hdmiInputId,_that.tvControl,_that.station,_that.packages,_that.products,_that.tvBackground,_that.serverTime,_that.serverUtcOffsetMinutes);case _:
   return orElse();
 
 }
@@ -218,10 +229,10 @@ return $default(_that.deviceId,_that.deviceName,_that.paired,_that.pairCode,_tha
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String deviceId,  String deviceName,  bool paired,  String? pairCode,  String businessName,  String idleMessage,  int warnBeforeMinutes,  String hdmiInputId,  TvControl tvControl,  Station? station,  List<RentalPackage> packages,  List<Product> products,  DateTime serverTime, @JsonKey(readValue: readUtcOffsetMinutes, includeToJson: false)  int? serverUtcOffsetMinutes)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String deviceId,  String deviceName,  bool paired,  String? pairCode,  String businessName,  String idleMessage,  int warnBeforeMinutes,  String hdmiInputId,  TvControl tvControl,  Station? station,  List<RentalPackage> packages,  List<Product> products,  TvBackground tvBackground,  DateTime serverTime, @JsonKey(readValue: readUtcOffsetMinutes, includeToJson: false)  int? serverUtcOffsetMinutes)  $default,) {final _that = this;
 switch (_that) {
 case _DeviceState():
-return $default(_that.deviceId,_that.deviceName,_that.paired,_that.pairCode,_that.businessName,_that.idleMessage,_that.warnBeforeMinutes,_that.hdmiInputId,_that.tvControl,_that.station,_that.packages,_that.products,_that.serverTime,_that.serverUtcOffsetMinutes);case _:
+return $default(_that.deviceId,_that.deviceName,_that.paired,_that.pairCode,_that.businessName,_that.idleMessage,_that.warnBeforeMinutes,_that.hdmiInputId,_that.tvControl,_that.station,_that.packages,_that.products,_that.tvBackground,_that.serverTime,_that.serverUtcOffsetMinutes);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -238,10 +249,10 @@ return $default(_that.deviceId,_that.deviceName,_that.paired,_that.pairCode,_tha
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String deviceId,  String deviceName,  bool paired,  String? pairCode,  String businessName,  String idleMessage,  int warnBeforeMinutes,  String hdmiInputId,  TvControl tvControl,  Station? station,  List<RentalPackage> packages,  List<Product> products,  DateTime serverTime, @JsonKey(readValue: readUtcOffsetMinutes, includeToJson: false)  int? serverUtcOffsetMinutes)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String deviceId,  String deviceName,  bool paired,  String? pairCode,  String businessName,  String idleMessage,  int warnBeforeMinutes,  String hdmiInputId,  TvControl tvControl,  Station? station,  List<RentalPackage> packages,  List<Product> products,  TvBackground tvBackground,  DateTime serverTime, @JsonKey(readValue: readUtcOffsetMinutes, includeToJson: false)  int? serverUtcOffsetMinutes)?  $default,) {final _that = this;
 switch (_that) {
 case _DeviceState() when $default != null:
-return $default(_that.deviceId,_that.deviceName,_that.paired,_that.pairCode,_that.businessName,_that.idleMessage,_that.warnBeforeMinutes,_that.hdmiInputId,_that.tvControl,_that.station,_that.packages,_that.products,_that.serverTime,_that.serverUtcOffsetMinutes);case _:
+return $default(_that.deviceId,_that.deviceName,_that.paired,_that.pairCode,_that.businessName,_that.idleMessage,_that.warnBeforeMinutes,_that.hdmiInputId,_that.tvControl,_that.station,_that.packages,_that.products,_that.tvBackground,_that.serverTime,_that.serverUtcOffsetMinutes);case _:
   return null;
 
 }
@@ -253,7 +264,7 @@ return $default(_that.deviceId,_that.deviceName,_that.paired,_that.pairCode,_tha
 @JsonSerializable()
 
 class _DeviceState implements DeviceState {
-  const _DeviceState({this.deviceId = '', this.deviceName = '', this.paired = false, this.pairCode, this.businessName = '', this.idleMessage = '', this.warnBeforeMinutes = 5, this.hdmiInputId = '', this.tvControl = const TvControl(), this.station,  List<RentalPackage> packages = const <RentalPackage>[],  List<Product> products = const <Product>[], required this.serverTime, @JsonKey(readValue: readUtcOffsetMinutes, includeToJson: false) this.serverUtcOffsetMinutes}): _packages = packages,_products = products;
+  const _DeviceState({this.deviceId = '', this.deviceName = '', this.paired = false, this.pairCode, this.businessName = '', this.idleMessage = '', this.warnBeforeMinutes = 5, this.hdmiInputId = '', this.tvControl = const TvControl(), this.station,  List<RentalPackage> packages = const <RentalPackage>[],  List<Product> products = const <Product>[], this.tvBackground = const TvBackground(), required this.serverTime, @JsonKey(readValue: readUtcOffsetMinutes, includeToJson: false) this.serverUtcOffsetMinutes}): _packages = packages,_products = products;
   factory _DeviceState.fromJson(Map<String, dynamic> json) => _$DeviceStateFromJson(json);
 
 @override@JsonKey() final  String deviceId;
@@ -282,6 +293,8 @@ class _DeviceState implements DeviceState {
   return EqualUnmodifiableListView(_products);
 }
 
+/// Background layar pilihan rental.
+@override@JsonKey() final  TvBackground tvBackground;
 @override final  DateTime serverTime;
 /// Zona waktu server (menit dari UTC), dibaca dari string `server_time`.
 /// Dipakai agar jam di layar mengikuti jam kasir, bukan zona waktu TV.
@@ -300,18 +313,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _DeviceState&&(identical(other.deviceId, deviceId) || other.deviceId == deviceId)&&(identical(other.deviceName, deviceName) || other.deviceName == deviceName)&&(identical(other.paired, paired) || other.paired == paired)&&(identical(other.pairCode, pairCode) || other.pairCode == pairCode)&&(identical(other.businessName, businessName) || other.businessName == businessName)&&(identical(other.idleMessage, idleMessage) || other.idleMessage == idleMessage)&&(identical(other.warnBeforeMinutes, warnBeforeMinutes) || other.warnBeforeMinutes == warnBeforeMinutes)&&(identical(other.hdmiInputId, hdmiInputId) || other.hdmiInputId == hdmiInputId)&&(identical(other.tvControl, tvControl) || other.tvControl == tvControl)&&(identical(other.station, station) || other.station == station)&&const DeepCollectionEquality().equals(other.packages, _packages)&&const DeepCollectionEquality().equals(other.products, _products)&&(identical(other.serverTime, serverTime) || other.serverTime == serverTime)&&(identical(other.serverUtcOffsetMinutes, serverUtcOffsetMinutes) || other.serverUtcOffsetMinutes == serverUtcOffsetMinutes));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _DeviceState&&(identical(other.deviceId, deviceId) || other.deviceId == deviceId)&&(identical(other.deviceName, deviceName) || other.deviceName == deviceName)&&(identical(other.paired, paired) || other.paired == paired)&&(identical(other.pairCode, pairCode) || other.pairCode == pairCode)&&(identical(other.businessName, businessName) || other.businessName == businessName)&&(identical(other.idleMessage, idleMessage) || other.idleMessage == idleMessage)&&(identical(other.warnBeforeMinutes, warnBeforeMinutes) || other.warnBeforeMinutes == warnBeforeMinutes)&&(identical(other.hdmiInputId, hdmiInputId) || other.hdmiInputId == hdmiInputId)&&(identical(other.tvControl, tvControl) || other.tvControl == tvControl)&&(identical(other.station, station) || other.station == station)&&const DeepCollectionEquality().equals(other.packages, _packages)&&const DeepCollectionEquality().equals(other.products, _products)&&(identical(other.tvBackground, tvBackground) || other.tvBackground == tvBackground)&&(identical(other.serverTime, serverTime) || other.serverTime == serverTime)&&(identical(other.serverUtcOffsetMinutes, serverUtcOffsetMinutes) || other.serverUtcOffsetMinutes == serverUtcOffsetMinutes));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,deviceId,deviceName,paired,pairCode,businessName,idleMessage,warnBeforeMinutes,hdmiInputId,tvControl,station,const DeepCollectionEquality().hash(_packages),const DeepCollectionEquality().hash(_products),serverTime,serverUtcOffsetMinutes);
+    return Object.hash(runtimeType,deviceId,deviceName,paired,pairCode,businessName,idleMessage,warnBeforeMinutes,hdmiInputId,tvControl,station,const DeepCollectionEquality().hash(_packages),const DeepCollectionEquality().hash(_products),tvBackground,serverTime,serverUtcOffsetMinutes);
 }
 
 @override
 String toString() {
-    return 'DeviceState(deviceId: $deviceId, deviceName: $deviceName, paired: $paired, pairCode: $pairCode, businessName: $businessName, idleMessage: $idleMessage, warnBeforeMinutes: $warnBeforeMinutes, hdmiInputId: $hdmiInputId, tvControl: $tvControl, station: $station, packages: $packages, products: $products, serverTime: $serverTime, serverUtcOffsetMinutes: $serverUtcOffsetMinutes)';
+    return 'DeviceState(deviceId: $deviceId, deviceName: $deviceName, paired: $paired, pairCode: $pairCode, businessName: $businessName, idleMessage: $idleMessage, warnBeforeMinutes: $warnBeforeMinutes, hdmiInputId: $hdmiInputId, tvControl: $tvControl, station: $station, packages: $packages, products: $products, tvBackground: $tvBackground, serverTime: $serverTime, serverUtcOffsetMinutes: $serverUtcOffsetMinutes)';
 }
 
 
@@ -322,11 +335,11 @@ abstract mixin class _$DeviceStateCopyWith<$Res> implements $DeviceStateCopyWith
   factory _$DeviceStateCopyWith(_DeviceState value, $Res Function(_DeviceState) _then) = __$DeviceStateCopyWithImpl;
 @override @useResult
 $Res call({
- String deviceId, String deviceName, bool paired, String? pairCode, String businessName, String idleMessage, int warnBeforeMinutes, String hdmiInputId, TvControl tvControl, Station? station, List<RentalPackage> packages, List<Product> products, DateTime serverTime,@JsonKey(readValue: readUtcOffsetMinutes, includeToJson: false) int? serverUtcOffsetMinutes
+ String deviceId, String deviceName, bool paired, String? pairCode, String businessName, String idleMessage, int warnBeforeMinutes, String hdmiInputId, TvControl tvControl, Station? station, List<RentalPackage> packages, List<Product> products, TvBackground tvBackground, DateTime serverTime,@JsonKey(readValue: readUtcOffsetMinutes, includeToJson: false) int? serverUtcOffsetMinutes
 });
 
 
-@override $TvControlCopyWith<$Res> get tvControl;@override $StationCopyWith<$Res>? get station;
+@override $TvControlCopyWith<$Res> get tvControl;@override $StationCopyWith<$Res>? get station;@override $TvBackgroundCopyWith<$Res> get tvBackground;
 
 }
 /// @nodoc
@@ -339,7 +352,7 @@ class __$DeviceStateCopyWithImpl<$Res>
 
 /// Create a copy of DeviceState
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? deviceId = null,Object? deviceName = null,Object? paired = null,Object? pairCode = freezed,Object? businessName = null,Object? idleMessage = null,Object? warnBeforeMinutes = null,Object? hdmiInputId = null,Object? tvControl = null,Object? station = freezed,Object? packages = null,Object? products = null,Object? serverTime = null,Object? serverUtcOffsetMinutes = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? deviceId = null,Object? deviceName = null,Object? paired = null,Object? pairCode = freezed,Object? businessName = null,Object? idleMessage = null,Object? warnBeforeMinutes = null,Object? hdmiInputId = null,Object? tvControl = null,Object? station = freezed,Object? packages = null,Object? products = null,Object? tvBackground = null,Object? serverTime = null,Object? serverUtcOffsetMinutes = freezed,}) {
   return _then(_DeviceState(
 deviceId: null == deviceId ? _self.deviceId : deviceId // ignore: cast_nullable_to_non_nullable
 as String,deviceName: null == deviceName ? _self.deviceName : deviceName // ignore: cast_nullable_to_non_nullable
@@ -353,7 +366,8 @@ as String,tvControl: null == tvControl ? _self.tvControl : tvControl // ignore: 
 as TvControl,station: freezed == station ? _self.station : station // ignore: cast_nullable_to_non_nullable
 as Station?,packages: null == packages ? _self._packages : packages // ignore: cast_nullable_to_non_nullable
 as List<RentalPackage>,products: null == products ? _self._products : products // ignore: cast_nullable_to_non_nullable
-as List<Product>,serverTime: null == serverTime ? _self.serverTime : serverTime // ignore: cast_nullable_to_non_nullable
+as List<Product>,tvBackground: null == tvBackground ? _self.tvBackground : tvBackground // ignore: cast_nullable_to_non_nullable
+as TvBackground,serverTime: null == serverTime ? _self.serverTime : serverTime // ignore: cast_nullable_to_non_nullable
 as DateTime,serverUtcOffsetMinutes: freezed == serverUtcOffsetMinutes ? _self.serverUtcOffsetMinutes : serverUtcOffsetMinutes // ignore: cast_nullable_to_non_nullable
 as int?,
   ));
@@ -380,7 +394,300 @@ $StationCopyWith<$Res>? get station {
   return $StationCopyWith<$Res>(_self.station!, (value) {
     return _then(_self.copyWith(station: value));
   });
+}/// Create a copy of DeviceState
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$TvBackgroundCopyWith<$Res> get tvBackground {
+  
+  return $TvBackgroundCopyWith<$Res>(_self.tvBackground, (value) {
+    return _then(_self.copyWith(tvBackground: value));
+  });
 }
+}
+
+
+/// @nodoc
+mixin _$TvBackground {
+
+/// '' = animasi bawaan, id gambar bawaan (`assets/backgrounds/<id>.jpg`),
+/// atau [TvBackground.custom] = gambar upload rental.
+ String get id;/// Persen lapisan gelap di atas gambar (0–80).
+ int get dim;/// Versi gambar upload; berubah setiap gambarnya diganti.
+ int get imageVersion;
+/// Create a copy of TvBackground
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$TvBackgroundCopyWith<TvBackground> get copyWith => _$TvBackgroundCopyWithImpl<TvBackground>(this as TvBackground, _$identity);
+
+  /// Serializes this TvBackground to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as TvBackground;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is TvBackground&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.dim, _this.dim) || other.dim == _this.dim)&&(identical(other.imageVersion, _this.imageVersion) || other.imageVersion == _this.imageVersion));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+  final _this = this as TvBackground;
+  return Object.hash(runtimeType,_this.id,_this.dim,_this.imageVersion);
+}
+
+@override
+String toString() {
+  final _this = this as TvBackground;
+  return 'TvBackground(id: ${_this.id}, dim: ${_this.dim}, imageVersion: ${_this.imageVersion})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $TvBackgroundCopyWith<$Res>  {
+  factory $TvBackgroundCopyWith(TvBackground value, $Res Function(TvBackground) _then) = _$TvBackgroundCopyWithImpl;
+@useResult
+$Res call({
+ String id, int dim, int imageVersion
+});
+
+
+
+
+}
+/// @nodoc
+class _$TvBackgroundCopyWithImpl<$Res>
+    implements $TvBackgroundCopyWith<$Res> {
+  _$TvBackgroundCopyWithImpl(this._self, this._then);
+
+  final TvBackground _self;
+  final $Res Function(TvBackground) _then;
+
+/// Create a copy of TvBackground
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? dim = null,Object? imageVersion = null,}) {
+  return _then(TvBackground(
+id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
+as String,dim: null == dim ? _self.dim : dim // ignore: cast_nullable_to_non_nullable
+as int,imageVersion: null == imageVersion ? _self.imageVersion : imageVersion // ignore: cast_nullable_to_non_nullable
+as int,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [TvBackground].
+extension TvBackgroundPatterns on TvBackground {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _TvBackground value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _TvBackground() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _TvBackground value)  $default,){
+final _that = this;
+switch (_that) {
+case _TvBackground():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _TvBackground value)?  $default,){
+final _that = this;
+switch (_that) {
+case _TvBackground() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  int dim,  int imageVersion)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _TvBackground() when $default != null:
+return $default(_that.id,_that.dim,_that.imageVersion);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  int dim,  int imageVersion)  $default,) {final _that = this;
+switch (_that) {
+case _TvBackground():
+return $default(_that.id,_that.dim,_that.imageVersion);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  int dim,  int imageVersion)?  $default,) {final _that = this;
+switch (_that) {
+case _TvBackground() when $default != null:
+return $default(_that.id,_that.dim,_that.imageVersion);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _TvBackground extends TvBackground {
+  const _TvBackground({this.id = '', this.dim = 35, this.imageVersion = 0}): super._();
+  factory _TvBackground.fromJson(Map<String, dynamic> json) => _$TvBackgroundFromJson(json);
+
+/// '' = animasi bawaan, id gambar bawaan (`assets/backgrounds/<id>.jpg`),
+/// atau [TvBackground.custom] = gambar upload rental.
+@override@JsonKey() final  String id;
+/// Persen lapisan gelap di atas gambar (0–80).
+@override@JsonKey() final  int dim;
+/// Versi gambar upload; berubah setiap gambarnya diganti.
+@override@JsonKey() final  int imageVersion;
+
+/// Create a copy of TvBackground
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$TvBackgroundCopyWith<_TvBackground> get copyWith => __$TvBackgroundCopyWithImpl<_TvBackground>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$TvBackgroundToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _TvBackground&&(identical(other.id, id) || other.id == id)&&(identical(other.dim, dim) || other.dim == dim)&&(identical(other.imageVersion, imageVersion) || other.imageVersion == imageVersion));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+    return Object.hash(runtimeType,id,dim,imageVersion);
+}
+
+@override
+String toString() {
+    return 'TvBackground(id: $id, dim: $dim, imageVersion: $imageVersion)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$TvBackgroundCopyWith<$Res> implements $TvBackgroundCopyWith<$Res> {
+  factory _$TvBackgroundCopyWith(_TvBackground value, $Res Function(_TvBackground) _then) = __$TvBackgroundCopyWithImpl;
+@override @useResult
+$Res call({
+ String id, int dim, int imageVersion
+});
+
+
+
+
+}
+/// @nodoc
+class __$TvBackgroundCopyWithImpl<$Res>
+    implements _$TvBackgroundCopyWith<$Res> {
+  __$TvBackgroundCopyWithImpl(this._self, this._then);
+
+  final _TvBackground _self;
+  final $Res Function(_TvBackground) _then;
+
+/// Create a copy of TvBackground
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? dim = null,Object? imageVersion = null,}) {
+  return _then(_TvBackground(
+id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
+as String,dim: null == dim ? _self.dim : dim // ignore: cast_nullable_to_non_nullable
+as int,imageVersion: null == imageVersion ? _self.imageVersion : imageVersion // ignore: cast_nullable_to_non_nullable
+as int,
+  ));
+}
+
+
 }
 
 
@@ -1322,7 +1629,8 @@ as bool,
 /// @nodoc
 mixin _$Session {
 
- String get id; String get number; String get billingMode; String get status; String get customerName; String get packageName; int get pricePerHour; int get currentPricePerHour; String get activeRateName; int get minMinutes; int get roundingMinutes; int get bookedMinutes; DateTime get startedAt; DateTime? get endsAt; DateTime? get endedAt; DateTime? get pausedAt; int get playedSeconds; int? get remainingSeconds; int get rentalAmount; int get fnbAmount; int get totalAmount; String get note; List<SessionOrder> get orders; DateTime get serverTime;
+ String get id; String get number; String get billingMode; String get status; String get customerName; String get packageName; int get pricePerHour; int get currentPricePerHour; String get activeRateName; int get minMinutes; int get roundingMinutes; int get bookedMinutes; DateTime get startedAt; DateTime? get endsAt; DateTime? get endedAt; DateTime? get pausedAt; int get playedSeconds; int? get remainingSeconds; int get rentalAmount; int get fnbAmount; int get totalAmount;/// Dibayar di muka di kasir; [amountDue] = kekurangan yang belum dibayar.
+ bool get prepaid; int? get amountDue; String get note; List<SessionOrder> get orders; DateTime get serverTime;
 /// Create a copy of Session
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -1336,20 +1644,20 @@ $SessionCopyWith<Session> get copyWith => _$SessionCopyWithImpl<Session>(this as
 @override
 bool operator ==(Object other) {
   final _this = this as Session;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Session&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.number, _this.number) || other.number == _this.number)&&(identical(other.billingMode, _this.billingMode) || other.billingMode == _this.billingMode)&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.customerName, _this.customerName) || other.customerName == _this.customerName)&&(identical(other.packageName, _this.packageName) || other.packageName == _this.packageName)&&(identical(other.pricePerHour, _this.pricePerHour) || other.pricePerHour == _this.pricePerHour)&&(identical(other.currentPricePerHour, _this.currentPricePerHour) || other.currentPricePerHour == _this.currentPricePerHour)&&(identical(other.activeRateName, _this.activeRateName) || other.activeRateName == _this.activeRateName)&&(identical(other.minMinutes, _this.minMinutes) || other.minMinutes == _this.minMinutes)&&(identical(other.roundingMinutes, _this.roundingMinutes) || other.roundingMinutes == _this.roundingMinutes)&&(identical(other.bookedMinutes, _this.bookedMinutes) || other.bookedMinutes == _this.bookedMinutes)&&(identical(other.startedAt, _this.startedAt) || other.startedAt == _this.startedAt)&&(identical(other.endsAt, _this.endsAt) || other.endsAt == _this.endsAt)&&(identical(other.endedAt, _this.endedAt) || other.endedAt == _this.endedAt)&&(identical(other.pausedAt, _this.pausedAt) || other.pausedAt == _this.pausedAt)&&(identical(other.playedSeconds, _this.playedSeconds) || other.playedSeconds == _this.playedSeconds)&&(identical(other.remainingSeconds, _this.remainingSeconds) || other.remainingSeconds == _this.remainingSeconds)&&(identical(other.rentalAmount, _this.rentalAmount) || other.rentalAmount == _this.rentalAmount)&&(identical(other.fnbAmount, _this.fnbAmount) || other.fnbAmount == _this.fnbAmount)&&(identical(other.totalAmount, _this.totalAmount) || other.totalAmount == _this.totalAmount)&&(identical(other.note, _this.note) || other.note == _this.note)&&const DeepCollectionEquality().equals(other.orders, _this.orders)&&(identical(other.serverTime, _this.serverTime) || other.serverTime == _this.serverTime));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Session&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.number, _this.number) || other.number == _this.number)&&(identical(other.billingMode, _this.billingMode) || other.billingMode == _this.billingMode)&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.customerName, _this.customerName) || other.customerName == _this.customerName)&&(identical(other.packageName, _this.packageName) || other.packageName == _this.packageName)&&(identical(other.pricePerHour, _this.pricePerHour) || other.pricePerHour == _this.pricePerHour)&&(identical(other.currentPricePerHour, _this.currentPricePerHour) || other.currentPricePerHour == _this.currentPricePerHour)&&(identical(other.activeRateName, _this.activeRateName) || other.activeRateName == _this.activeRateName)&&(identical(other.minMinutes, _this.minMinutes) || other.minMinutes == _this.minMinutes)&&(identical(other.roundingMinutes, _this.roundingMinutes) || other.roundingMinutes == _this.roundingMinutes)&&(identical(other.bookedMinutes, _this.bookedMinutes) || other.bookedMinutes == _this.bookedMinutes)&&(identical(other.startedAt, _this.startedAt) || other.startedAt == _this.startedAt)&&(identical(other.endsAt, _this.endsAt) || other.endsAt == _this.endsAt)&&(identical(other.endedAt, _this.endedAt) || other.endedAt == _this.endedAt)&&(identical(other.pausedAt, _this.pausedAt) || other.pausedAt == _this.pausedAt)&&(identical(other.playedSeconds, _this.playedSeconds) || other.playedSeconds == _this.playedSeconds)&&(identical(other.remainingSeconds, _this.remainingSeconds) || other.remainingSeconds == _this.remainingSeconds)&&(identical(other.rentalAmount, _this.rentalAmount) || other.rentalAmount == _this.rentalAmount)&&(identical(other.fnbAmount, _this.fnbAmount) || other.fnbAmount == _this.fnbAmount)&&(identical(other.totalAmount, _this.totalAmount) || other.totalAmount == _this.totalAmount)&&(identical(other.prepaid, _this.prepaid) || other.prepaid == _this.prepaid)&&(identical(other.amountDue, _this.amountDue) || other.amountDue == _this.amountDue)&&(identical(other.note, _this.note) || other.note == _this.note)&&const DeepCollectionEquality().equals(other.orders, _this.orders)&&(identical(other.serverTime, _this.serverTime) || other.serverTime == _this.serverTime));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as Session;
-  return Object.hashAll([runtimeType,_this.id,_this.number,_this.billingMode,_this.status,_this.customerName,_this.packageName,_this.pricePerHour,_this.currentPricePerHour,_this.activeRateName,_this.minMinutes,_this.roundingMinutes,_this.bookedMinutes,_this.startedAt,_this.endsAt,_this.endedAt,_this.pausedAt,_this.playedSeconds,_this.remainingSeconds,_this.rentalAmount,_this.fnbAmount,_this.totalAmount,_this.note,const DeepCollectionEquality().hash(_this.orders),_this.serverTime]);
+  return Object.hashAll([runtimeType,_this.id,_this.number,_this.billingMode,_this.status,_this.customerName,_this.packageName,_this.pricePerHour,_this.currentPricePerHour,_this.activeRateName,_this.minMinutes,_this.roundingMinutes,_this.bookedMinutes,_this.startedAt,_this.endsAt,_this.endedAt,_this.pausedAt,_this.playedSeconds,_this.remainingSeconds,_this.rentalAmount,_this.fnbAmount,_this.totalAmount,_this.prepaid,_this.amountDue,_this.note,const DeepCollectionEquality().hash(_this.orders),_this.serverTime]);
 }
 
 @override
 String toString() {
   final _this = this as Session;
-  return 'Session(id: ${_this.id}, number: ${_this.number}, billingMode: ${_this.billingMode}, status: ${_this.status}, customerName: ${_this.customerName}, packageName: ${_this.packageName}, pricePerHour: ${_this.pricePerHour}, currentPricePerHour: ${_this.currentPricePerHour}, activeRateName: ${_this.activeRateName}, minMinutes: ${_this.minMinutes}, roundingMinutes: ${_this.roundingMinutes}, bookedMinutes: ${_this.bookedMinutes}, startedAt: ${_this.startedAt}, endsAt: ${_this.endsAt}, endedAt: ${_this.endedAt}, pausedAt: ${_this.pausedAt}, playedSeconds: ${_this.playedSeconds}, remainingSeconds: ${_this.remainingSeconds}, rentalAmount: ${_this.rentalAmount}, fnbAmount: ${_this.fnbAmount}, totalAmount: ${_this.totalAmount}, note: ${_this.note}, orders: ${_this.orders}, serverTime: ${_this.serverTime})';
+  return 'Session(id: ${_this.id}, number: ${_this.number}, billingMode: ${_this.billingMode}, status: ${_this.status}, customerName: ${_this.customerName}, packageName: ${_this.packageName}, pricePerHour: ${_this.pricePerHour}, currentPricePerHour: ${_this.currentPricePerHour}, activeRateName: ${_this.activeRateName}, minMinutes: ${_this.minMinutes}, roundingMinutes: ${_this.roundingMinutes}, bookedMinutes: ${_this.bookedMinutes}, startedAt: ${_this.startedAt}, endsAt: ${_this.endsAt}, endedAt: ${_this.endedAt}, pausedAt: ${_this.pausedAt}, playedSeconds: ${_this.playedSeconds}, remainingSeconds: ${_this.remainingSeconds}, rentalAmount: ${_this.rentalAmount}, fnbAmount: ${_this.fnbAmount}, totalAmount: ${_this.totalAmount}, prepaid: ${_this.prepaid}, amountDue: ${_this.amountDue}, note: ${_this.note}, orders: ${_this.orders}, serverTime: ${_this.serverTime})';
 }
 
 
@@ -1360,7 +1668,7 @@ abstract mixin class $SessionCopyWith<$Res>  {
   factory $SessionCopyWith(Session value, $Res Function(Session) _then) = _$SessionCopyWithImpl;
 @useResult
 $Res call({
- String id, String number, String billingMode, String status, String customerName, String packageName, int pricePerHour, int currentPricePerHour, String activeRateName, int minMinutes, int roundingMinutes, int bookedMinutes, DateTime startedAt, DateTime? endsAt, DateTime? endedAt, DateTime? pausedAt, int playedSeconds, int? remainingSeconds, int rentalAmount, int fnbAmount, int totalAmount, String note, List<SessionOrder> orders, DateTime serverTime
+ String id, String number, String billingMode, String status, String customerName, String packageName, int pricePerHour, int currentPricePerHour, String activeRateName, int minMinutes, int roundingMinutes, int bookedMinutes, DateTime startedAt, DateTime? endsAt, DateTime? endedAt, DateTime? pausedAt, int playedSeconds, int? remainingSeconds, int rentalAmount, int fnbAmount, int totalAmount, bool prepaid, int? amountDue, String note, List<SessionOrder> orders, DateTime serverTime
 });
 
 
@@ -1377,7 +1685,7 @@ class _$SessionCopyWithImpl<$Res>
 
 /// Create a copy of Session
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? number = null,Object? billingMode = null,Object? status = null,Object? customerName = null,Object? packageName = null,Object? pricePerHour = null,Object? currentPricePerHour = null,Object? activeRateName = null,Object? minMinutes = null,Object? roundingMinutes = null,Object? bookedMinutes = null,Object? startedAt = null,Object? endsAt = freezed,Object? endedAt = freezed,Object? pausedAt = freezed,Object? playedSeconds = null,Object? remainingSeconds = freezed,Object? rentalAmount = null,Object? fnbAmount = null,Object? totalAmount = null,Object? note = null,Object? orders = null,Object? serverTime = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? number = null,Object? billingMode = null,Object? status = null,Object? customerName = null,Object? packageName = null,Object? pricePerHour = null,Object? currentPricePerHour = null,Object? activeRateName = null,Object? minMinutes = null,Object? roundingMinutes = null,Object? bookedMinutes = null,Object? startedAt = null,Object? endsAt = freezed,Object? endedAt = freezed,Object? pausedAt = freezed,Object? playedSeconds = null,Object? remainingSeconds = freezed,Object? rentalAmount = null,Object? fnbAmount = null,Object? totalAmount = null,Object? prepaid = null,Object? amountDue = freezed,Object? note = null,Object? orders = null,Object? serverTime = null,}) {
   return _then(Session(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,number: null == number ? _self.number : number // ignore: cast_nullable_to_non_nullable
@@ -1400,7 +1708,9 @@ as int,remainingSeconds: freezed == remainingSeconds ? _self.remainingSeconds : 
 as int?,rentalAmount: null == rentalAmount ? _self.rentalAmount : rentalAmount // ignore: cast_nullable_to_non_nullable
 as int,fnbAmount: null == fnbAmount ? _self.fnbAmount : fnbAmount // ignore: cast_nullable_to_non_nullable
 as int,totalAmount: null == totalAmount ? _self.totalAmount : totalAmount // ignore: cast_nullable_to_non_nullable
-as int,note: null == note ? _self.note : note // ignore: cast_nullable_to_non_nullable
+as int,prepaid: null == prepaid ? _self.prepaid : prepaid // ignore: cast_nullable_to_non_nullable
+as bool,amountDue: freezed == amountDue ? _self.amountDue : amountDue // ignore: cast_nullable_to_non_nullable
+as int?,note: null == note ? _self.note : note // ignore: cast_nullable_to_non_nullable
 as String,orders: null == orders ? _self.orders : orders // ignore: cast_nullable_to_non_nullable
 as List<SessionOrder>,serverTime: null == serverTime ? _self.serverTime : serverTime // ignore: cast_nullable_to_non_nullable
 as DateTime,
@@ -1488,10 +1798,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String number,  String billingMode,  String status,  String customerName,  String packageName,  int pricePerHour,  int currentPricePerHour,  String activeRateName,  int minMinutes,  int roundingMinutes,  int bookedMinutes,  DateTime startedAt,  DateTime? endsAt,  DateTime? endedAt,  DateTime? pausedAt,  int playedSeconds,  int? remainingSeconds,  int rentalAmount,  int fnbAmount,  int totalAmount,  String note,  List<SessionOrder> orders,  DateTime serverTime)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String number,  String billingMode,  String status,  String customerName,  String packageName,  int pricePerHour,  int currentPricePerHour,  String activeRateName,  int minMinutes,  int roundingMinutes,  int bookedMinutes,  DateTime startedAt,  DateTime? endsAt,  DateTime? endedAt,  DateTime? pausedAt,  int playedSeconds,  int? remainingSeconds,  int rentalAmount,  int fnbAmount,  int totalAmount,  bool prepaid,  int? amountDue,  String note,  List<SessionOrder> orders,  DateTime serverTime)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Session() when $default != null:
-return $default(_that.id,_that.number,_that.billingMode,_that.status,_that.customerName,_that.packageName,_that.pricePerHour,_that.currentPricePerHour,_that.activeRateName,_that.minMinutes,_that.roundingMinutes,_that.bookedMinutes,_that.startedAt,_that.endsAt,_that.endedAt,_that.pausedAt,_that.playedSeconds,_that.remainingSeconds,_that.rentalAmount,_that.fnbAmount,_that.totalAmount,_that.note,_that.orders,_that.serverTime);case _:
+return $default(_that.id,_that.number,_that.billingMode,_that.status,_that.customerName,_that.packageName,_that.pricePerHour,_that.currentPricePerHour,_that.activeRateName,_that.minMinutes,_that.roundingMinutes,_that.bookedMinutes,_that.startedAt,_that.endsAt,_that.endedAt,_that.pausedAt,_that.playedSeconds,_that.remainingSeconds,_that.rentalAmount,_that.fnbAmount,_that.totalAmount,_that.prepaid,_that.amountDue,_that.note,_that.orders,_that.serverTime);case _:
   return orElse();
 
 }
@@ -1509,10 +1819,10 @@ return $default(_that.id,_that.number,_that.billingMode,_that.status,_that.custo
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String number,  String billingMode,  String status,  String customerName,  String packageName,  int pricePerHour,  int currentPricePerHour,  String activeRateName,  int minMinutes,  int roundingMinutes,  int bookedMinutes,  DateTime startedAt,  DateTime? endsAt,  DateTime? endedAt,  DateTime? pausedAt,  int playedSeconds,  int? remainingSeconds,  int rentalAmount,  int fnbAmount,  int totalAmount,  String note,  List<SessionOrder> orders,  DateTime serverTime)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String number,  String billingMode,  String status,  String customerName,  String packageName,  int pricePerHour,  int currentPricePerHour,  String activeRateName,  int minMinutes,  int roundingMinutes,  int bookedMinutes,  DateTime startedAt,  DateTime? endsAt,  DateTime? endedAt,  DateTime? pausedAt,  int playedSeconds,  int? remainingSeconds,  int rentalAmount,  int fnbAmount,  int totalAmount,  bool prepaid,  int? amountDue,  String note,  List<SessionOrder> orders,  DateTime serverTime)  $default,) {final _that = this;
 switch (_that) {
 case _Session():
-return $default(_that.id,_that.number,_that.billingMode,_that.status,_that.customerName,_that.packageName,_that.pricePerHour,_that.currentPricePerHour,_that.activeRateName,_that.minMinutes,_that.roundingMinutes,_that.bookedMinutes,_that.startedAt,_that.endsAt,_that.endedAt,_that.pausedAt,_that.playedSeconds,_that.remainingSeconds,_that.rentalAmount,_that.fnbAmount,_that.totalAmount,_that.note,_that.orders,_that.serverTime);case _:
+return $default(_that.id,_that.number,_that.billingMode,_that.status,_that.customerName,_that.packageName,_that.pricePerHour,_that.currentPricePerHour,_that.activeRateName,_that.minMinutes,_that.roundingMinutes,_that.bookedMinutes,_that.startedAt,_that.endsAt,_that.endedAt,_that.pausedAt,_that.playedSeconds,_that.remainingSeconds,_that.rentalAmount,_that.fnbAmount,_that.totalAmount,_that.prepaid,_that.amountDue,_that.note,_that.orders,_that.serverTime);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -1529,10 +1839,10 @@ return $default(_that.id,_that.number,_that.billingMode,_that.status,_that.custo
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String number,  String billingMode,  String status,  String customerName,  String packageName,  int pricePerHour,  int currentPricePerHour,  String activeRateName,  int minMinutes,  int roundingMinutes,  int bookedMinutes,  DateTime startedAt,  DateTime? endsAt,  DateTime? endedAt,  DateTime? pausedAt,  int playedSeconds,  int? remainingSeconds,  int rentalAmount,  int fnbAmount,  int totalAmount,  String note,  List<SessionOrder> orders,  DateTime serverTime)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String number,  String billingMode,  String status,  String customerName,  String packageName,  int pricePerHour,  int currentPricePerHour,  String activeRateName,  int minMinutes,  int roundingMinutes,  int bookedMinutes,  DateTime startedAt,  DateTime? endsAt,  DateTime? endedAt,  DateTime? pausedAt,  int playedSeconds,  int? remainingSeconds,  int rentalAmount,  int fnbAmount,  int totalAmount,  bool prepaid,  int? amountDue,  String note,  List<SessionOrder> orders,  DateTime serverTime)?  $default,) {final _that = this;
 switch (_that) {
 case _Session() when $default != null:
-return $default(_that.id,_that.number,_that.billingMode,_that.status,_that.customerName,_that.packageName,_that.pricePerHour,_that.currentPricePerHour,_that.activeRateName,_that.minMinutes,_that.roundingMinutes,_that.bookedMinutes,_that.startedAt,_that.endsAt,_that.endedAt,_that.pausedAt,_that.playedSeconds,_that.remainingSeconds,_that.rentalAmount,_that.fnbAmount,_that.totalAmount,_that.note,_that.orders,_that.serverTime);case _:
+return $default(_that.id,_that.number,_that.billingMode,_that.status,_that.customerName,_that.packageName,_that.pricePerHour,_that.currentPricePerHour,_that.activeRateName,_that.minMinutes,_that.roundingMinutes,_that.bookedMinutes,_that.startedAt,_that.endsAt,_that.endedAt,_that.pausedAt,_that.playedSeconds,_that.remainingSeconds,_that.rentalAmount,_that.fnbAmount,_that.totalAmount,_that.prepaid,_that.amountDue,_that.note,_that.orders,_that.serverTime);case _:
   return null;
 
 }
@@ -1544,7 +1854,7 @@ return $default(_that.id,_that.number,_that.billingMode,_that.status,_that.custo
 @JsonSerializable()
 
 class _Session extends Session {
-  const _Session({this.id = '', this.number = '', this.billingMode = BillingMode.open, this.status = StationStatus.running, this.customerName = '', this.packageName = '', this.pricePerHour = 0, this.currentPricePerHour = 0, this.activeRateName = '', this.minMinutes = 0, this.roundingMinutes = 1, this.bookedMinutes = 0, required this.startedAt, this.endsAt, this.endedAt, this.pausedAt, this.playedSeconds = 0, this.remainingSeconds, this.rentalAmount = 0, this.fnbAmount = 0, this.totalAmount = 0, this.note = '',  List<SessionOrder> orders = const <SessionOrder>[], required this.serverTime}): _orders = orders,super._();
+  const _Session({this.id = '', this.number = '', this.billingMode = BillingMode.open, this.status = StationStatus.running, this.customerName = '', this.packageName = '', this.pricePerHour = 0, this.currentPricePerHour = 0, this.activeRateName = '', this.minMinutes = 0, this.roundingMinutes = 1, this.bookedMinutes = 0, required this.startedAt, this.endsAt, this.endedAt, this.pausedAt, this.playedSeconds = 0, this.remainingSeconds, this.rentalAmount = 0, this.fnbAmount = 0, this.totalAmount = 0, this.prepaid = false, this.amountDue, this.note = '',  List<SessionOrder> orders = const <SessionOrder>[], required this.serverTime}): _orders = orders,super._();
   factory _Session.fromJson(Map<String, dynamic> json) => _$SessionFromJson(json);
 
 @override@JsonKey() final  String id;
@@ -1568,6 +1878,9 @@ class _Session extends Session {
 @override@JsonKey() final  int rentalAmount;
 @override@JsonKey() final  int fnbAmount;
 @override@JsonKey() final  int totalAmount;
+/// Dibayar di muka di kasir; [amountDue] = kekurangan yang belum dibayar.
+@override@JsonKey() final  bool prepaid;
+@override final  int? amountDue;
 @override@JsonKey() final  String note;
  final  List<SessionOrder> _orders;
 @override@JsonKey() List<SessionOrder> get orders {
@@ -1591,18 +1904,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Session&&(identical(other.id, id) || other.id == id)&&(identical(other.number, number) || other.number == number)&&(identical(other.billingMode, billingMode) || other.billingMode == billingMode)&&(identical(other.status, status) || other.status == status)&&(identical(other.customerName, customerName) || other.customerName == customerName)&&(identical(other.packageName, packageName) || other.packageName == packageName)&&(identical(other.pricePerHour, pricePerHour) || other.pricePerHour == pricePerHour)&&(identical(other.currentPricePerHour, currentPricePerHour) || other.currentPricePerHour == currentPricePerHour)&&(identical(other.activeRateName, activeRateName) || other.activeRateName == activeRateName)&&(identical(other.minMinutes, minMinutes) || other.minMinutes == minMinutes)&&(identical(other.roundingMinutes, roundingMinutes) || other.roundingMinutes == roundingMinutes)&&(identical(other.bookedMinutes, bookedMinutes) || other.bookedMinutes == bookedMinutes)&&(identical(other.startedAt, startedAt) || other.startedAt == startedAt)&&(identical(other.endsAt, endsAt) || other.endsAt == endsAt)&&(identical(other.endedAt, endedAt) || other.endedAt == endedAt)&&(identical(other.pausedAt, pausedAt) || other.pausedAt == pausedAt)&&(identical(other.playedSeconds, playedSeconds) || other.playedSeconds == playedSeconds)&&(identical(other.remainingSeconds, remainingSeconds) || other.remainingSeconds == remainingSeconds)&&(identical(other.rentalAmount, rentalAmount) || other.rentalAmount == rentalAmount)&&(identical(other.fnbAmount, fnbAmount) || other.fnbAmount == fnbAmount)&&(identical(other.totalAmount, totalAmount) || other.totalAmount == totalAmount)&&(identical(other.note, note) || other.note == note)&&const DeepCollectionEquality().equals(other.orders, _orders)&&(identical(other.serverTime, serverTime) || other.serverTime == serverTime));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Session&&(identical(other.id, id) || other.id == id)&&(identical(other.number, number) || other.number == number)&&(identical(other.billingMode, billingMode) || other.billingMode == billingMode)&&(identical(other.status, status) || other.status == status)&&(identical(other.customerName, customerName) || other.customerName == customerName)&&(identical(other.packageName, packageName) || other.packageName == packageName)&&(identical(other.pricePerHour, pricePerHour) || other.pricePerHour == pricePerHour)&&(identical(other.currentPricePerHour, currentPricePerHour) || other.currentPricePerHour == currentPricePerHour)&&(identical(other.activeRateName, activeRateName) || other.activeRateName == activeRateName)&&(identical(other.minMinutes, minMinutes) || other.minMinutes == minMinutes)&&(identical(other.roundingMinutes, roundingMinutes) || other.roundingMinutes == roundingMinutes)&&(identical(other.bookedMinutes, bookedMinutes) || other.bookedMinutes == bookedMinutes)&&(identical(other.startedAt, startedAt) || other.startedAt == startedAt)&&(identical(other.endsAt, endsAt) || other.endsAt == endsAt)&&(identical(other.endedAt, endedAt) || other.endedAt == endedAt)&&(identical(other.pausedAt, pausedAt) || other.pausedAt == pausedAt)&&(identical(other.playedSeconds, playedSeconds) || other.playedSeconds == playedSeconds)&&(identical(other.remainingSeconds, remainingSeconds) || other.remainingSeconds == remainingSeconds)&&(identical(other.rentalAmount, rentalAmount) || other.rentalAmount == rentalAmount)&&(identical(other.fnbAmount, fnbAmount) || other.fnbAmount == fnbAmount)&&(identical(other.totalAmount, totalAmount) || other.totalAmount == totalAmount)&&(identical(other.prepaid, prepaid) || other.prepaid == prepaid)&&(identical(other.amountDue, amountDue) || other.amountDue == amountDue)&&(identical(other.note, note) || other.note == note)&&const DeepCollectionEquality().equals(other.orders, _orders)&&(identical(other.serverTime, serverTime) || other.serverTime == serverTime));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hashAll([runtimeType,id,number,billingMode,status,customerName,packageName,pricePerHour,currentPricePerHour,activeRateName,minMinutes,roundingMinutes,bookedMinutes,startedAt,endsAt,endedAt,pausedAt,playedSeconds,remainingSeconds,rentalAmount,fnbAmount,totalAmount,note,const DeepCollectionEquality().hash(_orders),serverTime]);
+    return Object.hashAll([runtimeType,id,number,billingMode,status,customerName,packageName,pricePerHour,currentPricePerHour,activeRateName,minMinutes,roundingMinutes,bookedMinutes,startedAt,endsAt,endedAt,pausedAt,playedSeconds,remainingSeconds,rentalAmount,fnbAmount,totalAmount,prepaid,amountDue,note,const DeepCollectionEquality().hash(_orders),serverTime]);
 }
 
 @override
 String toString() {
-    return 'Session(id: $id, number: $number, billingMode: $billingMode, status: $status, customerName: $customerName, packageName: $packageName, pricePerHour: $pricePerHour, currentPricePerHour: $currentPricePerHour, activeRateName: $activeRateName, minMinutes: $minMinutes, roundingMinutes: $roundingMinutes, bookedMinutes: $bookedMinutes, startedAt: $startedAt, endsAt: $endsAt, endedAt: $endedAt, pausedAt: $pausedAt, playedSeconds: $playedSeconds, remainingSeconds: $remainingSeconds, rentalAmount: $rentalAmount, fnbAmount: $fnbAmount, totalAmount: $totalAmount, note: $note, orders: $orders, serverTime: $serverTime)';
+    return 'Session(id: $id, number: $number, billingMode: $billingMode, status: $status, customerName: $customerName, packageName: $packageName, pricePerHour: $pricePerHour, currentPricePerHour: $currentPricePerHour, activeRateName: $activeRateName, minMinutes: $minMinutes, roundingMinutes: $roundingMinutes, bookedMinutes: $bookedMinutes, startedAt: $startedAt, endsAt: $endsAt, endedAt: $endedAt, pausedAt: $pausedAt, playedSeconds: $playedSeconds, remainingSeconds: $remainingSeconds, rentalAmount: $rentalAmount, fnbAmount: $fnbAmount, totalAmount: $totalAmount, prepaid: $prepaid, amountDue: $amountDue, note: $note, orders: $orders, serverTime: $serverTime)';
 }
 
 
@@ -1613,7 +1926,7 @@ abstract mixin class _$SessionCopyWith<$Res> implements $SessionCopyWith<$Res> {
   factory _$SessionCopyWith(_Session value, $Res Function(_Session) _then) = __$SessionCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String number, String billingMode, String status, String customerName, String packageName, int pricePerHour, int currentPricePerHour, String activeRateName, int minMinutes, int roundingMinutes, int bookedMinutes, DateTime startedAt, DateTime? endsAt, DateTime? endedAt, DateTime? pausedAt, int playedSeconds, int? remainingSeconds, int rentalAmount, int fnbAmount, int totalAmount, String note, List<SessionOrder> orders, DateTime serverTime
+ String id, String number, String billingMode, String status, String customerName, String packageName, int pricePerHour, int currentPricePerHour, String activeRateName, int minMinutes, int roundingMinutes, int bookedMinutes, DateTime startedAt, DateTime? endsAt, DateTime? endedAt, DateTime? pausedAt, int playedSeconds, int? remainingSeconds, int rentalAmount, int fnbAmount, int totalAmount, bool prepaid, int? amountDue, String note, List<SessionOrder> orders, DateTime serverTime
 });
 
 
@@ -1630,7 +1943,7 @@ class __$SessionCopyWithImpl<$Res>
 
 /// Create a copy of Session
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? number = null,Object? billingMode = null,Object? status = null,Object? customerName = null,Object? packageName = null,Object? pricePerHour = null,Object? currentPricePerHour = null,Object? activeRateName = null,Object? minMinutes = null,Object? roundingMinutes = null,Object? bookedMinutes = null,Object? startedAt = null,Object? endsAt = freezed,Object? endedAt = freezed,Object? pausedAt = freezed,Object? playedSeconds = null,Object? remainingSeconds = freezed,Object? rentalAmount = null,Object? fnbAmount = null,Object? totalAmount = null,Object? note = null,Object? orders = null,Object? serverTime = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? number = null,Object? billingMode = null,Object? status = null,Object? customerName = null,Object? packageName = null,Object? pricePerHour = null,Object? currentPricePerHour = null,Object? activeRateName = null,Object? minMinutes = null,Object? roundingMinutes = null,Object? bookedMinutes = null,Object? startedAt = null,Object? endsAt = freezed,Object? endedAt = freezed,Object? pausedAt = freezed,Object? playedSeconds = null,Object? remainingSeconds = freezed,Object? rentalAmount = null,Object? fnbAmount = null,Object? totalAmount = null,Object? prepaid = null,Object? amountDue = freezed,Object? note = null,Object? orders = null,Object? serverTime = null,}) {
   return _then(_Session(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,number: null == number ? _self.number : number // ignore: cast_nullable_to_non_nullable
@@ -1653,7 +1966,9 @@ as int,remainingSeconds: freezed == remainingSeconds ? _self.remainingSeconds : 
 as int?,rentalAmount: null == rentalAmount ? _self.rentalAmount : rentalAmount // ignore: cast_nullable_to_non_nullable
 as int,fnbAmount: null == fnbAmount ? _self.fnbAmount : fnbAmount // ignore: cast_nullable_to_non_nullable
 as int,totalAmount: null == totalAmount ? _self.totalAmount : totalAmount // ignore: cast_nullable_to_non_nullable
-as int,note: null == note ? _self.note : note // ignore: cast_nullable_to_non_nullable
+as int,prepaid: null == prepaid ? _self.prepaid : prepaid // ignore: cast_nullable_to_non_nullable
+as bool,amountDue: freezed == amountDue ? _self.amountDue : amountDue // ignore: cast_nullable_to_non_nullable
+as int?,note: null == note ? _self.note : note // ignore: cast_nullable_to_non_nullable
 as String,orders: null == orders ? _self._orders : orders // ignore: cast_nullable_to_non_nullable
 as List<SessionOrder>,serverTime: null == serverTime ? _self.serverTime : serverTime // ignore: cast_nullable_to_non_nullable
 as DateTime,

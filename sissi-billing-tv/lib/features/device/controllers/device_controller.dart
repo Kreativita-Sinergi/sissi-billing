@@ -248,9 +248,10 @@ class DeviceController extends _$DeviceController {
           key: alertKey(sessionId, _bookedMinutes(sessionId), 'warn'),
           minutesLeft: minutesLeft,
         );
-      case TimeUpEvent(:final sessionId):
+      case TimeUpEvent(:final sessionId, :final paid):
         _alerts.timeUp(
           alertKey(sessionId, _bookedMinutes(sessionId), 'timeup'),
+          paid: paid,
         );
       case IdentifyEvent(:final name):
         final fallback = state.station?.name ?? state.device?.deviceName ?? '';

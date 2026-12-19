@@ -35,6 +35,15 @@ final FutureProvider<Qris> qrisProvider = FutureProvider.autoDispose<Qris>((
   return ref.watch(apiProvider).get('/settings/qris', Qris.fromJson);
 });
 
+/// Background layar TV (pilihan, gambar upload, daftar gambar bawaan).
+final FutureProvider<TvBackground> tvBackgroundProvider =
+    FutureProvider.autoDispose<TvBackground>((ref) {
+      ref.cacheFor();
+      return ref
+          .watch(apiProvider)
+          .get('/settings/tv-background', TvBackground.fromJson);
+    });
+
 /// Shift terbuka (null bila laci kas belum dibuka).
 final FutureProvider<Shift?> currentShiftProvider =
     FutureProvider.autoDispose<Shift?>((ref) {

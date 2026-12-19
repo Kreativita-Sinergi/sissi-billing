@@ -77,9 +77,33 @@ type SettingResponse struct {
 	LoyaltyPointValueRp   int64      `json:"loyalty_point_value_rp"`
 	EnableConsole         bool       `json:"enable_console"`
 	EnablePc              bool       `json:"enable_pc"`
+	PrepayPackages        bool       `json:"prepay_packages"`
 	HasQris               bool       `json:"has_qris"`
 	QrisUpdatedAt         *time.Time `json:"qris_updated_at"`
+	TvBackground          string     `json:"tv_background"`
+	TvBackgroundDim       int        `json:"tv_background_dim"`
 	UpdatedAt             time.Time  `json:"updated_at"`
+}
+
+// TvBackgroundResponse: GET/PUT /settings/tv-background.
+type TvBackgroundResponse struct {
+	Background string `json:"background"`
+	Dim        int    `json:"dim"`
+	// Image: data URL gambar upload ("" = belum ada).
+	Image          string     `json:"image"`
+	ImageUpdatedAt *time.Time `json:"image_updated_at"`
+	// Presets: id gambar bawaan yang bisa dipilih.
+	Presets []string `json:"presets"`
+}
+
+// DeviceTvBackground: background layar TV di DeviceStateResponse.
+type DeviceTvBackground struct {
+	// "" = animasi bawaan, id gambar bawaan, atau "custom".
+	Id  string `json:"id"`
+	Dim int    `json:"dim"`
+	// ImageVersion: berubah setiap gambar upload diganti; TV mengunduh ulang
+	// GET /device/tv-background?v=<versi> bila berbeda dari simpanannya.
+	ImageVersion int64 `json:"image_version"`
 }
 
 type QrisResponse struct {
@@ -150,7 +174,9 @@ type SessionOrderResponse struct {
 	Subtotal    int64     `json:"subtotal"`
 	Note        string    `json:"note"`
 	IsCombo     bool      `json:"is_combo"`
-	CreatedAt   time.Time `json:"created_at"`
+	// Paid: pesanan sudah masuk transaksi (dibayar di muka / bayar sebagian).
+	Paid      bool      `json:"paid"`
+	CreatedAt time.Time `json:"created_at"`
 }
 
 type SessionEventResponse struct {
@@ -181,24 +207,31 @@ type SessionResponse struct {
 	MemberId            *uuid.UUID `json:"member_id"`
 	// MemberMinutes: menit dari saldo waktu member (sisa yang tidak terpakai
 	// kembali ke member saat sesi dihentikan).
-	MemberMinutes         int                    `json:"member_minutes"`
-	MemberMinutesReturned int                    `json:"member_minutes_returned"`
-	MinMinutes            int                    `json:"min_minutes"`
-	RoundingMinutes       int                    `json:"rounding_minutes"`
-	BookedMinutes         int                    `json:"booked_minutes"`
-	StartedAt             time.Time              `json:"started_at"`
-	EndsAt                *time.Time             `json:"ends_at"`
-	EndedAt               *time.Time             `json:"ended_at"`
-	PausedAt              *time.Time             `json:"paused_at"`
-	PlayedSeconds         int64                  `json:"played_seconds"`
-	RemainingSeconds      *int64                 `json:"remaining_seconds"`
-	RentalAmount          int64                  `json:"rental_amount"`
-	FnbAmount             int64                  `json:"fnb_amount"`
-	TotalAmount           int64                  `json:"total_amount"`
-	Note                  string                 `json:"note"`
-	Orders                []SessionOrderResponse `json:"orders"`
-	Events                []SessionEventResponse `json:"events,omitempty"`
-	ServerTime            time.Time              `json:"server_time"`
+	MemberMinutes         int        `json:"member_minutes"`
+	MemberMinutesReturned int        `json:"member_minutes_returned"`
+	MinMinutes            int        `json:"min_minutes"`
+	RoundingMinutes       int        `json:"rounding_minutes"`
+	BookedMinutes         int        `json:"booked_minutes"`
+	StartedAt             time.Time  `json:"started_at"`
+	EndsAt                *time.Time `json:"ends_at"`
+	EndedAt               *time.Time `json:"ended_at"`
+	PausedAt              *time.Time `json:"paused_at"`
+	PlayedSeconds         int64      `json:"played_seconds"`
+	RemainingSeconds      *int64     `json:"remaining_seconds"`
+	RentalAmount          int64      `json:"rental_amount"`
+	FnbAmount             int64      `json:"fnb_amount"`
+	TotalAmount           int64      `json:"total_amount"`
+	// Prepaid: dibayar di muka, selesai sendiri saat waktu habis bila
+	// AmountDue 0. PaidAmount: bagian TotalAmount yang sudah dibayar;
+	// AmountDue: sisanya (tambah waktu / pesanan yang belum dibayar).
+	Prepaid    bool                   `json:"prepaid"`
+	RentalPaid int64                  `json:"rental_paid"`
+	PaidAmount int64                  `json:"paid_amount"`
+	AmountDue  int64                  `json:"amount_due"`
+	Note       string                 `json:"note"`
+	Orders     []SessionOrderResponse `json:"orders"`
+	Events     []SessionEventResponse `json:"events,omitempty"`
+	ServerTime time.Time              `json:"server_time"`
 }
 
 type StationResponse struct {
@@ -229,6 +262,9 @@ type StationResponse struct {
 	Device           *DeviceBrief     `json:"device"`
 	Session          *SessionResponse `json:"session"`
 	ServerTime       time.Time        `json:"server_time"`
+	// Transaction: hanya pada jawaban mulai / tambah waktu / bayar yang
+	// sekaligus menerima pembayaran (untuk struk).
+	Transaction *TransactionResponse `json:"transaction,omitempty"`
 }
 
 type StationPowerResponse struct {
@@ -303,19 +339,20 @@ type DeviceStateResponse struct {
 	DeviceId   uuid.UUID `json:"device_id"`
 	DeviceKind string    `json:"device_kind"`
 	// PcOfflineGraceMinutes: hanya bermakna untuk PC warnet (lihat API.md).
-	PcOfflineGraceMinutes int               `json:"pc_offline_grace_minutes"`
-	DeviceName            string            `json:"device_name"`
-	Paired                bool              `json:"paired"`
-	PairCode              *string           `json:"pair_code"`
-	BusinessName          string            `json:"business_name"`
-	IdleMessage           string            `json:"idle_message"`
-	WarnBeforeMinutes     int               `json:"warn_before_minutes"`
-	HdmiInputId           string            `json:"hdmi_input_id"`
-	TvControl             entity.TvControl  `json:"tv_control"`
-	Station               *StationResponse  `json:"station"`
-	Packages              []PackageResponse `json:"packages"`
-	Products              []ProductResponse `json:"products"`
-	ServerTime            time.Time         `json:"server_time"`
+	PcOfflineGraceMinutes int                `json:"pc_offline_grace_minutes"`
+	DeviceName            string             `json:"device_name"`
+	Paired                bool               `json:"paired"`
+	PairCode              *string            `json:"pair_code"`
+	BusinessName          string             `json:"business_name"`
+	IdleMessage           string             `json:"idle_message"`
+	WarnBeforeMinutes     int                `json:"warn_before_minutes"`
+	HdmiInputId           string             `json:"hdmi_input_id"`
+	TvControl             entity.TvControl   `json:"tv_control"`
+	Station               *StationResponse   `json:"station"`
+	Packages              []PackageResponse  `json:"packages"`
+	Products              []ProductResponse  `json:"products"`
+	TvBackground          DeviceTvBackground `json:"tv_background"`
+	ServerTime            time.Time          `json:"server_time"`
 }
 
 type DeviceCallResponse struct {

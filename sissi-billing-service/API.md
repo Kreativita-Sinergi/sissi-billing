@@ -87,6 +87,7 @@ pendaftaran per jam dari IP yang sama (`REGISTER_LIMIT_PER_HOUR`).
 | POST | `/device/call` | Header `X-Device-Token`. Body `{kind: help|order|extend|other, message, items?: [{product_id, qty}], package_id?}` → panggil kasir. `items` (pesanan) dan `package_id` (tambah waktu) membuat panggilan bisa disetujui kasir dengan satu klik. |
 | PUT | `/device/inputs` | Header `X-Device-Token`. Body `{inputs: [{id, label}]}` — daftar input HDMI di TV (id dari `TvInputManager`). Dikirim setiap tersambung; daftar yang sama diabaikan. Pilihan kasir yang tidak ada lagi kembali ke otomatis. |
 | PUT | `/device/tv-control/result` | Header `X-Device-Token`. `{id, ok, message, code?, devices?}` — jawaban atas event `tv_control` / `station.power`. `id` kosong + `ok:false` = perintah otomatis gagal → kasir menerima event `device.tv_control_failed`. |
+| GET | `/device/tv-background?v=<image_version>` | Header `X-Device-Token`. Gambar background upload rental (byte mentah, `Content-Type` gambar; boleh di-cache per versi). 404 = belum ada / TV belum dipasangkan. |
 | WS | `/device/ws?token=<token>&app_version=<versi>` | Lihat pesan di bawah. `app_version` (opsional) memperbarui versi yang tampil di kasir. |
 
 TV yang baru mendaftar belum milik rental mana pun: `state` berisi pengaturan netral
@@ -110,6 +111,8 @@ Pesan WebSocket ke TV (`{"type": ..., "data": ...}`):
 | `tv_control` | `{id, action, command, control}` — coba perintah TV, rekam tombol remote, atau cari alat IR; jawab lewat `PUT /device/tv-control/result` dengan `id` yang sama. |
 | `station.power` | `{action: on\|off, mode, station_id, station_code, id?, manual?}` — bila `mode` = `hdmi_cec` ("Lewat TV / STB"), aplikasi menjalankan perintah `on`/`off` dari `tv_control`; `id` terisi = kasir menunggu jawaban. |
 | `unpaired` | `null` atau `{deleted: true}` — TV dilepas. Bila `deleted`, hapus token lalu daftar ulang. |
+
+`DeviceStateResponse.tv_background`: `{id, dim, image_version}` — `id` `""` = animasi bawaan, id gambar bawaan di aplikasi (`assets/backgrounds/<id>.jpg`; id tak dikenal = animasi bawaan), atau `custom` = unduh `GET /device/tv-background?v=<image_version>`. `dim` = persen lapisan gelap di atas gambar.
 
 `DeviceStateResponse.hdmi_input_id`: input HDMI pilihan kasir yang dibuka TV saat sesi mulai & tombol "Mulai Main" (`""` = HDMI pertama).
 
@@ -161,7 +164,7 @@ cloud rental itu menjadi **mirror** yang hanya bisa dibaca, jadi tidak pernah ad
    `POST /sync/resync` 👑 (lokal) kirim ulang salinan penuh · `POST /sync/disconnect` 👑 (lokal) berhenti &
    kosongkan antrean · `POST /sync/unlink` 👑 (cloud) hapus kunci, rental kembali bisa diubah di cloud.
 
-Yang disalin: pengaturan (tanpa gambar QRIS), tarif & aturannya, paket, produk, stasiun, member & mutasi
+Yang disalin: pengaturan (tanpa gambar QRIS & gambar background TV), tarif & aturannya, paket, produk, stasiun, member & mutasi
 saldo, shift, sesi (+ linimasa, pesanan, jeda), transaksi & itemnya, booking. **Tidak** disalin: akun
 pengguna (cloud punya akunnya sendiri; `created_by`, `cashier_id`, `shifts.user_id` dikosongkan, nama kasir
 tetap ada), perangkat TV/PC, panggilan, penomoran.
@@ -209,15 +212,16 @@ Rute bertanda 👑 hanya untuk `role = owner`.
 | GET | `/dashboard` | `DashboardResponse` |
 | GET | `/stations` | `[]StationResponse` (dengan sesi & perangkat) |
 | POST 👑 / PUT 👑 / DELETE 👑 | `/stations`, `/stations/:id` | `{code, name, console_type, rate_plan_id, sort_order, is_active, note}` |
-| POST | `/stations/:id/start` | `{billing_mode: open|package, package_id?, minutes?, customer_name, note}` → `StationResponse` |
+| POST | `/stations/:id/start` | `{billing_mode: open|package, package_id?, minutes?, customer_name, note, pay?}` → `StationResponse`. `pay` = bayar di muka (isi sama dengan checkout; hanya paket/durasi, bukan argo/saldo waktu): transaksi dibuat saat mulai dan ikut di `transaction` jawabannya. |
 | GET | `/sessions?from&to` | Riwayat sesi |
 | GET | `/sessions/:id` | `SessionResponse` + `events` + `orders` |
-| POST | `/sessions/:id/extend` | `{package_id?}` atau `{minutes}` (hanya sesi paket) |
+| POST | `/sessions/:id/extend` | `{package_id?}` atau `{minutes}` (hanya sesi paket), `pay?` = langsung bayar kekurangannya (→ `transaction`) |
 | POST | `/sessions/:id/pause` · `/resume` · `/stop` · `/cancel` | → `StationResponse` |
 | POST | `/sessions/:id/move` | `{station_id}` |
 | POST | `/sessions/:id/orders` | `{product_id, qty}` → `SessionResponse` |
 | DELETE | `/sessions/:id/orders/:orderId` | → `SessionResponse` |
-| POST | `/sessions/:id/checkout` | `{discount, payment_method: cash|qris|transfer|debit|balance, paid, note, member_id?}` → `TransactionResponse` (`balance` memotong saldo member) |
+| POST | `/sessions/:id/checkout` | `{discount, payment_method: cash|qris|transfer|debit|balance, paid, note, member_id?}` → `TransactionResponse` (`balance` memotong saldo member). Sesi bayar di muka hanya ditagih `amount_due`; bila sudah lunas, sesi ditutup dan jawabannya transaksi terakhirnya. |
+| POST | `/sessions/:id/pay` | Isi sama dengan checkout. Lunasi `amount_due` (sisa sewa + pesanan yang belum dibayar) **tanpa** menghentikan sesi paket; sesi jadi bayar di muka. → `StationResponse` + `transaction`. 409 bila tidak ada kekurangan. |
 | GET | `/transactions?from&to&search&method&status&page&limit` | + `pagination`, `summary` |
 | GET | `/transactions/:id` | dengan `items` |
 | POST | `/transactions/sale` | Jual F&B tanpa sesi: `{items:[{product_id, qty}], customer_name, discount, payment_method, paid}` |
@@ -227,6 +231,8 @@ Rute bertanda 👑 hanya untuk `role = owner`.
 | GET / POST 👑 / PUT 👑 / DELETE 👑 | `/products`, `/packages`, `/rate-plans` | Data master. Paket boleh punya hari & jam berlaku: `available_days` (1 = Senin … 7 = Minggu; `[]` = selalu, tidak dikirim = tidak diubah), `available_start`, `available_end` (menit sejak 00:00; `0` & `0` = sepanjang hari; selesai < mulai = melewati tengah malam). Yang dibatasi adalah jam **mulai**: mulai sesi, tambah waktu, permintaan dari TV/QR, dan jam mulai booking di luar itu ditolak (400). TV, PC, dan QR meja hanya menerima paket yang sedang berlaku. Paket berjam tidak bisa dibeli sebagai saldo waktu member. |
 | GET / PUT 👑 | `/settings` | Pengaturan rental |
 | GET · PUT 👑 · DELETE 👑 | `/settings/qris` | Gambar QRIS statis `{image}` (data URL PNG/JPEG/WebP, ≤ 1 MB). `GET` → `{image, updated_at}`; `/settings` hanya membawa `has_qris`. |
+| GET · PUT 👑 | `/settings/tv-background` | Background layar TV. `PUT {background, dim, image?}`: `background` `""` (animasi bawaan) · id gambar bawaan (`presets`) · `custom` (gambar upload); `dim` 0–80 = persen lapisan gelap; `image` data URL JPG/PNG/WebP ≤ 1 MB (kosong = gambar tersimpan tetap). → `{background, dim, image, image_updated_at, presets}`. Gambar upload tidak ikut sync cloud. |
+| DELETE 👑 | `/settings/tv-background/image` | Hapus gambar upload; bila sedang dipakai, TV kembali ke animasi bawaan. |
 | GET | `/devices` | TV milik rental ini saja (TV yang menunggu pairing tidak ditampilkan; terpasang = `station_id` terisi) |
 | POST | `/devices/pair` | `{pair_code, station_id, name}` — klaim TV yang menunggu pairing ke rental ini & stasiunnya. 404 bila kode tidak ada / sudah dipakai. TV lama di stasiun itu dilepas. |
 | PUT | `/devices/:id` | `{name, station_id, hdmi_input_id?, tv_control?}` — `hdmi_input_id` harus salah satu `hdmi_inputs` TV itu, `""` = otomatis. |
@@ -456,6 +462,17 @@ dihitung dengan cara yang sama untuk rentang waktu yang akan dimainkan.
 dua potret server.
 
 `StationResponse.next_booking` (bila ada, ≤ 24 jam ke depan): `{id, customer_name, start_at, end_at, duration_minutes}`.
+
+**Bayar di muka.** `SessionResponse.prepaid` = sesi dibayar di muka; `rental_paid` = sewa yang
+sudah dibayar; `paid_amount` = bagian `total_amount` yang sudah dibayar; `amount_due` = sisanya
+(tambah waktu / pesanan yang belum dibayar). `orders[].paid` menandai pesanan yang sudah masuk
+transaksi (tidak bisa dihapus). Sesi `prepaid` yang berhenti (waktu habis atau distop) dengan
+`amount_due = 0` langsung berstatus `paid` dan stasiun kosong lagi, tanpa checkout; bila masih
+ada kekurangan, sesi menunggu checkout seperti biasa. Membatalkan sesi bayar di muka ikut
+membatalkan transaksinya (saldo member dikembalikan, uang tunai dikembalikan kasir); transaksi
+sesi yang masih berjalan tidak bisa di-void sendiri (409). Stop lebih awal tidak mengembalikan uang.
+`settings.prepay_packages` (`PUT /settings`, `null`/tidak dikirim = tidak diubah): kasir langsung meminta
+pembayaran saat memulai paket (tombol paket cepat & dialog mulai). Server tetap menerima keduanya.
 
 ## Akses kasir, jenis usaha, saldo waktu member
 

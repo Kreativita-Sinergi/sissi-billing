@@ -22,6 +22,7 @@ import 'package:sissi_billing_tv/features/device/models/device_view_state.dart';
 import 'package:sissi_billing_tv/features/device/models/ws_event.dart';
 import 'package:sissi_billing_tv/features/setup/models/discovered_server.dart';
 import 'package:sissi_billing_tv/features/setup/services/discovery_service.dart';
+import 'package:sissi_billing_tv/features/station/controllers/tv_background_controller.dart';
 
 class _FakeDevice extends DeviceController {
   _FakeDevice(this.initial);
@@ -93,6 +94,12 @@ DeviceState _withStation(Station Function(Station s) edit) {
 }
 
 final DateTime _receivedAt = DateTime(2026, 10, 28, 14, 30);
+
+/// Gambar upload palsu: salah satu gambar bawaan, dibaca sebagai byte.
+const _customVersion = 42;
+final Uint8List _customImage = File(
+  'assets/backgrounds/kota.jpg',
+).readAsBytesSync();
 
 Map<String, DeviceViewState> _scenarios() {
   final unpaired = DeviceState.fromJson(
@@ -170,6 +177,25 @@ Map<String, DeviceViewState> _scenarios() {
         ),
       ),
     ),
+    'idle_bg_retro': ready(
+      _withStation(
+        (s) => s.copyWith(status: StationStatus.idle, session: null),
+      ).copyWith(tvBackground: const TvBackground(id: 'retro')),
+    ),
+    'playing_bg_senja': ready(
+      _running().copyWith(tvBackground: const TvBackground(id: 'senja')),
+    ),
+    'idle_bg_custom': ready(
+      _withStation(
+        (s) => s.copyWith(status: StationStatus.idle, session: null),
+      ).copyWith(
+        tvBackground: const TvBackground(
+          id: TvBackground.custom,
+          dim: 55,
+          imageVersion: _customVersion,
+        ),
+      ),
+    ),
     'timeup': ready(
       _withStation(
         (s) => s.copyWith(
@@ -214,10 +240,20 @@ Future<GlobalKey> _pumpApp(
         ),
         tickerProvider.overrideWith((ref) => Stream.value(_receivedAt)),
         discoveryServiceProvider.overrideWithValue(_FakeDiscovery()),
+        customTvBackgroundProvider(
+          _customVersion,
+        ).overrideWith((ref) async => _customImage),
       ],
       child: RepaintBoundary(key: boundary, child: const SissiTvApp()),
     ),
   );
+  await _settle(tester);
+  // Gambar (background) baru ter-decode di luar jam palsu tes.
+  await tester.runAsync(() async {
+    for (final el in find.byType(Image).evaluate()) {
+      await precacheImage((el.widget as Image).image, el);
+    }
+  });
   await _settle(tester);
   return boundary;
 }

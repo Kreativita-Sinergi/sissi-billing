@@ -102,10 +102,27 @@ export interface Settings {
   /** Billing PlayStation / PC warnet menyala (minimal salah satu). Server lama: tidak ada = menyala. */
   enable_console?: boolean
   enable_pc?: boolean
+  /** Kasir meminta bayar dulu saat memulai paket (tombol paket cepat & dialog mulai). */
+  prepay_packages?: boolean
   /** Gambar QRIS statis sudah di-upload (ambil lewat GET /settings/qris). */
   has_qris: boolean
   qris_updated_at: string | null
+  /** Background layar TV: "" animasi bawaan, id gambar bawaan, atau "custom". */
+  tv_background: string
+  tv_background_dim: number
   updated_at: string
+}
+
+/** GET/PUT /settings/tv-background. */
+export interface TvBackground {
+  /** "" = animasi bawaan, id gambar bawaan (lihat presets), atau "custom". */
+  background: string
+  /** Persen lapisan gelap di atas gambar (0–80). */
+  dim: number
+  /** Data URL gambar upload ("" = belum ada). */
+  image: string
+  image_updated_at: string | null
+  presets: string[]
 }
 
 export interface Qris {
@@ -193,6 +210,8 @@ export interface SessionOrder {
   subtotal: number
   note?: string
   is_combo?: boolean
+  /** Sudah masuk transaksi (dibayar di muka / bayar sebagian). */
+  paid?: boolean
   created_at: string
 }
 
@@ -238,6 +257,13 @@ export interface Session {
   rental_amount: number
   fnb_amount: number
   total_amount: number
+  /** Dibayar di muka: selesai sendiri saat waktu habis bila amount_due 0. */
+  prepaid?: boolean
+  /** Sewa yang sudah dibayar. */
+  rental_paid?: number
+  /** Bagian total_amount yang sudah dibayar dan sisanya. */
+  paid_amount?: number
+  amount_due?: number
   note: string
   orders: SessionOrder[] | null
   events?: SessionEvent[] | null
@@ -283,6 +309,8 @@ export interface Station {
   device: DeviceBrief | null
   session: Session | null
   server_time: string
+  /** Hanya pada jawaban mulai / tambah waktu / bayar yang sekaligus menerima pembayaran. */
+  transaction?: Transaction
 }
 
 export interface StationPowerResult {

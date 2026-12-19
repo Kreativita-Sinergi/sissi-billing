@@ -32,6 +32,12 @@ type TransactionRepository interface {
 	Find(context.Context, TransactionQuery) ([]entity.Transaction, int64, error)
 	Summary(context.Context, TransactionQuery) (count, total, rental, fnb int64, err error)
 	Void(context.Context, uuid.UUID) (entity.Transaction, error)
+	// FindPaidBySession: transaksi lunas (belum dibatalkan) milik sebuah sesi,
+	// urut dari yang terlama.
+	FindPaidBySession(context.Context, uuid.UUID) ([]entity.Transaction, error)
+	// SessionActive: sesi transaksi ini masih menempati stasiun.
+	SessionActive(ctx context.Context, sessionID uuid.UUID) (bool, error)
+	SetPlaySeconds(ctx context.Context, id uuid.UUID, seconds int64) error
 }
 
 type transactionConnection struct{ db *pgxpool.Pool }
@@ -172,4 +178,46 @@ func (c *transactionConnection) Void(ctx context.Context, id uuid.UUID) (entity.
 	}
 	return scanTransaction(conn(ctx, c.db).QueryRow(ctx, `UPDATE transactions SET status='void', voided_at=NOW()
 		WHERE id=$1 AND tenant_id=$2 AND status='paid' RETURNING `+transactionColumns, id, tid))
+}
+
+func (c *transactionConnection) FindPaidBySession(ctx context.Context, sessionID uuid.UUID) ([]entity.Transaction, error) {
+	tid, err := tenantID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := conn(ctx, c.db).Query(ctx, `SELECT `+transactionColumns+` FROM transactions
+		WHERE session_id=$1 AND tenant_id=$2 AND status='paid' ORDER BY created_at, number`, sessionID, tid)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []entity.Transaction{}
+	for rows.Next() {
+		t, err := scanTransaction(rows)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, t)
+	}
+	return out, rows.Err()
+}
+
+func (c *transactionConnection) SessionActive(ctx context.Context, sessionID uuid.UUID) (bool, error) {
+	tid, err := tenantID(ctx)
+	if err != nil {
+		return false, err
+	}
+	var active bool
+	err = conn(ctx, c.db).QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM sessions WHERE id=$1 AND tenant_id=$2
+		AND status IN ('running','paused','ended'))`, sessionID, tid).Scan(&active)
+	return active, err
+}
+
+func (c *transactionConnection) SetPlaySeconds(ctx context.Context, id uuid.UUID, seconds int64) error {
+	tid, err := tenantID(ctx)
+	if err != nil {
+		return err
+	}
+	_, err = conn(ctx, c.db).Exec(ctx, `UPDATE transactions SET play_seconds=$1 WHERE id=$2 AND tenant_id=$3`, seconds, id, tid)
+	return err
 }

@@ -100,10 +100,23 @@ Settings _$SettingsFromJson(Map<String, dynamic> json) => Settings(
   loyaltyPointValueRp: (json['loyalty_point_value_rp'] as num?)?.toInt() ?? 500,
   enableConsole: json['enable_console'] as bool? ?? true,
   enablePc: json['enable_pc'] as bool? ?? true,
+  prepayPackages: json['prepay_packages'] as bool? ?? false,
   hasQris: json['has_qris'] as bool? ?? false,
   qrisUpdatedAt: json['qris_updated_at'] == null
       ? null
       : DateTime.parse(json['qris_updated_at'] as String),
+);
+
+TvBackground _$TvBackgroundFromJson(Map<String, dynamic> json) => TvBackground(
+  background: json['background'] as String? ?? '',
+  dim: (json['dim'] as num?)?.toInt() ?? 35,
+  image: json['image'] as String? ?? '',
+  imageUpdatedAt: json['image_updated_at'] == null
+      ? null
+      : DateTime.parse(json['image_updated_at'] as String),
+  presets:
+      (json['presets'] as List<dynamic>?)?.map((e) => e as String).toList() ??
+      const [],
 );
 
 Qris _$QrisFromJson(Map<String, dynamic> json) => Qris(
@@ -204,6 +217,7 @@ SessionOrder _$SessionOrderFromJson(Map<String, dynamic> json) => SessionOrder(
   subtotal: (json['subtotal'] as num?)?.toInt() ?? 0,
   note: json['note'] as String? ?? '',
   isCombo: json['is_combo'] as bool? ?? false,
+  paid: json['paid'] as bool? ?? false,
 );
 
 SessionEvent _$SessionEventFromJson(Map<String, dynamic> json) => SessionEvent(
@@ -251,6 +265,10 @@ PlaySession _$PlaySessionFromJson(Map<String, dynamic> json) => PlaySession(
   rentalAmount: (json['rental_amount'] as num?)?.toInt() ?? 0,
   fnbAmount: (json['fnb_amount'] as num?)?.toInt() ?? 0,
   totalAmount: (json['total_amount'] as num?)?.toInt() ?? 0,
+  prepaid: json['prepaid'] as bool? ?? false,
+  rentalPaid: (json['rental_paid'] as num?)?.toInt() ?? 0,
+  paidAmount: (json['paid_amount'] as num?)?.toInt() ?? 0,
+  amountDue: (json['amount_due'] as num?)?.toInt(),
   note: json['note'] as String? ?? '',
   orders:
       (json['orders'] as List<dynamic>?)
@@ -305,6 +323,9 @@ Station _$StationFromJson(Map<String, dynamic> json) => Station(
   session: json['session'] == null
       ? null
       : PlaySession.fromJson(json['session'] as Map<String, dynamic>),
+  transaction: json['transaction'] == null
+      ? null
+      : Transaction.fromJson(json['transaction'] as Map<String, dynamic>),
 );
 
 StationPowerResult _$StationPowerResultFromJson(Map<String, dynamic> json) =>

@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { Gamepad2, Monitor, Save, Star, Store } from 'lucide-react'
+import { Gamepad2, Monitor, Save, Star, Store, Wallet } from 'lucide-react'
 import { useState } from 'react'
 import { api, errorMessage } from '@/api/client'
 import { qk } from '@/api/hooks'
@@ -49,6 +49,7 @@ export function SettingsForm({ setting, enabled }: { setting: Settings; enabled:
   const [pointValueRp, setPointValueRp] = useState(setting.loyalty_point_value_rp ?? 500)
   const [enableConsole, setEnableConsole] = useState(setting.enable_console ?? true)
   const [enablePc, setEnablePc] = useState(setting.enable_pc ?? true)
+  const [prepay, setPrepay] = useState(setting.prepay_packages ?? false)
   const [saving, setSaving] = useState(false)
 
   const taxValue = Number(tax.replace(',', '.')) || 0
@@ -67,6 +68,7 @@ export function SettingsForm({ setting, enabled }: { setting: Settings; enabled:
     loyalty_point_value_rp: pointValueRp,
     enable_console: enableConsole,
     enable_pc: enablePc,
+    prepay_packages: prepay,
   }
   const dirty =
     body.business_name !== setting.business_name ||
@@ -82,7 +84,8 @@ export function SettingsForm({ setting, enabled }: { setting: Settings; enabled:
     earnPerRp !== (setting.loyalty_earn_per_rp ?? 10000) ||
     pointValueRp !== (setting.loyalty_point_value_rp ?? 500) ||
     enableConsole !== (setting.enable_console ?? true) ||
-    enablePc !== (setting.enable_pc ?? true)
+    enablePc !== (setting.enable_pc ?? true) ||
+    prepay !== (setting.prepay_packages ?? false)
 
   const save = async () => {
     if (!body.business_name) return toast.error('Gagal', 'Nama rental wajib diisi')
@@ -134,6 +137,16 @@ export function SettingsForm({ setting, enabled }: { setting: Settings; enabled:
           </label>
           {!enableConsole || !enablePc ? <p className="text-[12.5px] text-muted">Minimal satu jenis harus menyala.</p> : null}
         </div>
+        <label className="flex cursor-pointer items-center gap-3 rounded-2xl border border-line bg-surface-alt/60 p-4">
+          <Wallet className="size-5 shrink-0 text-primary" />
+          <div className="min-w-0 flex-1">
+            <p className="text-[14px] font-bold">Paket dibayar di muka</p>
+            <p className="text-[12.5px] text-sub">
+              Tombol paket di Monitor langsung membuka pembayaran; sesi mulai setelah lunas dan selesai sendiri saat waktunya habis. Argo tetap bayar di akhir.
+            </p>
+          </div>
+          <Switch checked={prepay} onCheckedChange={setPrepay} disabled={!enabled} />
+        </label>
         <Field label="Peringatan sebelum waktu habis" hint={warn === 0 ? 'Peringatan dimatikan' : `TV dan monitor memberi tahu ${warn} menit sebelum paket habis`}>
           <MinuteSlider value={warn} min={0} max={30} onChange={setWarn} disabled={!enabled} />
         </Field>

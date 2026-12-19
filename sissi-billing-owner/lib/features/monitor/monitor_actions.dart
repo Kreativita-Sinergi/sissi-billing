@@ -7,6 +7,7 @@ import 'package:sissi_billing_owner/core/data/providers.dart';
 import 'package:sissi_billing_owner/core/models/models.dart';
 import 'package:sissi_billing_owner/core/network/api.dart';
 import 'package:sissi_billing_owner/core/realtime/realtime.dart';
+import 'package:sissi_billing_owner/core/utils/fmt.dart';
 import 'package:sissi_billing_owner/features/payment/payment_sheet.dart';
 import 'package:sissi_billing_owner/shared/widgets/sheet.dart';
 import 'package:sissi_billing_owner/shared/widgets/toast.dart';
@@ -106,6 +107,45 @@ class MonitorActions extends Notifier<Set<String>> {
   String _session(Station s, String action) =>
       '/sessions/${s.session?.id}/$action';
 
+  static Map<String, Object?> _payBody(PayInput i) => {
+    'payment_method': i.method,
+    'paid': i.paid,
+    'discount': i.discount,
+    'note': '',
+    'member_id': ?i.memberId,
+    if (i.redeemPoints > 0) 'redeem_points': i.redeemPoints,
+  };
+
+  static Map<String, Object?> _extendBody(
+    String? packageId,
+    int? minutes, {
+    bool memberTime = false,
+  }) => memberTime
+      ? {'use_member_time': true, 'minutes': 0}
+      : packageId != null
+      ? {'package_id': packageId}
+      : {'minutes': minutes};
+
+  /// Aksi yang sekaligus menerima pembayaran (dari lembar bayar): galat
+  /// dilempar supaya tampil di lembar bayar, transaksinya untuk struk.
+  Future<Transaction> _paid(Station s, String path, Object body) async {
+    final data = await _api.post(path, body);
+    final updated = Station.fromJson((data as Map).cast());
+    if (ref.mounted) {
+      _rt.apply(updated);
+      if (s.session != null) {
+        ref.invalidate(sessionDetailProvider(s.session!.id));
+      }
+    }
+    final trx = updated.transaction;
+    if (trx == null) {
+      throw const ApiException(
+        'Server belum mendukung bayar di muka. Perbarui server dulu.',
+      );
+    }
+    return trx;
+  }
+
   /// [memberTime]: main memakai saldo waktu member ([minutes] null = semua).
   Future<bool> start(
     Station s, {
@@ -119,20 +159,59 @@ class MonitorActions extends Notifier<Set<String>> {
   }) => _run(
     s,
     '/stations/${s.id}/start',
-    {
-      'billing_mode': mode,
-      'package_id': ?packageId,
-      'minutes': ?minutes,
-      'member_id': ?memberId,
-      if (memberTime) 'use_member_time': true,
-      'customer_name': customer,
-      'note': note,
-    },
+    _startBody(
+      mode: mode,
+      packageId: packageId,
+      minutes: minutes,
+      customer: customer,
+      note: note,
+      memberId: memberId,
+      memberTime: memberTime,
+    ),
     '${s.name} mulai main',
     memberTime
         ? 'Saldo waktu member dipakai. Sisanya kembali bila dihentikan lebih awal.'
         : 'Layar TV sudah terbuka untuk pemain.',
   );
+
+  static Map<String, Object?> _startBody({
+    required String mode,
+    String? packageId,
+    int? minutes,
+    String customer = '',
+    String note = '',
+    String? memberId,
+    bool memberTime = false,
+  }) => {
+    'billing_mode': mode,
+    'package_id': ?packageId,
+    'minutes': ?minutes,
+    'member_id': ?memberId,
+    if (memberTime) 'use_member_time': true,
+    'customer_name': customer,
+    'note': note,
+  };
+
+  /// Bayar di muka lalu mulai (paket / durasi).
+  Future<Transaction> startPaid(
+    Station s,
+    PayInput pay, {
+    String? packageId,
+    int? minutes,
+    String customer = '',
+    String note = '',
+    String? memberId,
+  }) => _paid(s, '/stations/${s.id}/start', {
+    ..._startBody(
+      mode: 'package',
+      packageId: packageId,
+      minutes: minutes,
+      customer: customer,
+      note: note,
+      memberId: memberId,
+    ),
+    'pay': _payBody(pay),
+  });
 
   Future<bool> extend(
     Station s, {
@@ -142,13 +221,24 @@ class MonitorActions extends Notifier<Set<String>> {
   }) => _run(
     s,
     _session(s, 'extend'),
-    memberTime
-        ? {'use_member_time': true, 'minutes': 0}
-        : packageId != null
-        ? {'package_id': packageId}
-        : {'minutes': minutes},
+    _extendBody(packageId, minutes, memberTime: memberTime),
     'Waktu ${s.name} ditambah',
   );
+
+  /// Tambah waktu dan langsung bayar kekurangannya.
+  Future<Transaction> extendPaid(
+    Station s,
+    PayInput pay, {
+    String? packageId,
+    int? minutes,
+  }) => _paid(s, _session(s, 'extend'), {
+    ..._extendBody(packageId, minutes),
+    'pay': _payBody(pay),
+  });
+
+  /// Lunasi kekurangan sesi tanpa menghentikannya.
+  Future<Transaction> payDue(Station s, PayInput pay) =>
+      _paid(s, _session(s, 'pay'), _payBody(pay));
 
   Future<bool> pause(Station s) => _run(
     s,
@@ -162,10 +252,15 @@ class MonitorActions extends Notifier<Set<String>> {
       _run(s, _session(s, 'resume'), null, '${s.name} lanjut main');
 
   Future<bool> stop(BuildContext context, Station s) async {
+    final session = s.session;
+    final settled =
+        session != null && session.prepaid && (session.amountDue ?? 0) == 0;
     final ok = await confirm(
       context,
       title: 'Stop ${s.name}?',
-      message: (s.session?.memberMinutes ?? 0) > 0
+      message: settled
+          ? 'Sesi ini sudah dibayar di muka. Timer berhenti, layar TV terkunci, dan stasiun langsung kosong. Sisa waktu tidak dikembalikan.'
+          : (session?.memberMinutes ?? 0) > 0
           ? 'Timer berhenti dan layar terkunci. Sisa waktu yang belum terpakai kembali ke saldo waktu member, bisa dipakai lain kali.'
           : 'Timer berhenti dan layar TV terkunci. Tagihan dibekukan lalu bisa langsung dibayar.',
       confirmLabel: 'Stop sekarang',
@@ -175,17 +270,23 @@ class MonitorActions extends Notifier<Set<String>> {
           s,
           _session(s, 'stop'),
           null,
-          '${s.name} dihentikan',
-          'Tagihan dibekukan, siap dibayar.',
+          settled ? '${s.name} selesai' : '${s.name} dihentikan',
+          settled
+              ? 'Sudah dibayar di muka, stasiun kosong lagi.'
+              : 'Tagihan dibekukan, siap dibayar.',
         );
   }
 
   Future<bool> cancel(BuildContext context, Station s) async {
+    final paid = s.session?.prepaid ?? false ? s.session!.paidAmount : 0;
     final ok = await confirm(
       context,
-      title: 'Batalkan sesi tanpa tagihan?',
-      message:
-          'Dipakai bila salah mulai. Sesi dicatat sebagai batal, pesanan F&B dihapus dan stoknya dikembalikan.',
+      title: paid > 0
+          ? 'Batalkan sesi yang sudah dibayar?'
+          : 'Batalkan sesi tanpa tagihan?',
+      message: paid > 0
+          ? 'Pembayaran di muka ikut dibatalkan: kembalikan uang ${Fmt.rupiah(paid)} ke pelanggan (bayar pakai saldo member kembali otomatis). Pesanan F&B dihapus dan stoknya dikembalikan.'
+          : 'Dipakai bila salah mulai. Sesi dicatat sebagai batal, pesanan F&B dihapus dan stoknya dikembalikan.',
       confirmLabel: 'Batalkan sesi',
       danger: true,
     );
@@ -196,7 +297,10 @@ class MonitorActions extends Notifier<Set<String>> {
       null,
       'Sesi ${s.name} dibatalkan',
     );
-    if (done && ref.mounted) ref.invalidate(productsProvider);
+    if (done && ref.mounted) {
+      ref.invalidate(productsProvider);
+      if (paid > 0) ref.read(refreshSignal('transactions').notifier).bump();
+    }
     return done;
   }
 
@@ -251,14 +355,10 @@ class MonitorActions extends Notifier<Set<String>> {
   }
 
   Future<Transaction> checkout(PlaySession session, PayInput i) async {
-    final data = await _api.post('/sessions/${session.id}/checkout', {
-      'payment_method': i.method,
-      'paid': i.paid,
-      'discount': i.discount,
-      'note': '',
-      'member_id': ?i.memberId,
-      if (i.redeemPoints > 0) 'redeem_points': i.redeemPoints,
-    });
+    final data = await _api.post(
+      '/sessions/${session.id}/checkout',
+      _payBody(i),
+    );
     if (ref.mounted) unawaited(_rt.refresh());
     return Transaction.fromJson((data as Map).cast());
   }

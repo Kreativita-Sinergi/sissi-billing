@@ -17,6 +17,7 @@ import 'package:sissi_billing_owner/features/settings/printer_card.dart';
 import 'package:sissi_billing_owner/features/settings/qr_links_sheet.dart';
 import 'package:sissi_billing_owner/features/settings/qris_card.dart';
 import 'package:sissi_billing_owner/features/settings/settings_form.dart';
+import 'package:sissi_billing_owner/features/settings/tv_background_card.dart';
 import 'package:sissi_billing_owner/shared/widgets/button.dart';
 import 'package:sissi_billing_owner/shared/widgets/fields.dart';
 import 'package:sissi_billing_owner/shared/widgets/layout.dart';
@@ -38,6 +39,7 @@ class SettingsPage extends ConsumerWidget {
         onRefresh: () {
           ref
             ..invalidate(qrisProvider)
+            ..invalidate(tvBackgroundProvider)
             ..invalidate(_healthProvider);
           return ref.refresh(settingsProvider.future);
         },
@@ -55,6 +57,7 @@ class SettingsPage extends ConsumerWidget {
                   SettingsForm(s, enabled: owner, key: ValueKey(s.updatedAt)),
                   const _QrLinksCard(),
                   const QrisCard(),
+                  const TvBackgroundCard(),
                   const PrinterCard(),
                   const _PhoneCard(),
                   if (owner) const CloudSyncCard(),

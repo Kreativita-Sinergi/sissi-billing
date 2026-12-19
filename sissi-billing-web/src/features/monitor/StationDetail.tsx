@@ -12,7 +12,7 @@ import { Spinner } from '@/components/ui/states'
 import { usePcCommand } from '@/features/devices/deviceUtils'
 import { deviceNoun, isPcStation, stationKind } from '@/lib/stationKind'
 import { useNow } from '@/hooks/useNow'
-import { isPackage, livePlayedSeconds, liveRemainingSeconds, liveTotal, sessionProgress } from '@/lib/clock'
+import { isPackage, isPrepaid, liveDue, livePlayedSeconds, liveRemainingSeconds, liveTotal, sessionProgress } from '@/lib/clock'
 import { Fmt } from '@/lib/format'
 import { packageWindowLabel } from '@/lib/packageWindow'
 import { cn } from '@/lib/utils'
@@ -203,6 +203,7 @@ function SessionDetail({ station: s, session }: { station: Station; session: Ses
   })
   const ended = session.status === 'ended'
   const pkg = isPackage(session)
+  const prepaid = isPrepaid(session)
   const orders = session.orders ?? []
   return (
     <div>
@@ -210,7 +211,12 @@ function SessionDetail({ station: s, session }: { station: Station; session: Ses
       <div className="mt-3.5 flex flex-wrap gap-2">
         {ended ? (
           <Button onClick={() => open('checkout', s.id)}>
-            <Wallet /> Bayar {Fmt.rupiah(session.total_amount)}
+            <Wallet /> Bayar {Fmt.rupiah(liveDue(session))}
+          </Button>
+        ) : null}
+        {!ended && prepaid && (session.amount_due ?? 0) > 0 ? (
+          <Button onClick={() => open('checkout', s.id)}>
+            <Wallet /> Bayar kekurangan {Fmt.rupiah(session.amount_due ?? 0)}
           </Button>
         ) : null}
         {pkg ? (
@@ -233,7 +239,7 @@ function SessionDetail({ station: s, session }: { station: Station; session: Ses
             <Square /> Stop
           </Button>
         ) : null}
-        {!ended ? (
+        {!ended && !prepaid ? (
           <Button variant="outline" onClick={() => open('checkout', s.id)}>
             <Wallet /> Stop & bayar
           </Button>
@@ -275,7 +281,9 @@ function SessionDetail({ station: s, session }: { station: Station; session: Ses
                   {o.is_combo ? <span className="ml-1.5 rounded bg-lilac px-1.5 py-0.5 text-[11px] font-bold text-purple">Kombo</span> : null}
                 </span>
                 <span className="tabular font-bold">{o.is_combo ? 'Termasuk' : Fmt.rupiah(o.subtotal)}</span>
+                {o.paid ? <Pill tone="success">Lunas</Pill> : null}
                 <button
+                  hidden={o.paid}
                   className="rounded-lg p-1.5 text-muted hover:bg-danger-light hover:text-danger"
                   aria-label={`Hapus pesanan ${o.product_name}`}
                   title="Hapus pesanan"
@@ -317,6 +325,11 @@ function TimerHero({ session }: { session: Session }) {
         <p className="tabular text-[34px] leading-tight font-extrabold text-white">{Fmt.clock(timer)}</p>
         <p className="mt-1 text-white/70">
           Tagihan <span className="tabular text-[16px] font-extrabold text-primary">{Fmt.rupiah(liveTotal(session, now))}</span>
+          {isPrepaid(session) ? (
+            <span className={cn('ml-2 text-[13px] font-bold', (session.amount_due ?? 0) > 0 ? 'text-warning' : 'text-success')}>
+              {(session.amount_due ?? 0) > 0 ? `· kurang ${Fmt.rupiah(session.amount_due ?? 0)}` : '· lunas dibayar di muka'}
+            </span>
+          ) : null}
         </p>
       </div>
     </div>
@@ -337,6 +350,7 @@ function InfoGrid({ session }: { session: Session }) {
   items.push(['Tarif', `${Fmt.rupiah(session.price_per_hour)}/jam`])
   if (session.active_rate_name) items.push(['Tarif berlaku', `${session.active_rate_name} · ${Fmt.rupiah(session.current_price_per_hour)}/jam`])
   if (pkg) items.push(['Total paket', Fmt.minutes(session.booked_minutes)])
+  if (isPrepaid(session)) items.push(['Pembayaran', `Di muka · sudah dibayar ${Fmt.rupiah(session.paid_amount ?? 0)}`])
   items.push(['Pelanggan', session.customer_name || '-'])
   if (session.note) items.push(['Catatan', session.note])
   return (
@@ -363,6 +377,7 @@ const EVENT_VISUAL: Record<string, { icon: ReactNode; color: string }> = {
   order: { icon: <Coffee />, color: 'var(--color-purple)' },
   order_removed: { icon: <X />, color: 'var(--color-muted)' },
   paid: { icon: <Wallet />, color: 'var(--color-success)' },
+  prepaid: { icon: <Wallet />, color: 'var(--color-success)' },
   cancel: { icon: <Trash2 />, color: 'var(--color-danger)' },
   outage: { icon: <Zap />, color: 'var(--color-warning)' },
 }

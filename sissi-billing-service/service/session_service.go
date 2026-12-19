@@ -47,6 +47,8 @@ type SessionService interface {
 	RemoveOrder(ctx context.Context, actor helper.Actor, id, orderID uuid.UUID) (response.SessionResponse, error)
 	Detail(ctx context.Context, id uuid.UUID) (response.SessionResponse, error)
 	Checkout(ctx context.Context, actor helper.Actor, id uuid.UUID, in request.CheckoutRequest) (response.TransactionResponse, error)
+	// Pay melunasi tagihan yang belum dibayar tanpa menghentikan sesi.
+	Pay(ctx context.Context, actor helper.Actor, id uuid.UUID, in request.CheckoutRequest) (response.StationResponse, error)
 	History(ctx context.Context, from, to time.Time) ([]response.SessionResponse, error)
 	// ApproveCall menjalankan isi panggilan TV (tambah pesanan / tambah
 	// waktu) ke sesi aktif stasiunnya, lalu menandai panggilan selesai.
@@ -314,6 +316,9 @@ func (s *sessionService) applyComboItems(ctx context.Context, sessionID uuid.UUI
 }
 
 func (s *sessionService) Start(ctx context.Context, actor helper.Actor, stationID uuid.UUID, in request.StartSessionRequest) (response.StationResponse, error) {
+	var trx entity.Transaction
+	var items []entity.TransactionItem
+	var payer *balancePayer
 	err := s.tx.Do(ctx, func(ctx context.Context) error {
 		station, err := s.stations.FindById(ctx, stationID)
 		if err != nil {
@@ -374,6 +379,9 @@ func (s *sessionService) Start(ctx context.Context, actor helper.Actor, stationI
 				return helper.NewBadRequest("Pilih member yang memakai saldo waktu")
 			}
 			sess.BillingMode = entity.BillingPackage
+		}
+		if in.Pay != nil && (memberTime || sess.BillingMode != entity.BillingPackage) {
+			return helper.NewBadRequest("Bayar di muka hanya untuk paket atau durasi")
 		}
 		if memberTime {
 			// Menit diambil setelah sesi tersimpan (mutasi mencatat id sesi);
@@ -444,7 +452,17 @@ func (s *sessionService) Start(ctx context.Context, actor helper.Actor, stationI
 			}
 			message += " · Kombo: " + strings.Join(labels, ", ")
 		}
-		return s.event(ctx, sess, EventStart, message, actor.Name)
+		if err := s.event(ctx, sess, EventStart, message, actor.Name); err != nil {
+			return err
+		}
+		if in.Pay == nil {
+			return nil
+		}
+		if trx, items, payer, err = s.prepay(ctx, actor, &sess, *in.Pay, now); err != nil {
+			return err
+		}
+		_, err = s.sessions.Save(ctx, sess)
+		return err
 	})
 	if err != nil {
 		return response.StationResponse{}, err
@@ -452,11 +470,14 @@ func (s *sessionService) Start(ctx context.Context, actor helper.Actor, stationI
 	if s.iot != nil {
 		s.iot.OnSessionStart(ctx, stationID)
 	}
-	return s.afterChange(ctx, stationID)
+	return s.afterPayment(ctx, stationID, trx, items, payer)
 }
 
 func (s *sessionService) Extend(ctx context.Context, actor helper.Actor, id uuid.UUID, in request.ExtendSessionRequest) (response.StationResponse, error) {
 	var stationID uuid.UUID
+	var trx entity.Transaction
+	var items []entity.TransactionItem
+	var payer *balancePayer
 	err := s.tx.Do(ctx, func(ctx context.Context) error {
 		sess, err := s.lockActiveFor(ctx, actor, id)
 		if err != nil {
@@ -532,7 +553,20 @@ func (s *sessionService) Extend(ctx context.Context, actor helper.Actor, id uuid
 			}
 			eventMsg += " · Kombo: " + strings.Join(labels, ", ")
 		}
-		return s.event(ctx, sess, EventExtend, eventMsg, actor.Name)
+		if err := s.event(ctx, sess, EventExtend, eventMsg, actor.Name); err != nil {
+			return err
+		}
+		if in.Pay == nil {
+			return nil
+		}
+		if due, err := s.dueOf(ctx, sess); err != nil || due.empty() {
+			return err
+		}
+		if trx, items, payer, err = s.prepay(ctx, actor, &sess, *in.Pay, now); err != nil {
+			return err
+		}
+		_, err = s.sessions.Save(ctx, sess)
+		return err
 	})
 	if err != nil {
 		return response.StationResponse{}, err
@@ -540,7 +574,7 @@ func (s *sessionService) Extend(ctx context.Context, actor helper.Actor, id uuid
 	if s.iot != nil {
 		s.iot.OnSessionStart(ctx, stationID)
 	}
-	return s.afterChange(ctx, stationID)
+	return s.afterPayment(ctx, stationID, trx, items, payer)
 }
 
 func (s *sessionService) Pause(ctx context.Context, actor helper.Actor, id uuid.UUID) (response.StationResponse, error) {
@@ -628,7 +662,11 @@ func (s *sessionService) Stop(ctx context.Context, actor helper.Actor, id uuid.U
 		if back > 0 {
 			msg += " · sisa " + formatMinutes(back) + " kembali ke saldo member"
 		}
-		return s.event(ctx, sess, EventStop, msg, actor.Name)
+		if err := s.event(ctx, sess, EventStop, msg, actor.Name); err != nil {
+			return err
+		}
+		_, err = s.closeIfSettled(ctx, &sess, now, actor.Name)
+		return err
 	})
 	if err != nil {
 		return response.StationResponse{}, err
@@ -685,6 +723,10 @@ func (s *sessionService) Cancel(ctx context.Context, actor helper.Actor, id uuid
 			return err
 		}
 		stationID = sess.StationId
+		voided, err := s.voidSessionPayments(ctx, sess, actor.Name)
+		if err != nil {
+			return err
+		}
 		orders, err := s.sessions.FindOrders(ctx, sess.Id)
 		if err != nil {
 			return err
@@ -706,10 +748,21 @@ func (s *sessionService) Cancel(ctx context.Context, actor helper.Actor, id uuid
 		}
 		sess.Status = entity.SessionCancelled
 		sess.RentalAmount = 0
+		sess.RentalPaid = 0
 		if sess, err = s.sessions.Save(ctx, sess); err != nil {
 			return err
 		}
-		return s.event(ctx, sess, EventCancel, "Sesi dibatalkan tanpa tagihan", actor.Name)
+		msg := "Sesi dibatalkan tanpa tagihan"
+		if len(voided) > 0 {
+			var refund int64
+			numbers := make([]string, 0, len(voided))
+			for _, t := range voided {
+				refund += t.Total
+				numbers = append(numbers, t.Number)
+			}
+			msg = fmt.Sprintf("Sesi dibatalkan · pembayaran %s dibatalkan, kembalikan %s ke pelanggan", strings.Join(numbers, ", "), rupiah(refund))
+		}
+		return s.event(ctx, sess, EventCancel, msg, actor.Name)
 	})
 	if err != nil {
 		return response.StationResponse{}, err
@@ -762,13 +815,20 @@ func (s *sessionService) RemoveOrder(ctx context.Context, actor helper.Actor, id
 		if err != nil || order.SessionId != sess.Id {
 			return helper.NewNotFound("Pesanan tidak ditemukan")
 		}
+		if order.TransactionId != nil {
+			return helper.NewConflict("Pesanan ini sudah dibayar; batalkan sesinya bila perlu dikembalikan")
+		}
 		if err := s.sessions.DeleteOrder(ctx, order.Id); err != nil {
 			return err
 		}
 		if err := s.products.AdjustStock(ctx, order.ProductId, order.Qty); err != nil {
 			return err
 		}
-		return s.event(ctx, sess, EventUnorder, fmt.Sprintf("Batal %dx %s", order.Qty, order.ProductName), actor.Name)
+		if err := s.event(ctx, sess, EventUnorder, fmt.Sprintf("Batal %dx %s", order.Qty, order.ProductName), actor.Name); err != nil {
+			return err
+		}
+		_, err = s.closeIfSettled(ctx, &sess, time.Now(), actor.Name)
+		return err
 	})
 	if err != nil {
 		return response.SessionResponse{}, err
@@ -826,6 +886,7 @@ func (s *sessionService) Checkout(ctx context.Context, actor helper.Actor, id uu
 	var items []entity.TransactionItem
 	var stationID uuid.UUID
 	var payer *balancePayer
+	prepaidOnly := false
 	err := s.tx.Do(ctx, func(ctx context.Context) error {
 		sess, err := s.lockActiveFor(ctx, actor, id)
 		if err != nil {
@@ -841,86 +902,30 @@ func (s *sessionService) Checkout(ctx context.Context, actor helper.Actor, id uu
 				return err
 			}
 		}
-		station, _ := s.stations.FindById(ctx, sess.StationId)
-		setting, err := s.settings.Get(ctx)
-		if err != nil {
-			return err
-		}
-		orders, err := s.sessions.FindOrders(ctx, sess.Id)
-		if err != nil {
-			return err
-		}
-		played := sess.PlayedSeconds(now)
-		rentalName := "Sewa " + station.Name + " · " + formatMinutes(int((played+59)/60))
-		if sess.BillingMode == entity.BillingPackage {
-			rentalName = "Sewa " + station.Name + " · " + sess.PackageName + " (" + formatMinutes(sess.BookedMinutes) + ")"
-		}
-		items = []entity.TransactionItem{{
-			Kind: "rental", Name: rentalName, Qty: 1, Price: sess.RentalAmount, Subtotal: sess.RentalAmount,
-		}}
-		var fnb int64
-		grouped := map[string]int{}
-		for _, o := range orders {
-			fnb += o.Price * int64(o.Qty)
-			key := fmt.Sprintf("%s:%d:%v", o.ProductId.String(), o.Price, o.IsCombo)
-			if idx, ok := grouped[key]; ok {
-				items[idx].Qty += o.Qty
-				items[idx].Subtotal += o.Price * int64(o.Qty)
-				continue
+		// Bayar di muka tanpa kekurangan: tidak ada yang ditagih lagi.
+		if sess.Prepaid {
+			due, err := s.dueOf(ctx, sess)
+			if err != nil {
+				return err
 			}
-			pid := o.ProductId
-			name := o.ProductName
-			if o.IsCombo {
-				name += " (Paket Kombo)"
+			if due.empty() {
+				paid, err := s.transactions.FindPaidBySession(ctx, sess.Id)
+				if err != nil || len(paid) == 0 {
+					return helper.NewConflict("Pembayaran sesi ini tidak ditemukan")
+				}
+				if _, err := s.closeIfSettled(ctx, &sess, now, actor.Name); err != nil {
+					return err
+				}
+				trx = paid[len(paid)-1]
+				items, err = s.transactions.FindItems(ctx, trx.Id)
+				prepaidOnly = true
+				return err
 			}
-			grouped[key] = len(items)
-			items = append(items, entity.TransactionItem{
-				Kind: "product", ProductId: &pid, Name: name, Qty: o.Qty, Price: o.Price, Subtotal: o.Price * int64(o.Qty),
-			})
 		}
-		subtotal := sess.RentalAmount + fnb
-		memberID := in.MemberId
-		if memberID == nil {
-			memberID = sess.MemberId
-		}
-		if payer, err = prepareMemberCheckout(ctx, s.members, setting, memberID, in.PaymentMethod, subtotal, in.Discount, in.RedeemPoints); err != nil {
+		if trx, items, payer, err = s.chargeDue(ctx, actor, &sess, in, now, true); err != nil {
 			return err
 		}
-		totalDiscount := in.Discount + payer.pointsDiscount
-		tax, total, err := computeTotals(subtotal, totalDiscount, setting.TaxPercent)
-		if err != nil {
-			return err
-		}
-		if err := payer.validateBalance(total); err != nil {
-			return err
-		}
-		paid, change, err := settlePayment(in.PaymentMethod, total, in.Paid)
-		if err != nil {
-			return err
-		}
-		earned := payer.computeEarned(total)
-		customer := sess.CustomerName
-		if customer == "" {
-			customer = payer.memberName()
-		}
-		number, err := s.db.Next(ctx, "TRX", now)
-		if err != nil {
-			return err
-		}
-		sid := sess.Id
-		trx, err = s.transactions.Create(ctx, entity.Transaction{
-			Number: number, SessionId: &sid, StationName: station.Name, CustomerName: customer, MemberId: payer.memberID(),
-			RentalAmount: sess.RentalAmount, FnbAmount: fnb, Discount: totalDiscount, Tax: tax, Total: total, Paid: paid,
-			ChangeAmount: change, PaymentMethod: in.PaymentMethod, PlaySeconds: played, Note: in.Note,
-			CashierId: &actor.Id, CashierName: actor.Name,
-			PointsEarned: earned, PointsRedeemed: payer.pointsRedeemed, PointsDiscount: payer.pointsDiscount,
-		}, items)
-		if err != nil {
-			return err
-		}
-		if err := payer.settle(ctx, trx, actor.Name); err != nil {
-			return err
-		}
+		total, number := trx.Total, trx.Number
 		sess.Status = entity.SessionPaid
 		if sess, err = s.sessions.Save(ctx, sess); err != nil {
 			return err
@@ -934,8 +939,11 @@ func (s *sessionService) Checkout(ctx context.Context, actor helper.Actor, id uu
 		s.iot.OnSessionStop(ctx, stationID)
 	}
 	out := mapper.Transaction(trx, items)
-	out.MemberName, out.MemberBalance, out.MemberPoints = payer.memberName(), payer.balanceAfter(), payer.pointsAfter()
 	s.realtime.StationChanged(ctx, stationID)
+	if prepaidOnly {
+		return out, nil
+	}
+	out.MemberName, out.MemberBalance, out.MemberPoints = payer.memberName(), payer.balanceAfter(), payer.pointsAfter()
 	s.realtime.Admins(ctx, EventTransactionCreated, out)
 	return out, nil
 }
@@ -979,6 +987,7 @@ func (s *sessionService) processTenantTimers(ctx context.Context) {
 
 func (s *sessionService) timeUp(ctx context.Context, id uuid.UUID) {
 	var sess entity.Session
+	closed := false
 	err := s.tx.Do(ctx, func(ctx context.Context) error {
 		var err error
 		if sess, err = s.lockActive(ctx, id); err != nil {
@@ -1001,13 +1010,18 @@ func (s *sessionService) timeUp(ctx context.Context, id uuid.UUID) {
 		if sess, err = s.sessions.Save(ctx, sess); err != nil {
 			return err
 		}
-		return s.event(ctx, sess, EventTimeUp, "Waktu habis · tagihan "+rupiah(sess.RentalAmount), "Sistem")
+		if err := s.event(ctx, sess, EventTimeUp, "Waktu habis · tagihan "+rupiah(sess.RentalAmount), "Sistem"); err != nil {
+			return err
+		}
+		closed, err = s.closeIfSettled(ctx, &sess, now, "Sistem")
+		return err
 	})
 	if err != nil {
 		return
 	}
 	station, _ := s.stations.FindById(ctx, sess.StationId)
-	payload := map[string]any{"station_id": sess.StationId, "station_name": station.Name, "session_id": sess.Id}
+	// paid: sesi bayar di muka yang langsung selesai (TV tidak menyuruh ke kasir).
+	payload := map[string]any{"station_id": sess.StationId, "station_name": station.Name, "session_id": sess.Id, "paid": closed}
 	s.realtime.Admins(ctx, EventSessionTimeUp, payload)
 	if device, err := s.devices.FindByStation(ctx, sess.StationId); err == nil {
 		s.realtime.Device(device.Id, DeviceEventTimeUp, payload)

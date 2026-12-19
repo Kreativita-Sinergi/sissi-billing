@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:sissi_billing_tv/core/network/api_exception.dart';
 import 'package:sissi_billing_tv/core/network/api_response.dart';
@@ -56,6 +58,15 @@ class DeviceService {
   );
 
   Future<DeviceState> fetchState() => _unwrap(() => _client.state());
+
+  /// Unduh gambar background upload versi [version].
+  Future<Uint8List> fetchTvBackground(int version) async {
+    try {
+      return Uint8List.fromList(await _client.tvBackground(version));
+    } on Object catch (e) {
+      throw ApiException.from(e);
+    }
+  }
 
   Future<void> reportInputs(List<HdmiInput> inputs) async {
     try {

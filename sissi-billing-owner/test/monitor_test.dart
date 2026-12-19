@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sissi_billing_owner/core/models/models.dart';
+import 'package:sissi_billing_owner/core/utils/session_clock.dart';
 import 'package:sissi_billing_owner/features/monitor/checkout.dart';
 import 'package:sissi_billing_owner/features/monitor/monitor_helpers.dart';
 import 'package:sissi_billing_owner/features/monitor/monitor_page.dart';
@@ -224,6 +225,73 @@ void main() {
     final body = server.calls.singleWhere((c) => c.key == path).body! as Map;
     expect(body['billing_mode'], 'package');
     expect(body['package_id'], isNotEmpty);
+    await tester.pump(const Duration(seconds: 7));
+  });
+
+  test('bayar di muka: hanya kekurangan yang ditagih', () {
+    final raw = Map<String, dynamic>.from(_raw(paused.id)['session'] as Map);
+    final orders = (raw['orders'] as List).cast<Map<String, dynamic>>();
+    final s = PlaySession.fromJson({
+      ...raw,
+      'prepaid': true,
+      'rental_paid': raw['rental_amount'],
+      'amount_due': 0,
+      'orders': [
+        for (final o in orders) {...o, 'paid': true},
+      ],
+    });
+    expect(dueLines(s), isEmpty);
+    expect(s.liveDue(), 0);
+    final owing = PlaySession.fromJson({
+      ...raw,
+      'prepaid': true,
+      'rental_paid': 0,
+      'amount_due': raw['total_amount'],
+    });
+    expect(
+      dueLines(owing).fold<int>(0, (a, l) => a + l.amount),
+      raw['total_amount'],
+    );
+  });
+
+  testWidgets('paket dibayar di muka: tombol cepat membuka pembayaran', (
+    tester,
+  ) async {
+    tester.binding.defaultBinaryMessenger.setMockStreamHandler(
+      const EventChannel('xyz.luan/audioplayers.global/events'),
+      MockStreamHandler.inline(onListen: (_, _) {}),
+    );
+    final path = 'POST /stations/${idle.id}/start';
+    final trx =
+        (((fixtures['GET /transactions'] as Map)['data'] as List).first as Map)
+            .cast<String, dynamic>();
+    final settings = {
+      ...((fixtures['GET /settings'] as Map)['data'] as Map)
+          .cast<String, dynamic>(),
+      'prepay_packages': true,
+    };
+    final server = await pumpPage(
+      tester,
+      const MonitorPage(),
+      replies: {
+        'GET /settings': settings,
+        path: {..._raw(idle.id), 'transaction': trx},
+      },
+    );
+    await _tapIn(tester, idle.id, find.text('1 jam'));
+    expect(server.calls.where((c) => c.key == path), isEmpty);
+    await screenshot(tester, 'monitor_prepay');
+    await _tap(tester, find.text('Uang pas'));
+    await _tap(tester, find.textContaining('Terima & Mulai'));
+    final body = server.calls.singleWhere((c) => c.key == path).body! as Map;
+    expect(body['billing_mode'], 'package');
+    expect(body['package_id'], isNotEmpty);
+    final pay = body['pay'] as Map;
+    expect(pay['payment_method'], 'cash');
+    expect(pay['paid'], greaterThan(0));
+    await tester.tap(find.text('Selesai'));
+    await settle(tester);
+    expect(find.textContaining('mulai main'), findsOneWidget);
     await tester.pump(const Duration(seconds: 7));
   });
 

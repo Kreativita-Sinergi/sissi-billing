@@ -47,8 +47,13 @@ type Session struct {
 	// MemberMinutesReturned: sisa yang sudah dikembalikan ke member.
 	MemberMinutes         int
 	MemberMinutesReturned int
-	CreatedAt             time.Time
-	UpdatedAt             time.Time
+	// Prepaid: sesi dibayar di muka; selesai sendiri bila tidak ada
+	// kekurangan saat waktu habis / distop. RentalPaid: sewa yang sudah
+	// masuk transaksi.
+	Prepaid    bool
+	RentalPaid int64
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
 }
 
 // IsActive: sesi masih menempati stasiun (belum dibayar / dibatalkan).
@@ -106,5 +111,7 @@ type SessionOrder struct {
 	Qty         int
 	Note        string
 	IsCombo     bool
-	CreatedAt   time.Time
+	// TransactionId: transaksi yang sudah membayar pesanan ini (nil = belum).
+	TransactionId *uuid.UUID
+	CreatedAt     time.Time
 }
