@@ -6,10 +6,11 @@
 # Pakai (setelah ./scripts/build_apk.sh):
 #   ./scripts/publish_apk.sh                      # APK universal terbaru di dist/
 #   ./scripts/publish_apk.sh dist/berkas-lain.apk
-#   NOTES="Perbaikan cetak struk" ./scripts/publish_apk.sh   # catatan di dialog pembaruan
-#   FORCE=1 ./scripts/publish_apk.sh              # pembaruan wajib (tanpa tombol "Nanti")
+#   NOTES="Perbaikan cetak struk | Laporan lebih cepat" ./scripts/publish_apk.sh
+#                                                 # poin "Yang baru" di layar pembaruan
+#   FORCE=1 ./scripts/publish_apk.sh              # pembaruan wajib (layar penuh, tanpa tombol "Nanti")
 #
-# Bersama APK diterbitkan sissi-billing-owner.json (versi, ukuran, catatan). Aplikasi yang
+# Bersama APK diterbitkan sissi-billing-owner.json (versi, ukuran, SHA-256, catatan). Aplikasi yang
 # terpasang membacanya saat dibuka dan menawarkan pembaruan di dalam aplikasi
 # bila versionCode (angka setelah + di pubspec.yaml) lebih besar — jadi naikkan
 # angka itu di setiap rilis.
@@ -51,7 +52,8 @@ json.dump({
     "url": e["URL"],
     "size": int(e["SIZE"]),
     "sha256": e["SHA256"],
-    "notes": e["NOTES"],
+    # Satu poin per baris; "|" juga memisahkan poin.
+    "notes": "\n".join(l.strip() for l in e["NOTES"].replace("|", "\n").splitlines() if l.strip()),
     "force": e["FORCE"] in ("1", "true", "yes"),
 }, sys.stdout, ensure_ascii=False, indent=2)
 ' > "$MANIFEST"

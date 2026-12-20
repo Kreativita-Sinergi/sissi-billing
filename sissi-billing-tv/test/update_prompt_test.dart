@@ -24,20 +24,23 @@ class _Backend extends UpdateBackend {
   @override
   bool get supported => true;
   @override
-  Future<int> installedVersionCode() async => 3;
+  Future<InstalledVersion> installedVersion() async => (code: 3, name: '1.2.1');
   @override
   Future<UpdateInfo?> fetchLatest() async => const UpdateInfo(
     versionCode: 4,
     versionName: '1.3.0',
     url: 'https://x/a.apk',
     size: 52 * 1048576,
+    notes: 'Jam sesi lebih akurat\nPerbaikan remote',
   );
   @override
   Future<String> download(
     UpdateInfo info,
-    void Function(double) onProgress,
+    void Function(int, int) onProgress,
     CancelToken cancel,
   ) async => '/a.apk';
+  @override
+  Future<void> verify(UpdateInfo info, String path) async {}
   @override
   Future<String> install(String path) async => 'started';
 }
@@ -83,7 +86,10 @@ void main() {
     device.set(_view(StationStatus.idle));
     await tester.pumpAndSettle();
     expect(find.text('Versi baru tersedia'), findsOneWidget);
-    expect(find.text('Versi 1.3.0 · 52 MB'), findsOneWidget);
+    expect(find.text('Terpasang 1.2.1 · Terbaru 1.3.0'), findsOneWidget);
+    expect(find.text('52,0 MB'), findsOneWidget);
+    expect(find.text('Jam sesi lebih akurat'), findsOneWidget);
+    expect(find.text('Perbaikan remote'), findsOneWidget);
 
     // KEMBALI (Esc di tes) = Nanti.
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);

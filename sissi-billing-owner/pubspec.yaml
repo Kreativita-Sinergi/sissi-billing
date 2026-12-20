@@ -1,6 +1,6 @@
 name: sissi_billing_owner
 description: Aplikasi Android pemilik rental Sissi Billing — isi sama dengan web kasir.
-version: 1.1.0+4
+version: 1.1.1+5
 publish_to: none
 
 environment:
@@ -8,6 +8,7 @@ environment:
 
 dependencies:
   audioplayers: ^6.8.1
+  crypto: ^3.0.6
   dio: ^5.8.0+1
   fl_chart: ^1.3.2
   flutter:

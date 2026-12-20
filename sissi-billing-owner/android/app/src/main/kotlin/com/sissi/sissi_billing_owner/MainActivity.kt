@@ -52,6 +52,11 @@ class MainActivity : FlutterActivity() {
             }
     }
 
+    override fun onResume() {
+        super.onResume()
+        UpdatedReceiver.clear(this)
+    }
+
     override fun onDestroy() {
         io.shutdown()
         super.onDestroy()
