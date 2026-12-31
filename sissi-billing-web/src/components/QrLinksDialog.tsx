@@ -68,7 +68,7 @@ function QrLinksBody({ onClose }: { onClose: () => void }) {
       .sub{font-size:12px;color:#6B6661;margin-bottom:10px}
       .qr svg{width:168px;height:168px}
       .cta{font-size:11.5px;font-weight:600;margin-top:8px;color:#292E31}
-      .url{font-size:9.5px;color:#9A9590;margin-top:4px;word-break:break-all}
+      .url{font-size:9.5px;color:#6F6A65;margin-top:4px;word-break:break-all}
       @media print{body{margin:10mm}.grid{gap:10px}}
     </style></head><body><h1>QR Meja · ${tenant?.name ?? ''}</h1><div class="grid">${cards}</div><script>window.onload=function(){window.print()}</script></body></html>`)
     win.document.close()
@@ -94,7 +94,7 @@ function QrLinksBody({ onClose }: { onClose: () => void }) {
       }
     >
       {!slug ? (
-        <div className="rounded-2xl bg-warning-light p-4 text-[13.5px] font-semibold text-warning">
+        <div className="rounded-2xl bg-warning-light p-4 text-[13.5px] font-semibold text-warning-dark">
           Slug publik rental belum tersedia di sesi login ini. Silakan muat ulang halaman atau login ulang setelah pembaruan server.
         </div>
       ) : (

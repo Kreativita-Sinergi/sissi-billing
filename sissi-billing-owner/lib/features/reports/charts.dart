@@ -420,7 +420,9 @@ class RankingBars extends StatelessWidget {
                     height: 22,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: i == 0 ? AppColors.primary : AppColors.surfaceAlt,
+                      color: i == 0
+                          ? AppColors.primaryDark
+                          : AppColors.surfaceAlt,
                       borderRadius: BorderRadius.circular(7),
                     ),
                     child: Text(

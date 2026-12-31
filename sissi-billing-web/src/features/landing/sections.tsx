@@ -32,7 +32,7 @@ function Section({ id, labelledBy, className, children }: { id?: string; labelle
 function Heading({ id, eyebrow, title, lead, center = true }: { id: string; eyebrow: string; title: ReactNode; lead?: string; center?: boolean }) {
   return (
     <Reveal className={cn('max-w-[720px]', center && 'mx-auto text-center')}>
-      <p className="text-[13px] font-extrabold tracking-[0.08em] text-primary uppercase">{eyebrow}</p>
+      <p className="text-[13px] font-extrabold tracking-[0.08em] text-primary-dark uppercase">{eyebrow}</p>
       <h2 id={id} className="mt-2.5 text-[28px] leading-[1.18] font-extrabold tracking-tight text-ink sm:text-[36px]">
         {title}
       </h2>
@@ -68,7 +68,7 @@ export function ProblemSolution() {
           <div className="relative h-full overflow-hidden rounded-[22px] bg-charcoal p-6 text-white sm:p-7">
             <div className="pointer-events-none absolute -top-24 -right-24 size-72 rounded-full bg-primary/30 blur-3xl" />
             <h3 className="relative flex items-center gap-2.5 text-[17px] font-extrabold">
-              <span className="grid size-9 place-items-center rounded-xl bg-primary text-white">
+              <span className="grid size-9 place-items-center rounded-xl bg-primary-dark text-white">
                 <CheckCircle2 className="size-5" aria-hidden />
               </span>
               Dengan Sissi Billing
@@ -122,7 +122,7 @@ export function FeaturesSection() {
         {SMALL_FEATURES.map((f, i) => (
           <Reveal key={f.title} delay={(i % 3) * 0.06} className="h-full">
             <article className="group h-full rounded-[22px] border border-line bg-white p-5 transition-colors hover:border-primary-soft hover:bg-primary-light/40 sm:p-6">
-              <span className="grid size-10 place-items-center rounded-xl bg-peach text-primary transition-colors group-hover:bg-primary group-hover:text-white [&_svg]:size-5">{f.icon}</span>
+              <span className="grid size-10 place-items-center rounded-xl bg-peach text-primary transition-colors group-hover:bg-primary-dark group-hover:text-white [&_svg]:size-5">{f.icon}</span>
               <h3 className="mt-4 text-[16px] font-extrabold text-ink">{f.title}</h3>
               <p className="mt-2 text-[14.5px] leading-relaxed text-sub">{f.text}</p>
             </article>
@@ -197,7 +197,7 @@ export function MoreFeaturesSection() {
               <Reveal key={f.title} delay={(i % 2) * 0.06} className="h-full">
                 <article className="group h-full rounded-[20px] border border-line bg-white p-5 transition-colors hover:border-primary-soft hover:bg-primary-light/40">
                   <div className="flex items-center gap-3">
-                    <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-peach text-primary transition-colors group-hover:bg-primary group-hover:text-white [&_svg]:size-5">{f.icon}</span>
+                    <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-peach text-primary transition-colors group-hover:bg-primary-dark group-hover:text-white [&_svg]:size-5">{f.icon}</span>
                     <h3 className="text-[16px] font-extrabold text-ink">{f.title}</h3>
                   </div>
                   <p className="mt-3 text-[14px] leading-relaxed text-sub">{f.text}</p>
@@ -228,7 +228,7 @@ export function HowItWorks() {
               {l}
             </div>
           ))}
-          <div className="rounded-md bg-primary py-1.5 text-center text-[11.5px] font-extrabold text-white">Daftar gratis</div>
+          <div className="rounded-md bg-primary-dark py-1.5 text-center text-[11.5px] font-extrabold text-white">Daftar gratis</div>
         </div>
       ),
     },
@@ -237,7 +237,7 @@ export function HowItWorks() {
       title: 'Pasang aplikasi TV / PC',
       text: (
         <>
-          Pasang <a href="#aplikasi-tv" className="font-bold text-primary hover:underline">aplikasi TV</a> di Android TV atau <a href="#aplikasi-pc" className="font-bold text-primary hover:underline">aplikasi PC</a> di PC warnet. Kode 6 digit tampil di layar — masukkan di menu <b className="font-bold text-ink">Perangkat</b>.
+          Pasang <a href="#aplikasi-tv" className="font-bold text-primary-dark hover:underline">aplikasi TV</a> di Android TV atau <a href="#aplikasi-pc" className="font-bold text-primary-dark hover:underline">aplikasi PC</a> di PC warnet. Kode 6 digit tampil di layar — masukkan di menu <b className="font-bold text-ink">Perangkat</b>.
         </>
       ),
       visual: <PairCodeMock />,
@@ -258,7 +258,7 @@ export function HowItWorks() {
             <Reveal delay={i * 0.08} className="h-full">
               <div className="relative flex h-full flex-col rounded-[22px] border border-line bg-white p-6">
                 <div className="flex items-center gap-3">
-                  <span className="tabular grid size-10 place-items-center rounded-full bg-primary text-[16px] font-extrabold text-white" aria-hidden>
+                  <span className="tabular grid size-10 place-items-center rounded-full bg-primary-dark text-[16px] font-extrabold text-white" aria-hidden>
                     {i + 1}
                   </span>
                   <h3 className="text-[17px] font-extrabold text-ink">
@@ -515,7 +515,7 @@ export function Guide() {
         <Reveal className="order-first lg:order-none lg:sticky lg:top-24">
           <div className="relative overflow-hidden rounded-[22px] bg-charcoal-deep p-6 text-white">
             <div className="pointer-events-none absolute -top-16 -right-16 size-56 rounded-full bg-[radial-gradient(circle,rgb(241_112_44/0.45),transparent_65%)]" />
-            <span className="relative grid size-12 place-items-center rounded-2xl bg-primary text-white [&_svg]:size-6" aria-hidden>
+            <span className="relative grid size-12 place-items-center rounded-2xl bg-primary-dark text-white [&_svg]:size-6" aria-hidden>
               <BookOpen />
             </span>
             <h3 className="relative mt-4 text-[20px] leading-snug font-extrabold">Panduan lengkap (PDF)</h3>
@@ -659,7 +659,7 @@ export function FinalCta() {
   const days = trialDaysOf(usePublicConfig().data)
   return (
     <section aria-labelledby="cta-title" className="px-4 pb-16 sm:px-6 sm:pb-20 lg:px-8">
-      <Reveal className="relative mx-auto max-w-[1200px] overflow-hidden rounded-[28px] bg-primary px-6 py-12 text-center text-white sm:px-10 sm:py-14">
+      <Reveal className="relative mx-auto max-w-[1200px] overflow-hidden rounded-[28px] bg-primary-dark px-6 py-12 text-center text-white sm:px-10 sm:py-14">
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_10%_10%,rgb(255_255_255/0.22),transparent_40%),radial-gradient(circle_at_90%_90%,rgb(41_46_49/0.35),transparent_45%)]" />
         <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden text-white/15">
           <Gamepad2 className="absolute top-6 left-[8%] size-12 rotate-12" />

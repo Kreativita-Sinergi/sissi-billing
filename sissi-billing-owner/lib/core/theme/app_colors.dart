@@ -3,7 +3,10 @@ import 'package:flutter/material.dart';
 /// Palet Sissi — sama dengan token warna di `sissi-billing-web/src/index.css`.
 abstract final class AppColors {
   static const primary = Color(0xFFF1702C);
-  static const primaryDark = Color(0xFFD95A17);
+
+  /// Teks oranye di latar terang & latar tombol berteks putih (≥ 4,5:1).
+  static const primaryDark = Color(0xFFC2410C);
+  static const primaryDeep = Color(0xFF9A3412);
   static const primaryLight = Color(0xFFFFF1E8);
   static const primarySoft = Color(0xFFFFE3D1);
   static const charcoal = Color(0xFF292E31);
@@ -16,33 +19,30 @@ abstract final class AppColors {
   static const amber = Color(0xFFFFF7E0);
   static const rose = Color(0xFFFDEDED);
 
-  static const success = Color(0xFF16A34A);
+  static const success = Color(0xFF137537);
   static const successLight = Color(0xFFEAF8EF);
   static const warning = Color(0xFFE59E0B);
   static const warningLight = Color(0xFFFFF6DF);
 
   /// Teks di atas [warningLight].
   static const warningDark = Color(0xFF7A4E0E);
-  static const danger = Color(0xFFDC2626);
+  static const danger = Color(0xFFC81E1E);
   static const dangerLight = Color(0xFFFEF0F0);
   static const info = Color(0xFF2563EB);
   static const infoLight = Color(0xFFEAF1FF);
   static const purple = Color(0xFF7C3AED);
-  static const teal = Color(0xFF0D9488);
+  static const teal = Color(0xFF0F766E);
 
   static const page = Color(0xFFF7F5F3);
   static const surfaceAlt = Color(0xFFF3F1EE);
   static const line = Color(0xFFEAE6E1);
   static const lineStrong = Color(0xFFD9D3CC);
-  static const muted = Color(0xFF9A9590);
+  static const muted = Color(0xFF6F6A65);
   static const sub = Color(0xFF6B6661);
   static const ink = Color(0xFF292E31);
 
-  // Gradasi kartu utama dan teks di atas warna muda.
-  static const gradientTop = Color(0xFFF58A3D);
-  static const gradientBottom = Color(0xFFE85A1C);
-  static const gradientSoft = Color(0xFFF89A4E);
-  static const warningText = Color(0xFFB7791F);
+  // Teks di atas warna muda.
+  static const warningText = Color(0xFF8A5A12);
   static const infoDark = Color(0xFF1E4E8C);
 
   // Warna grafik selain warna di atas.

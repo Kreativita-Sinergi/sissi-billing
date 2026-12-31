@@ -147,9 +147,9 @@ export function ShiftPill() {
       <Tooltip content={shift ? `Shift dibuka ${Fmt.time(shift.opened_at)} · kas seharusnya ${Fmt.rupiah(shift.expected_cash)}. Klik untuk tutup shift.` : 'Laci kas belum dibuka. Klik untuk membuka shift.'}>
         <button
           onClick={() => setOpenDlg(true)}
-          className={cn('inline-flex items-center gap-2 rounded-xl px-3 py-2 text-[13px] font-bold whitespace-nowrap', shift ? 'bg-success-light text-success' : 'animate-pulse-soft bg-primary-light text-primary-dark')}
+          className={cn('inline-flex items-center gap-2 rounded-xl px-3 py-2 text-[13px] font-bold whitespace-nowrap', shift ? 'bg-success-light text-success' : 'bg-primary-light text-primary-dark')}
         >
-          <Vault className="size-4" />
+          <Vault className={cn('size-4', !shift && 'animate-pulse-soft')} />
           {shift ? `Shift ${shift.user_name} · ${Fmt.rupiahCompact(shiftTotalSales(shift))}` : 'Buka shift'}
         </button>
       </Tooltip>

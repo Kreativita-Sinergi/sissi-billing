@@ -249,7 +249,7 @@ export function StartSessionDialog({ station: s, onClose }: DialogProps) {
                       <p className="mt-2 text-[12.5px] text-sub">Bila dihentikan lebih awal, sisa waktunya kembali ke saldo member dan bisa dipakai kapan saja.</p>
                     </div>
                   ) : (
-                    <div className="flex gap-3 rounded-[14px] bg-warning-light p-4 text-[#B7791F]">
+                    <div className="flex gap-3 rounded-[14px] bg-warning-light p-4 text-warning-dark">
                       <Info className="mt-0.5 size-5 shrink-0" />
                       <p className="text-[13.5px] font-semibold">{member.name} belum punya saldo waktu. Beli paket waktu di menu Member & Saldo.</p>
                     </div>
@@ -295,7 +295,7 @@ export function StartSessionDialog({ station: s, onClose }: DialogProps) {
       </div>
 
       {next && clash ? (
-        <div className="mt-3.5 flex gap-2.5 rounded-xl bg-warning-light p-3 text-[#B7791F]">
+        <div className="mt-3.5 flex gap-2.5 rounded-xl bg-warning-light p-3 text-warning-dark">
           <CalendarDays className="mt-0.5 size-[18px] shrink-0" />
           <p className="text-[12.5px] leading-snug font-bold">
             {s.name} sudah dibooking {next.customer_name} jam {Fmt.time(next.start_at)}. Pastikan sesi ini selesai sebelum itu, atau pindahkan pemain ke stasiun lain.
@@ -321,7 +321,7 @@ function Summary({ label, value, accent }: { label: string; value: string; accen
     <div className="min-w-0">
       <p className="text-[12px] text-white/65">{label}</p>
       <AnimatePresence mode="wait" initial={false}>
-        <motion.p key={value} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.14 }} className={cn('tabular truncate text-[17px] font-extrabold', accent ? 'text-primary' : 'text-white')}>
+        <motion.p key={value} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.14 }} className={cn('tabular truncate text-[17px] font-extrabold', accent ? 'text-primary-dark' : 'text-white')}>
           {value}
         </motion.p>
       </AnimatePresence>
@@ -539,10 +539,7 @@ function ProductTile({ product: p, qty, onChange }: { product: Product; qty: num
   const max = p.stock ?? 999
   return (
     <div
-      role="button"
-      tabIndex={soldOut ? -1 : 0}
       onClick={() => !soldOut && qty < max && onChange(qty + 1)}
-      onKeyDown={(e) => e.key === 'Enter' && !soldOut && qty < max && onChange(qty + 1)}
       className={cn(
         'rounded-[14px] border p-3 transition-all select-none',
         soldOut ? 'cursor-not-allowed opacity-45' : 'cursor-pointer',
@@ -553,7 +550,10 @@ function ProductTile({ product: p, qty, onChange }: { product: Product; qty: num
         <span className="grid size-[34px] place-items-center rounded-[10px] bg-surface-alt text-primary [&_svg]:size-[18px]">{productIcon(p.category)}</span>
         {p.stock != null ? <Pill tone={soldOut ? 'danger' : p.stock <= 5 ? 'warning' : 'neutral'}>{soldOut ? 'Habis' : `Stok ${p.stock}`}</Pill> : null}
       </div>
-      <p className="mt-2.5 truncate text-[13.5px] font-bold">{p.name}</p>
+      {/* Klik tombol nama diteruskan ke ubin; tombol asli supaya bisa lewat keyboard. */}
+      <button type="button" disabled={soldOut} className="mt-2.5 block max-w-full truncate rounded-md text-left text-[13.5px] font-bold">
+        {p.name}
+      </button>
       <p className="text-[12.5px] font-semibold text-sub">{Fmt.rupiah(p.price)}</p>
       <AnimatePresence initial={false}>
         {qty > 0 ? (
@@ -580,7 +580,7 @@ function Step({ onClick, icon, label }: { onClick?: () => void; icon: ReactNode;
         e.stopPropagation()
         onClick?.()
       }}
-      className="grid size-7 place-items-center rounded-full border border-line bg-white text-primary disabled:opacity-40 [&_svg]:size-3.5"
+      className="grid size-7 place-items-center rounded-full border border-line bg-white text-primary-dark disabled:opacity-40 [&_svg]:size-3.5"
     >
       {icon}
     </button>

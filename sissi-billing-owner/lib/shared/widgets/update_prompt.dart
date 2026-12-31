@@ -173,7 +173,7 @@ class _UpdateBody extends ConsumerWidget {
                   padding: EdgeInsets.fromLTRB(2, 7, 10, 0),
                   child: CircleAvatar(
                     radius: 3,
-                    backgroundColor: AppColors.primary,
+                    backgroundColor: AppColors.primaryDark,
                   ),
                 ),
                 Expanded(

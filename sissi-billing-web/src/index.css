@@ -7,12 +7,15 @@
 @font-face { font-family: 'Plus Jakarta Sans'; src: url('./assets/fonts/PlusJakartaSans-ExtraBold.ttf') format('truetype'); font-weight: 800; font-display: swap; }
 
 /* Palet Sissi Billing — sama dengan AppColors di kasir Flutter: oranye logo
-   (#F1702C) untuk aksi utama, charcoal logo (#292E31) untuk teks & panel gelap. */
+   (#F1702C) untuk ikon, garis, dan grafik; charcoal logo (#292E31) untuk teks &
+   panel gelap. Teks oranye di latar terang dan latar tombol berteks putih memakai
+   primary-dark (kontras minimal 4,5:1); di panel gelap tetap primary. */
 @theme {
   --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
 
   --color-primary: #F1702C;
-  --color-primary-dark: #D95A17;
+  --color-primary-dark: #C2410C;
+  --color-primary-deep: #9A3412;
   --color-primary-light: #FFF1E8;
   --color-primary-soft: #FFE3D1;
   --color-charcoal: #292E31;
@@ -25,22 +28,23 @@
   --color-amber: #FFF7E0;
   --color-rose: #FDEDED;
 
-  --color-success: #16A34A;
+  --color-success: #137537;
   --color-success-light: #EAF8EF;
   --color-warning: #E59E0B;
+  --color-warning-dark: #8A5A12;
   --color-warning-light: #FFF6DF;
-  --color-danger: #DC2626;
+  --color-danger: #C81E1E;
   --color-danger-light: #FEF0F0;
   --color-info: #2563EB;
   --color-info-light: #EAF1FF;
   --color-purple: #7C3AED;
-  --color-teal: #0D9488;
+  --color-teal: #0F766E;
 
   --color-page: #F7F5F3;
   --color-surface-alt: #F3F1EE;
   --color-line: #EAE6E1;
   --color-line-strong: #D9D3CC;
-  --color-muted: #9A9590;
+  --color-muted: #6F6A65;
   --color-sub: #6B6661;
   --color-ink: #292E31;
 

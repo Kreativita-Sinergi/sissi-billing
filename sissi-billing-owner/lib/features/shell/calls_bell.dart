@@ -25,7 +25,7 @@ class CallsBell extends ConsumerWidget {
       tooltip: 'Panggilan dari TV',
       style: IconButton.styleFrom(
         backgroundColor: n > 0 ? AppColors.primaryLight : AppColors.surfaceAlt,
-        foregroundColor: n > 0 ? AppColors.primary : AppColors.sub,
+        foregroundColor: n > 0 ? AppColors.primaryDark : AppColors.sub,
       ),
       icon: Badge(
         isLabelVisible: n > 0,

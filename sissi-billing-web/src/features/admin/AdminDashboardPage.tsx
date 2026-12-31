@@ -58,7 +58,7 @@ export default function AdminDashboardPage() {
               value={Fmt.number(d.summary.trial_expired + d.summary.subscription_expired)}
               hint={`${d.summary.trial_expired} trial · ${d.summary.subscription_expired} langganan`}
               icon={<AlarmClockOff />}
-              tone="bg-warning-light text-[#B7791F]"
+              tone="bg-warning-light text-warning-dark"
             />
             <Kpi
               label="Aktif berlangganan"
@@ -150,7 +150,7 @@ function EndsIn({ tenant: t }: { tenant: AdminTenant }) {
   const days = daysUntil(end)
   return (
     <div className="text-right">
-      <p className="tabular text-[13px] font-extrabold text-[#B7791F]">{days == null ? '-' : days === 0 ? 'Hari ini' : `${days} hari lagi`}</p>
+      <p className="tabular text-[13px] font-extrabold text-warning-dark">{days == null ? '-' : days === 0 ? 'Hari ini' : `${days} hari lagi`}</p>
       <p className="hidden text-[11.5px] text-sub sm:block">{t.access === 'trial' ? 'Trial' : 'Langganan'}{end ? ` · ${Fmt.date(end)}` : ''}</p>
     </div>
   )
@@ -161,7 +161,7 @@ function TenantLine({ tenant: t, right }: { tenant: AdminTenant; right: ReactNod
   return (
     <li>
       <button type="button" onClick={() => navigate(`/admin/rental/${t.id}`)} className="flex w-full items-center gap-2 rounded-xl px-2 py-2.5 text-left transition-colors hover:bg-surface-alt/70 sm:gap-3">
-        <div className="grid size-9 shrink-0 place-items-center rounded-xl bg-peach text-[13px] font-extrabold text-primary">{(t.name || '?').charAt(0).toUpperCase()}</div>
+        <div className="grid size-9 shrink-0 place-items-center rounded-xl bg-peach text-[13px] font-extrabold text-primary-dark">{(t.name || '?').charAt(0).toUpperCase()}</div>
         <div className="min-w-0 flex-1">
           <p className="truncate text-[14px] font-extrabold">{t.name}</p>
           <div className="flex min-w-0 items-center gap-1.5">

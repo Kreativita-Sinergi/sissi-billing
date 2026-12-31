@@ -28,6 +28,8 @@ class LiveSession {
   final int totalAmount;
   final int warnSeconds;
   final DateTime startedWall;
+
+  /// Jam selesai; null saat argo atau dijeda.
   final DateTime? endsWall;
 
   bool get isPackage => session.isPackage;
@@ -60,7 +62,9 @@ class LiveSession {
     };
 
     final remaining = sessionClock.remainingSeconds(now);
-    var endsAt = session.endsAt;
+    // Selama jeda, jam selesai dari server belum bergeser (baru dihitung ulang
+    // saat dilanjutkan), jadi jangan ditampilkan.
+    var endsAt = status == StationStatus.paused ? null : session.endsAt;
     if (endsAt == null &&
         remaining != null &&
         status == StationStatus.running) {

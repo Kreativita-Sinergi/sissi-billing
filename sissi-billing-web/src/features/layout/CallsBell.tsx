@@ -38,7 +38,7 @@ export function CallsBell() {
   return (
     <Popover.Root>
       <Popover.Trigger asChild>
-        <button className={cn('relative grid size-10 place-items-center rounded-xl transition-colors', calls.length ? 'bg-primary-light text-primary' : 'bg-surface-alt text-sub hover:text-ink')} aria-label="Panggilan dari TV">
+        <button className={cn('relative grid size-10 place-items-center rounded-xl transition-colors', calls.length ? 'bg-primary-light text-primary-dark' : 'bg-surface-alt text-sub hover:text-ink')} aria-label="Panggilan dari TV">
           <Bell className={cn('size-5', calls.length && 'animate-[wiggle_1.2s_ease-in-out_infinite]')} />
           <AnimatePresence>
             {calls.length ? (

@@ -262,7 +262,7 @@ class _Choice extends StatelessWidget {
             if (price != null)
               Text(
                 price!,
-                style: AppText.money.copyWith(color: AppColors.primary),
+                style: AppText.money.copyWith(color: AppColors.primaryDark),
               ),
           ],
         ),

@@ -434,7 +434,7 @@ class _Tile extends StatelessWidget {
                           padding: EdgeInsets.all(4),
                           child: CircleAvatar(
                             radius: 9,
-                            backgroundColor: AppColors.primary,
+                            backgroundColor: AppColors.primaryDark,
                             child: Icon(
                               Icons.check_rounded,
                               size: 13,

@@ -72,6 +72,9 @@ class LiveView {
       : ended || low
       ? AppColors.danger
       : AppColors.success;
+
+  /// [color] untuk tulisan di latar terang.
+  Color get textColor => paused ? AppColors.warningText : color;
   String get caption => ended
       ? (package && remaining > 0 ? 'dihentikan' : 'waktu habis')
       : paused
@@ -199,7 +202,7 @@ class ChoiceCard extends StatelessWidget {
                     trailing!,
                     style: AppText.money.copyWith(
                       fontSize: 15,
-                      color: selected ? AppColors.primary : AppColors.ink,
+                      color: selected ? AppColors.primaryDark : AppColors.ink,
                     ),
                   ),
                 ],

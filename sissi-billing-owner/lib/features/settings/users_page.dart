@@ -82,7 +82,9 @@ class _UserCard extends StatelessWidget {
           children: [
             CircleAvatar(
               radius: 23,
-              backgroundColor: owner ? AppColors.primary : AppColors.charcoal,
+              backgroundColor: owner
+                  ? AppColors.primaryDark
+                  : AppColors.charcoal,
               child: Text(
                 user.name.isEmpty
                     ? '?'

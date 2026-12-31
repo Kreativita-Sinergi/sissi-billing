@@ -2,7 +2,7 @@ import * as RD from '@radix-ui/react-dialog'
 import { useQuery } from '@tanstack/react-query'
 import { AlarmClock, AlertTriangle, ArrowLeftRight, Coffee, Gamepad2, Info, Lock, MessageSquare, Monitor, MoreVertical, Pause, Play, Power, RotateCcw, ScanEye, Square, TimerReset, Trash2, Tv, Unlink, Wallet, X, Zap } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
-import type { ReactNode } from 'react'
+import { useRef, type ReactNode } from 'react'
 import { api } from '@/api/client'
 import { packagesFor, usePackages } from '@/api/hooks'
 import { Pill } from '@/components/ui/badges'
@@ -30,6 +30,8 @@ export function StationDetailSheet() {
   // Saat dialog lain (mulai, tambah waktu, bayar…) terbuka di atas panel,
   // panel tidak boleh ikut tertutup oleh klik/escape di dialog itu.
   const dialogOpen = useMonitorUi((s) => s.dialog != null)
+  // Panel non-modal tanpa Trigger: Radix tidak tahu fokus harus kembali ke mana.
+  const opener = useRef<HTMLElement | null>(null)
   return (
     <RD.Root open={id != null} onOpenChange={(o) => !o && !dialogOpen && close()} modal={false}>
       <AnimatePresence>
@@ -48,6 +50,13 @@ export function StationDetailSheet() {
               asChild
               onInteractOutside={(e) => e.preventDefault()}
               onEscapeKeyDown={(e) => dialogOpen && e.preventDefault()}
+              onOpenAutoFocus={() => {
+                opener.current = document.activeElement as HTMLElement | null
+              }}
+              onCloseAutoFocus={(e) => {
+                e.preventDefault()
+                opener.current?.focus({ preventScroll: true })
+              }}
               aria-describedby={undefined}
             >
               <motion.div
@@ -141,7 +150,7 @@ function IdleDetail({ station: s }: { station: Station }) {
   const maintenance = s.status === 'maintenance'
   return (
     <div>
-      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="flex items-center gap-4 rounded-[20px] bg-gradient-to-br from-primary to-primary-dark p-5 text-white">
+      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="flex items-center gap-4 rounded-[20px] bg-gradient-to-br from-primary-dark to-primary-deep p-5 text-white">
         {isPcStation(s) ? <Monitor className="size-10 shrink-0" /> : <Gamepad2 className="size-10 shrink-0" />}
         <div className="min-w-0">
           <p className="text-[18px] font-extrabold">{maintenance ? 'Sedang perawatan' : isPcStation(s) ? 'Siap dipakai' : 'Siap dimainkan'}</p>
@@ -184,7 +193,7 @@ function IdleDetail({ station: s }: { station: Station }) {
             {packageWindowLabel(p) ? <p className="text-[11.5px] font-semibold text-info">{packageWindowLabel(p)}</p> : null}
           </div>
           <span className="text-sub">{Fmt.minutes(p.duration_minutes)}</span>
-          <span className="tabular font-extrabold text-primary">{Fmt.rupiah(p.price)}</span>
+          <span className="tabular font-extrabold text-primary-dark">{Fmt.rupiah(p.price)}</span>
         </div>
       ))}
       {s.note ? <p className="mt-3 text-sub">Catatan: {s.note}</p> : null}
@@ -275,7 +284,7 @@ function SessionDetail({ station: s, session }: { station: Station; session: Ses
                 exit={{ opacity: 0, x: -12 }}
                 className="flex items-center gap-2.5 rounded-xl border border-line bg-white py-1.5 pr-1 pl-3.5 text-[14px]"
               >
-                <span className="font-extrabold text-primary">{o.qty}×</span>
+                <span className="font-extrabold text-primary-dark">{o.qty}×</span>
                 <span className="min-w-0 flex-1 truncate font-semibold">
                   {o.product_name}
                   {o.is_combo ? <span className="ml-1.5 rounded bg-lilac px-1.5 py-0.5 text-[11px] font-bold text-purple">Kombo</span> : null}
@@ -326,7 +335,7 @@ function TimerHero({ session }: { session: Session }) {
         <p className="mt-1 text-white/70">
           Tagihan <span className="tabular text-[16px] font-extrabold text-primary">{Fmt.rupiah(liveTotal(session, now))}</span>
           {isPrepaid(session) ? (
-            <span className={cn('ml-2 text-[13px] font-bold', (session.amount_due ?? 0) > 0 ? 'text-warning' : 'text-success')}>
+            <span className={cn('ml-2 text-[13px] font-bold', (session.amount_due ?? 0) > 0 ? 'text-warning' : 'text-mint')}>
               {(session.amount_due ?? 0) > 0 ? `· kurang ${Fmt.rupiah(session.amount_due ?? 0)}` : '· lunas dibayar di muka'}
             </span>
           ) : null}

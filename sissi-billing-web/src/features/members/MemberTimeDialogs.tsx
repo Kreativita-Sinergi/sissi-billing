@@ -127,7 +127,7 @@ function BuyTimeBody({ member, onOpenChange }: { member: Member; onOpenChange: (
             </p>
           ) : null}
           {method === 'cash' && shift === null ? (
-            <p className="mt-2 flex items-center gap-1.5 text-[12.5px] font-semibold text-[#B7791F]">
+            <p className="mt-2 flex items-center gap-1.5 text-[12.5px] font-semibold text-warning-dark">
               <AlertTriangle className="size-3.5" /> Belum ada shift terbuka — uang tunai ini tidak masuk hitungan laci kas.
             </p>
           ) : null}
@@ -139,7 +139,7 @@ function BuyTimeBody({ member, onOpenChange }: { member: Member; onOpenChange: (
         ) : null}
         <div className="flex items-center gap-3 rounded-xl bg-peach px-4 py-3.5">
           <p className="min-w-0 flex-1 text-[14px] font-bold">Saldo waktu setelah beli</p>
-          <span className="tabular text-[20px] font-extrabold text-primary">{Fmt.minutes((member.time_minutes ?? 0) + addMinutes)}</span>
+          <span className="tabular text-[20px] font-extrabold text-primary-dark">{Fmt.minutes((member.time_minutes ?? 0) + addMinutes)}</span>
         </div>
         <p className="text-[12.5px] text-muted">Dipakai dari Monitor → Mulai sesi → Saldo member. Sisa waktu yang tidak terpakai saat sesi dihentikan kembali ke member.</p>
       </div>
@@ -243,7 +243,7 @@ export function TimeLedgerList({ items }: { items: MemberTimeLedger[] }) {
               </p>
             </div>
             <div className="shrink-0 text-right">
-              <p className={cn('tabular text-[14px] font-extrabold', plus ? 'text-success' : 'text-primary')}>
+              <p className={cn('tabular text-[14px] font-extrabold', plus ? 'text-success' : 'text-primary-dark')}>
                 {plus ? '+' : '-'}
                 {Fmt.minutes(Math.abs(l.delta_minutes))}
               </p>

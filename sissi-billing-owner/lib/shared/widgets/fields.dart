@@ -304,7 +304,7 @@ class Segmented<T> extends StatelessWidget {
                           icons![e.key],
                           size: 19,
                           color: e.key == value
-                              ? AppColors.primary
+                              ? AppColors.primaryDark
                               : AppColors.sub,
                         ),
                         const SizedBox(height: 3),
@@ -318,7 +318,7 @@ class Segmented<T> extends StatelessWidget {
                           fontSize: icons == null ? 13 : 12,
                           fontWeight: FontWeight.w700,
                           color: e.key == value
-                              ? AppColors.primary
+                              ? AppColors.primaryDark
                               : AppColors.sub,
                         ),
                       ),

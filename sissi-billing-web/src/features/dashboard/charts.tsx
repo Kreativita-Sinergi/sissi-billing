@@ -206,7 +206,7 @@ export function RankingBars({ items, valueLabel, captionOf, max = 8 }: { items: 
       {top.map((e, i) => (
         <div key={e.name}>
           <div className="flex items-center gap-2.5">
-            <span className={cn('grid size-[22px] shrink-0 place-items-center rounded-[7px] text-[11px] font-extrabold', i === 0 ? 'bg-primary text-white' : 'bg-surface-alt text-sub')}>{i + 1}</span>
+            <span className={cn('grid size-[22px] shrink-0 place-items-center rounded-[7px] text-[11px] font-extrabold', i === 0 ? 'bg-primary-dark text-white' : 'bg-surface-alt text-sub')}>{i + 1}</span>
             <span className="min-w-0 flex-1 truncate text-[13px] font-bold">{e.name}</span>
             {captionOf ? <span className="tabular text-[12px] text-sub">{captionOf(e)}</span> : null}
             <span className="tabular text-[13px] font-extrabold">{valueLabel(e)}</span>

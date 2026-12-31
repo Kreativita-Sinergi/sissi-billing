@@ -131,7 +131,7 @@ function ProductCard({ product: p, onClick }: { product: Product; onClick?: () =
       </div>
       <div className="min-w-0 flex-1">
         <p className="truncate text-[14.5px] font-extrabold">{p.name}</p>
-        <p className="tabular text-[14px] font-bold text-primary">{Fmt.rupiah(p.price)}</p>
+        <p className="tabular text-[14px] font-bold text-primary-dark">{Fmt.rupiah(p.price)}</p>
         <div className="mt-1.5 flex flex-wrap gap-1.5">
           <Pill>{p.category || 'Lainnya'}</Pill>
           <Pill tone={STOCK_PILL[level]}>{level === 'free' ? 'Stok bebas' : level === 'out' ? 'Habis' : `Stok ${p.stock}`}</Pill>

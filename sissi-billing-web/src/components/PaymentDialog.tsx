@@ -141,7 +141,7 @@ function PaymentBody({ onOpenChange, title, subtitle, lines, memberId: initialMe
           <Row a="Total" b={Fmt.rupiah(done.total)} bold />
           <Row a={Fmt.paymentMethod(done.payment_method)} b={Fmt.rupiah(done.paid)} />
           {done.change_amount > 0 ? <Row a="Kembalian" b={Fmt.rupiah(done.change_amount)} big className="text-success" /> : null}
-          {done.member_balance != null ? <Row a={`Sisa saldo ${done.member_name}`} b={Fmt.rupiah(done.member_balance)} big className="text-primary" /> : null}
+          {done.member_balance != null ? <Row a={`Sisa saldo ${done.member_name}`} b={Fmt.rupiah(done.member_balance)} big className="text-primary-dark" /> : null}
           {(done.points_earned ?? 0) > 0 ? <Row a="Poin didapat" b={`+${Fmt.number(done.points_earned ?? 0)} poin`} className="text-purple" /> : null}
           {done.member_points != null ? <Row a="Saldo poin member" b={`${Fmt.number(done.member_points)} poin`} muted /> : null}
         </motion.div>
@@ -179,7 +179,7 @@ function PaymentBody({ onOpenChange, title, subtitle, lines, memberId: initialMe
           {tax > 0 ? <Row a={`Pajak ${settings?.tax_percent}%`} b={Fmt.rupiah(tax)} muted /> : null}
           <div className="mt-2 flex items-baseline justify-between">
             <span className="text-[15px] font-extrabold">Total</span>
-            <span className="tabular text-[24px] font-extrabold text-primary">{Fmt.rupiah(total)}</span>
+            <span className="tabular text-[24px] font-extrabold text-primary-dark">{Fmt.rupiah(total)}</span>
           </div>
           {footnote ? <p className="mt-2 rounded-xl bg-success-light px-3 py-2 text-[12.5px] font-semibold text-success">{footnote}</p> : null}
         </div>
@@ -189,7 +189,7 @@ function PaymentBody({ onOpenChange, title, subtitle, lines, memberId: initialMe
             <div className="grid grid-cols-5 gap-1 rounded-xl bg-surface-alt p-1">
               {METHODS.map((m) => (
                 <button key={m.value} type="button" onClick={() => (setMethod(m.value), setError(null))}
-                  className={cn('flex flex-col items-center gap-1 rounded-lg py-2 text-[12px] font-bold transition-all [&_svg]:size-[18px]', method === m.value ? 'bg-white text-primary shadow-sm' : 'text-sub hover:text-ink')}>
+                  className={cn('flex flex-col items-center gap-1 rounded-lg py-2 text-[12px] font-bold transition-all [&_svg]:size-[18px]', method === m.value ? 'bg-white text-primary-dark shadow-sm' : 'text-sub hover:text-ink')}>
                   {m.icon}
                   {m.label}
                 </button>
@@ -213,7 +213,7 @@ function PaymentBody({ onOpenChange, title, subtitle, lines, memberId: initialMe
                 <button
                   type="button"
                   onClick={() => setRedeemPoints(effectiveRedeemPoints === maxUsefulPoints ? 0 : maxUsefulPoints)}
-                  className="text-[12px] font-bold text-primary hover:underline"
+                  className="text-[12px] font-bold text-primary-dark hover:underline"
                 >
                   {effectiveRedeemPoints === maxUsefulPoints && maxUsefulPoints > 0 ? 'Batalkan' : `Pakai maks (${maxUsefulPoints})`}
                 </button>
@@ -240,7 +240,7 @@ function PaymentBody({ onOpenChange, title, subtitle, lines, memberId: initialMe
               <img src={qris} alt="QRIS" className="size-44 shrink-0 rounded-xl object-contain" />
               <div className="min-w-0">
                 <p className="text-[12.5px] font-semibold text-sub">Minta pelanggan memindai QRIS ini</p>
-                <p className="tabular mt-1 text-[24px] font-extrabold text-primary">{Fmt.rupiah(total)}</p>
+                <p className="tabular mt-1 text-[24px] font-extrabold text-primary-dark">{Fmt.rupiah(total)}</p>
                 <p className="mt-2 text-[12.5px] text-sub">Tekan <b>Terima</b> setelah notifikasi pembayaran masuk di HP / mesin EDC.</p>
               </div>
             </motion.div>

@@ -131,7 +131,7 @@ export function TenantBanner() {
       <Clock3 className="size-4 shrink-0" />
       <span className="min-w-0 flex-1 truncate">
         <b className="font-extrabold">{trialLabel(days)}</b>
-        <span className={cn('ml-1.5', urgent ? 'text-white/90' : 'text-primary-dark/80')}>
+        <span className={cn('ml-1.5', urgent ? 'text-white/90' : 'text-primary-dark')}>
           {urgent ? '· Hubungi kami supaya rental tetap berjalan tanpa jeda.' : '· Semua fitur terbuka. Hubungi kami untuk harga langganan.'}
         </span>
       </span>

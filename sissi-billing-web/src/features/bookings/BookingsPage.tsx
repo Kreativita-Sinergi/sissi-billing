@@ -114,7 +114,7 @@ export default function BookingsPage() {
 
 function Legend() {
   const items: [string, string][] = [
-    ['bg-gradient-to-r from-primary to-[#F89A4E]', 'Booking'],
+    ['bg-gradient-to-r from-primary-dark to-primary-deep', 'Booking'],
     ['bg-success', 'Sedang main'],
     ['bg-muted', 'Selesai / batal'],
   ]
@@ -177,7 +177,7 @@ function BookingList({ bookings, now, today, onOpen }: { bookings: Booking[]; no
                     {b.package_name ? ` · ${b.package_name}` : ` · ${Fmt.minutes(b.duration_minutes)}`}
                   </span>
                 </span>
-                {rel ? <span className={cn('shrink-0 text-[12.5px] font-bold', rel.late ? 'text-[#B7791F]' : 'text-info')}>{rel.text}</span> : null}
+                {rel ? <span className={cn('shrink-0 text-[12.5px] font-bold', rel.late ? 'text-warning-dark' : 'text-info')}>{rel.text}</span> : null}
                 {b.member_id ? <Pill tone="purple">Member</Pill> : null}
                 <Pill tone={bookingTone(b.status)} className="min-w-[96px] justify-center">{bookingStatusLabel[b.status]}</Pill>
               </button>

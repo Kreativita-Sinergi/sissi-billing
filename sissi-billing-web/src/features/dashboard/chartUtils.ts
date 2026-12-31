@@ -6,7 +6,7 @@ export const CHART_COLORS = ['#F1702C', '#292E31', '#0EA5A4', '#7C3AED', '#E5A50
 
 export const chartColor = (i: number) => CHART_COLORS[i % CHART_COLORS.length]
 
-export const AXIS_TICK = { fill: '#9A9590', fontSize: 11, fontWeight: 600 } as const
+export const AXIS_TICK = { fill: 'var(--color-muted)', fontSize: 11, fontWeight: 600 } as const
 export const GRID_STROKE = '#EAE6E1'
 
 /** Batas atas sumbu yang "bulat" (1, 2, 2,5, 4, 5 × 10ⁿ) dengan ruang 15%. */

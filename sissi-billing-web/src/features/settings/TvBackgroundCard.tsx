@@ -219,7 +219,7 @@ function Tile({ label, active, disabled, onClick, children }: { label: string; a
       >
         {children}
         {active ? (
-          <span className="absolute right-1 bottom-1 grid size-5 place-items-center rounded-full bg-primary text-white">
+          <span className="absolute right-1 bottom-1 grid size-5 place-items-center rounded-full bg-primary-dark text-white">
             <Check className="size-3.5" strokeWidth={3} />
           </span>
         ) : null}

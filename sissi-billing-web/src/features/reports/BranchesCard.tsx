@@ -71,7 +71,7 @@ export function BranchesCard() {
                     </div>
                   </td>
                   <td className="tabular py-2.5 pr-3 text-right font-semibold">{Fmt.number(b.sessions_today)}</td>
-                  <td className="tabular py-2.5 pr-3 text-right font-bold text-primary">{Fmt.rupiah(b.revenue_today)}</td>
+                  <td className="tabular py-2.5 pr-3 text-right font-bold text-primary-dark">{Fmt.rupiah(b.revenue_today)}</td>
                   <td className="tabular py-2.5 text-right font-semibold">{Fmt.rupiah(b.revenue_30d)}</td>
                 </tr>
               ))}
@@ -80,7 +80,7 @@ export function BranchesCard() {
                   <td className="py-2.5 pr-3 pl-2">Total {data.total_branches} Cabang</td>
                   <td className="tabular py-2.5 pr-3">{data.stations_busy}/{data.stations_total} unit</td>
                   <td className="tabular py-2.5 pr-3 text-right">{Fmt.number(data.sessions_today)}</td>
-                  <td className="tabular py-2.5 pr-3 text-right text-primary">{Fmt.rupiah(data.revenue_today)}</td>
+                  <td className="tabular py-2.5 pr-3 text-right text-primary-dark">{Fmt.rupiah(data.revenue_today)}</td>
                   <td className="tabular py-2.5 pr-2 text-right">{Fmt.rupiah(data.revenue_30d)}</td>
                 </tr>
               ) : null}

@@ -205,7 +205,7 @@ class _ProductCard extends StatelessWidget {
                   ),
                   Text(
                     Fmt.rupiah(p.price),
-                    style: AppText.money.copyWith(color: AppColors.primary),
+                    style: AppText.money.copyWith(color: AppColors.primaryDark),
                   ),
                   const SizedBox(height: 6),
                   Wrap(

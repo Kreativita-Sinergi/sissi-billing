@@ -79,7 +79,7 @@ export function LoginPage() {
           <p className="mt-2 leading-relaxed text-sub">Pantau semua stasiun PlayStation, atur sesi main, dan terima pembayaran dari satu layar.</p>
 
           {serverDown ? (
-            <div className="mt-6 flex items-center gap-2.5 rounded-xl bg-warning-light p-3 text-[13px] font-semibold text-[#B7791F]">
+            <div className="mt-6 flex items-center gap-2.5 rounded-xl bg-warning-light p-3 text-[13px] font-semibold text-warning-dark">
               <WifiOff className="size-[18px] shrink-0" /> Server billing belum terjangkau. Periksa koneksi internet, lalu muat ulang halaman.
             </div>
           ) : null}

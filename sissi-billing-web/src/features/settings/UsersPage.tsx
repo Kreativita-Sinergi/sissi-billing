@@ -57,7 +57,7 @@ export default function UsersPage() {
                 <div
                   className={cn(
                     'grid size-12 shrink-0 place-items-center rounded-full text-[18px] font-extrabold text-white',
-                    owner ? 'bg-gradient-to-br from-[#F58A3D] to-[#E85A1C]' : 'bg-gradient-to-br from-[#353B3F] to-charcoal-deep',
+                    owner ? 'bg-gradient-to-br from-primary-dark to-primary-deep' : 'bg-gradient-to-br from-[#353B3F] to-charcoal-deep',
                   )}
                 >
                   {(u.name || '?').charAt(0).toUpperCase()}

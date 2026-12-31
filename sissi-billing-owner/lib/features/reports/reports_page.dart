@@ -286,7 +286,7 @@ class HighlightCard extends StatelessWidget {
       gradient: const LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [AppColors.gradientTop, AppColors.gradientBottom],
+        colors: [AppColors.primaryDark, AppColors.primaryDeep],
       ),
     ),
     child: Row(

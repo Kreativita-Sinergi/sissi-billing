@@ -25,13 +25,16 @@ export function matchesFilter(s: Station, f: MonitorFilter) {
 
 export const hasSpecialRate = (s: Station) => s.active_rate_name !== ''
 
-/** Warna per status (CSS var) — padanan StationVisual di Flutter. */
-export const statusColor: Record<StationStatus, { color: string; soft: string }> = {
-  idle: { color: 'var(--color-primary)', soft: 'var(--color-primary-light)' },
-  running: { color: 'var(--color-success)', soft: 'var(--color-success-light)' },
-  paused: { color: 'var(--color-warning)', soft: 'var(--color-warning-light)' },
-  ended: { color: 'var(--color-danger)', soft: 'var(--color-danger-light)' },
-  maintenance: { color: 'var(--color-muted)', soft: 'var(--color-surface-alt)' },
+/**
+ * Warna per status (CSS var) — padanan StationVisual di Flutter. `color` untuk
+ * garis & bidang, `text` untuk tulisan (kontras cukup di atas putih dan `soft`).
+ */
+export const statusColor: Record<StationStatus, { color: string; text: string; soft: string }> = {
+  idle: { color: 'var(--color-primary)', text: 'var(--color-primary-dark)', soft: 'var(--color-primary-light)' },
+  running: { color: 'var(--color-success)', text: 'var(--color-success)', soft: 'var(--color-success-light)' },
+  paused: { color: 'var(--color-warning)', text: 'var(--color-warning-dark)', soft: 'var(--color-warning-light)' },
+  ended: { color: 'var(--color-danger)', text: 'var(--color-danger)', soft: 'var(--color-danger-light)' },
+  maintenance: { color: 'var(--color-muted)', text: 'var(--color-muted)', soft: 'var(--color-surface-alt)' },
 }
 
 // ── Mode tampilan (auto / kartu / ringkas), disimpan di PC kasir ini ─────────

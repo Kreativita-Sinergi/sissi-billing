@@ -167,6 +167,26 @@ void main() {
       expect(over.isWarning, isFalse);
     });
 
+    test('end time is hidden while paused', () {
+      final paused = LiveSession.from(
+        DeviceViewState(
+          device: state.copyWith(
+            station: state.station!.copyWith(
+              status: StationStatus.paused,
+              session: state.station!.session!.copyWith(
+                status: StationStatus.paused,
+              ),
+            ),
+          ),
+          receivedAt: at,
+          phase: AppPhase.ready,
+        ),
+        at,
+      )!;
+      expect(paused.isPaused, isTrue);
+      expect(paused.endsWall, isNull);
+    });
+
     test('raw JSON round trip keeps the session id', () {
       final raw =
           jsonDecode(

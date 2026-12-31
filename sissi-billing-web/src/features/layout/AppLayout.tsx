@@ -108,7 +108,7 @@ function TenantCard() {
       <div className="grid size-9 place-items-center rounded-xl bg-white text-primary"><Store className="size-[18px]" /></div>
       <div className="min-w-0">
         <p className="truncate text-[13.5px] font-extrabold text-primary-dark">{settings?.business_name || 'Sissi Billing'}</p>
-        <p className="text-[12px] font-semibold text-primary-dark/80">{busy} dari {list.length} stasiun terpakai</p>
+        <p className="text-[12px] font-semibold text-primary-dark">{busy} dari {list.length} stasiun terpakai</p>
       </div>
     </div>
   )
@@ -215,7 +215,7 @@ function NavRow({ item, collapsed, dense, badge }: { item: NavItem; collapsed: b
           'group relative flex items-center gap-3 rounded-xl px-3 font-semibold text-sub transition-colors hover:bg-surface-alt hover:text-ink [&_svg]:size-[19px] [&_svg]:shrink-0',
           dense ? 'h-9 text-[13.5px]' : 'h-11 text-[14px]',
           collapsed && 'justify-center px-0',
-          isActive && 'bg-peach font-extrabold text-primary hover:bg-peach hover:text-primary',
+          isActive && 'bg-peach font-extrabold text-primary-dark hover:bg-peach hover:text-primary-dark',
         )
       }
     >

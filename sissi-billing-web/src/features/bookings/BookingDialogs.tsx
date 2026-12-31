@@ -262,7 +262,7 @@ function BookingFormBody({ onOpenChange, booking, stationId, start: initialStart
 
 function Notice({ tone, icon, children }: { tone: 'danger' | 'warning'; icon: React.ReactNode; children: React.ReactNode }) {
   return (
-    <div className={cn('flex items-start gap-2.5 rounded-xl px-4 py-3 text-[13.5px] font-semibold [&_svg]:mt-0.5 [&_svg]:size-4 [&_svg]:shrink-0', tone === 'danger' ? 'bg-danger-light text-danger' : 'bg-warning-light text-[#B7791F]')}>
+    <div className={cn('flex items-start gap-2.5 rounded-xl px-4 py-3 text-[13.5px] font-semibold [&_svg]:mt-0.5 [&_svg]:size-4 [&_svg]:shrink-0', tone === 'danger' ? 'bg-danger-light text-danger' : 'bg-warning-light text-warning-dark')}>
       {icon}
       <span>{children}</span>
     </div>

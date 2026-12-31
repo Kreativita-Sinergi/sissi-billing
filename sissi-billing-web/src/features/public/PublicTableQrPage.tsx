@@ -118,7 +118,7 @@ export default function PublicTableQrPage() {
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <img src={markUrl} alt="" className="size-6" />
-              <span className="truncate text-[13px] font-bold text-primary">{data.rental.business_name}</span>
+              <span className="truncate text-[13px] font-bold text-primary-dark">{data.rental.business_name}</span>
             </div>
             <Link to={`/p/${slug}`} className="text-[12px] font-semibold text-white/75 underline hover:text-white">
               Cek unit & booking
@@ -138,7 +138,7 @@ export default function PublicTableQrPage() {
             <div className="mt-4 grid grid-cols-2 gap-3 rounded-2xl bg-white/[0.08] p-4">
               <div>
                 <p className="text-[12px] text-white/65">{liveClock.label}</p>
-                <p className="tabular text-[26px] font-extrabold text-primary">{Fmt.clock(liveClock.seconds)}</p>
+                <p className="tabular text-[26px] font-extrabold text-primary-dark">{Fmt.clock(liveClock.seconds)}</p>
                 <p className="text-[11.5px] text-white/65">{sess.billing_mode === 'package' ? sess.package_name : 'Mode Argo'}</p>
               </div>
               <div className="text-right">
@@ -211,7 +211,7 @@ export default function PublicTableQrPage() {
                         type="button"
                         disabled={soldOut || (p.stock != null && qty >= p.stock)}
                         onClick={() => setCart((c) => ({ ...c, [p.id]: qty + 1 }))}
-                        className="grid size-8 place-items-center rounded-full bg-primary text-white disabled:opacity-40"
+                        className="grid size-8 place-items-center rounded-full bg-primary-dark text-white disabled:opacity-40"
                       >
                         <Plus className="size-4" />
                       </button>
@@ -242,7 +242,7 @@ export default function PublicTableQrPage() {
                       <p className="text-[14px] font-bold">{p.name}</p>
                       <p className="text-[12px] text-sub">{Fmt.minutes(p.duration_minutes)}</p>
                     </div>
-                    <span className="tabular text-[15px] font-bold text-primary">{Fmt.rupiah(p.price)}</span>
+                    <span className="tabular text-[15px] font-bold text-primary-dark">{Fmt.rupiah(p.price)}</span>
                   </button>
                 ))}
               </div>
@@ -293,7 +293,7 @@ export default function PublicTableQrPage() {
           <div className="mx-auto flex max-w-lg items-center gap-3">
             <div className="min-w-0 flex-1">
               <p className="text-[12px] text-sub">{cartCount} item dipilih</p>
-              <p className="tabular text-[18px] font-extrabold text-primary">{Fmt.rupiah(cartTotal)}</p>
+              <p className="tabular text-[18px] font-extrabold text-primary-dark">{Fmt.rupiah(cartTotal)}</p>
             </div>
             <Button
               size="lg"

@@ -121,7 +121,7 @@ function DetailBody({ id, onClose }: { id: string; onClose: () => void }) {
             {t.tax > 0 ? <KV k="Pajak" v={Fmt.rupiah(t.tax)} /> : null}
             <div className="flex items-baseline justify-between py-1">
               <span className="text-[15px] font-extrabold">Total</span>
-              <span className={cn('tabular text-[22px] font-extrabold', isVoid ? 'text-muted line-through' : 'text-primary')}>{Fmt.rupiah(t.total)}</span>
+              <span className={cn('tabular text-[22px] font-extrabold', isVoid ? 'text-muted line-through' : 'text-primary-dark')}>{Fmt.rupiah(t.total)}</span>
             </div>
             <KV k="Dibayar" v={Fmt.rupiah(t.paid)} />
             {t.change_amount > 0 ? <KV k="Kembalian" v={Fmt.rupiah(t.change_amount)} /> : null}

@@ -207,7 +207,7 @@ class _Summary extends StatelessWidget {
         _Mini(
           'Terpakai',
           '${count((s) => s.isOccupied)} / $usable',
-          AppColors.primary,
+          AppColors.primaryDark,
         ),
         _Mini(
           'Bermain',
@@ -217,7 +217,7 @@ class _Summary extends StatelessWidget {
         _Mini(
           'Dijeda',
           '${count((s) => s.status == 'paused')}',
-          AppColors.warning,
+          AppColors.warningText,
         ),
         _Mini(
           'Belum bayar',

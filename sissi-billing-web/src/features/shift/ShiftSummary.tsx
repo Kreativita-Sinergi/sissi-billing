@@ -27,7 +27,7 @@ export function ShiftSummary({ shift, className }: { shift: Shift; className?: s
       {row('+ Penjualan tunai', Fmt.rupiah(shift.cash_sales))}
       {shift.topup_cash > 0 ? row('+ Isi ulang saldo tunai', Fmt.rupiah(shift.topup_cash)) : null}
       {shift.topup_non_cash > 0 ? row('Isi ulang non-tunai', Fmt.rupiah(shift.topup_non_cash)) : null}
-      {row('Kas seharusnya', Fmt.rupiah(shift.expected_cash), { bold: true, tone: 'text-primary' })}
+      {row('Kas seharusnya', Fmt.rupiah(shift.expected_cash), { bold: true, tone: 'text-primary-dark' })}
       {shift.closing_cash != null ? row('Kas dihitung', Fmt.rupiah(shift.closing_cash), { bold: true }) : null}
     </div>
   )

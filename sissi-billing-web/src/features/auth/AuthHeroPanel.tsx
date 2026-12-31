@@ -33,7 +33,7 @@ export function AuthHeroPanel({ badge = 'Billing Rental PlayStation', title, sub
         variants={{ show: { transition: { staggerChildren: 0.08, delayChildren: 0.15 } } }}
       >
         {[
-          <span key="a" className="inline-block rounded-full bg-primary px-3 py-1.5 text-[12.5px] font-bold text-white">{badge}</span>,
+          <span key="a" className="inline-block rounded-full bg-primary-dark px-3 py-1.5 text-[12.5px] font-bold text-white">{badge}</span>,
           <h2 key="b" className="mt-4 text-[34px] leading-[1.2] font-extrabold tracking-tight text-white">
             {title}
           </h2>,

@@ -6,7 +6,7 @@ export type Tone = 'primary' | 'success' | 'warning' | 'danger' | 'info' | 'purp
 const tones: Record<Tone, string> = {
   primary: 'bg-primary-light text-primary-dark',
   success: 'bg-success-light text-success',
-  warning: 'bg-warning-light text-[#B7791F]',
+  warning: 'bg-warning-light text-warning-dark',
   danger: 'bg-danger-light text-danger',
   info: 'bg-info-light text-info',
   purple: 'bg-lilac text-purple',

@@ -25,12 +25,14 @@ function useLive(session: Session, warnSeconds: number) {
   const low = session.status === 'running' && remaining != null && remaining <= warnSeconds
   const color =
     session.status === 'paused' ? 'var(--color-warning)' : session.status === 'ended' || low ? 'var(--color-danger)' : 'var(--color-success)'
+  const textColor = session.status === 'paused' ? 'var(--color-warning-dark)' : color
   const pkg = isPackage(session)
   return {
     now,
     remaining,
     low,
     color,
+    textColor,
     pkg,
     timer: pkg ? (remaining ?? 0) : livePlayedSeconds(session, now),
     ringValue: pkg ? 1 - sessionProgress(session, now) : 1,
@@ -73,6 +75,29 @@ const idleLabel = (s: Station, state: ReturnType<typeof idleState>) => {
   return { maintenance: 'Sedang perawatan', 'no-tv': `Belum ada ${noun}`, offline: `${noun} offline`, ready: isPcStation(s) ? 'Siap dipakai' : 'Siap dimainkan' }[state]
 }
 
+/**
+ * Nama stasiun = tombol pembuka panel detail untuk keyboard & pembaca layar.
+ * Kartunya sendiri hanya bisa diklik, bukan `role="button"`, karena berisi
+ * tombol lain. Tombol asli juga mencegah Enter ikut menekan tombol Tutup saat
+ * fokus pindah ke panel.
+ */
+function StationName({ station: s, className }: { station: Station; className?: string }) {
+  const openDetail = useMonitorUi((st) => st.openDetail)
+  return (
+    <button
+      type="button"
+      aria-haspopup="dialog"
+      onClick={(e) => {
+        e.stopPropagation()
+        openDetail(s.id)
+      }}
+      className={cn('block max-w-full cursor-pointer truncate rounded-md text-left font-extrabold', className)}
+    >
+      {s.name}
+    </button>
+  )
+}
+
 // ── Kartu ───────────────────────────────────────────────────────────────────
 
 export function StationCard({ station: s, warnSeconds, quickPackages }: { station: Station; warnSeconds: number; quickPackages: RentalPackage[] }) {
@@ -81,10 +106,7 @@ export function StationCard({ station: s, warnSeconds, quickPackages }: { statio
   const openDetail = useMonitorUi((st) => st.openDetail)
   return (
     <motion.div
-      role="button"
-      tabIndex={0}
       onClick={() => openDetail(s.id)}
-      onKeyDown={(e) => e.key === 'Enter' && e.target === e.currentTarget && openDetail(s.id)}
       whileHover={{ y: -3 }}
       transition={{ duration: 0.18 }}
       className={cn(
@@ -96,12 +118,12 @@ export function StationCard({ station: s, warnSeconds, quickPackages }: { statio
       <div className="flex items-center gap-2.5 rounded-t-[var(--radius-card)] px-4 pt-3.5 pb-3" style={{ background: `linear-gradient(to bottom, ${v.soft}, transparent)` }}>
         <div
           className="grid size-[42px] shrink-0 place-items-center rounded-xl border bg-white text-[12px] font-black"
-          style={{ color: v.color, borderColor: `color-mix(in srgb, ${v.color} 25%, transparent)` }}
+          style={{ color: v.text, borderColor: `color-mix(in srgb, ${v.color} 25%, transparent)` }}
         >
           {s.code.slice(0, 4)}
         </div>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[16px] font-extrabold leading-tight">{s.name}</p>
+          <StationName station={s} className="text-[16px] leading-tight" />
           <div className="mt-1 flex items-center gap-1.5">
             <ConsoleChip type={s.console_type} dark />
             <StatusPill status={s.status} className="min-w-0" />
@@ -179,7 +201,7 @@ function IdleBody({ station: s }: { station: Station }) {
       </motion.div>
       <p className={cn('mt-3.5 text-[15px] font-extrabold', state === 'offline' && 'text-danger', state === 'no-tv' && 'text-sub')}>{idleLabel(s, state)}</p>
       {state === 'no-tv' ? (
-        <Link to="/perangkat" onClick={(e) => e.stopPropagation()} className="mt-1 text-[12.5px] font-bold text-primary hover:underline">
+        <Link to="/perangkat" onClick={(e) => e.stopPropagation()} className="mt-1 text-[12.5px] font-bold text-primary-dark hover:underline">
           Pasangkan {deviceNoun(stationKind(s))} di Perangkat →
         </Link>
       ) : state === 'offline' ? (
@@ -327,17 +349,14 @@ export function StationRow({ station: s, warnSeconds, quickPackages }: { station
   const special = hasSpecialRate(s)
   return (
     <div
-      role="button"
-      tabIndex={0}
       onClick={() => openDetail(s.id)}
-      onKeyDown={(e) => e.key === 'Enter' && e.target === e.currentTarget && openDetail(s.id)}
       className={cn('flex h-14 cursor-pointer items-center overflow-hidden rounded-[14px] border bg-white transition-colors hover:bg-peach', s.status === 'ended' ? '' : 'border-line')}
       style={s.status === 'ended' ? { borderColor: 'color-mix(in srgb, var(--color-danger) 60%, transparent)' } : undefined}
     >
       <div className="h-full w-1.5 shrink-0" style={{ background: v.color }} />
       <div className="ml-3.5 w-[136px] shrink-0">
         <div className="flex items-center gap-1.5">
-          <span className="truncate text-[15px] font-extrabold">{s.name}</span>
+          <StationName station={s} className="text-[15px]" />
           <Tooltip content={deviceTip(s)}>
             <span className={cn('size-2 shrink-0 rounded-full', !s.device ? 'bg-line-strong' : s.device.online ? 'bg-success' : 'bg-danger')} />
           </Tooltip>
@@ -383,7 +402,7 @@ function RowTimer({ session, warnSeconds }: { session: Session; warnSeconds: num
   const live = useLive(session, warnSeconds)
   return (
     <div>
-      <p className="tabular text-[16px] font-extrabold" style={{ color: live.color }}>
+      <p className="tabular text-[16px] font-extrabold" style={{ color: live.textColor }}>
         {session.status === 'ended' ? 'Waktu habis' : `${Fmt.clock(live.timer)}`}
         {session.status !== 'ended' ? <span className="ml-1.5 text-[11.5px] font-bold">{live.pkg ? 'sisa' : 'argo'}</span> : null}
       </p>

@@ -200,7 +200,7 @@ class _Idle extends ConsumerWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(18),
             gradient: const LinearGradient(
-              colors: [AppColors.primary, AppColors.primaryDark],
+              colors: [AppColors.primaryDark, AppColors.primaryDeep],
             ),
           ),
           child: Column(
@@ -397,7 +397,9 @@ class _Session extends ConsumerWidget {
                     children: [
                       Text(
                         '${o.qty}×',
-                        style: AppText.money.copyWith(color: AppColors.primary),
+                        style: AppText.money.copyWith(
+                          color: AppColors.primaryDark,
+                        ),
                       ),
                       Expanded(
                         child: Text(o.productName, style: AppText.bold),
@@ -516,7 +518,7 @@ class _TimerHero extends StatelessWidget {
                         fontSize: 13,
                         color: (session.amountDue ?? 0) > 0
                             ? AppColors.warning
-                            : AppColors.success,
+                            : AppColors.mint,
                       ),
                     ),
                 ],

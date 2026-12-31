@@ -284,7 +284,7 @@ class _CartBar extends StatelessWidget {
                     Fmt.rupiah(_total(entries)),
                     style: AppText.moneyBig.copyWith(
                       fontSize: 20,
-                      color: AppColors.primary,
+                      color: AppColors.primaryDark,
                     ),
                   ),
                 ],

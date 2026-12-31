@@ -30,7 +30,7 @@ export function LocalView({ local, actions }: { local: SyncLocalStatus; actions:
         <Line k="Total terkirim" v={String(local.pushed_total)} />
       </div>
       {local.last_error && !local.online ? (
-        <p className="rounded-xl bg-warning-light px-3 py-2 text-[12.5px] font-semibold text-warning">
+        <p className="rounded-xl bg-warning-light px-3 py-2 text-[12.5px] font-semibold text-warning-dark">
           {local.last_error}. Data aman di server lokal dan dikirim otomatis begitu cloud terjangkau.
         </p>
       ) : null}

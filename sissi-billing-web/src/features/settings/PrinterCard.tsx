@@ -54,7 +54,7 @@ export function PrinterCard() {
         </Field>
         <p className="text-[12.5px] text-sub">{HINTS[method]}</p>
         {blocked ? (
-          <p className="rounded-xl bg-warning-light px-3.5 py-2.5 text-[12.5px] font-semibold text-warning">
+          <p className="rounded-xl bg-warning-light px-3.5 py-2.5 text-[12.5px] font-semibold text-warning-dark">
             {blocked}
             {isAndroid() ? ' Pakai RawBT sebagai gantinya.' : ''}
           </p>
@@ -97,7 +97,7 @@ function Choice<T extends string | number>({ options, value, onChange }: { optio
           type="button"
           aria-pressed={value === o.value}
           onClick={() => onChange(o.value)}
-          className={cn('flex-1 rounded-lg py-2 text-[13px] font-bold transition-all', value === o.value ? 'bg-white text-primary shadow-sm' : 'text-sub hover:text-ink')}
+          className={cn('flex-1 rounded-lg py-2 text-[13px] font-bold transition-all', value === o.value ? 'bg-white text-primary-dark shadow-sm' : 'text-sub hover:text-ink')}
         >
           {o.label}
         </button>

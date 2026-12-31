@@ -57,7 +57,7 @@ export function MemberPicker({ value, onChange, className, minBalance }: { value
                   {m.time_minutes ? ` · Waktu ${Fmt.minutes(m.time_minutes)}` : ''}
                 </p>
               </div>
-              <span className="tabular text-[13.5px] font-extrabold text-primary">{Fmt.rupiah(m.balance)}</span>
+              <span className="tabular text-[13.5px] font-extrabold text-primary-dark">{Fmt.rupiah(m.balance)}</span>
             </button>
           ))
         )}

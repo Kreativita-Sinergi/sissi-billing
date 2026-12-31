@@ -135,7 +135,7 @@ function ChecklistBody({ onHide, scope }: { onHide: () => void; scope: string })
     <motion.section initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }} aria-labelledby="onboarding-title" className="@container mb-[18px]">
       <Card className="overflow-hidden">
         <div className="flex flex-wrap items-center gap-3 border-b border-line bg-gradient-to-r from-peach to-white p-5">
-          <div className="grid size-11 shrink-0 place-items-center rounded-xl bg-primary text-white [&_svg]:size-5">
+          <div className="grid size-11 shrink-0 place-items-center rounded-xl bg-primary-dark text-white [&_svg]:size-5">
             <Rocket />
           </div>
           <div className="min-w-0 flex-1">
@@ -178,7 +178,7 @@ function ChecklistBody({ onHide, scope }: { onHide: () => void; scope: string })
                   onClick={() => navigate(s.path)}
                   className={cn(
                     'mt-1 inline-flex items-center gap-1 self-start rounded-lg px-2.5 py-1.5 text-[12.5px] font-extrabold transition-colors [&_svg]:size-3.5',
-                    s === next ? 'bg-primary text-white hover:bg-primary-dark' : 'bg-surface-alt text-ink hover:bg-primary-soft',
+                    s === next ? 'bg-primary-dark text-white hover:bg-primary-deep' : 'bg-surface-alt text-ink hover:bg-primary-soft',
                   )}
                 >
                   {s.cta} <ChevronRight />

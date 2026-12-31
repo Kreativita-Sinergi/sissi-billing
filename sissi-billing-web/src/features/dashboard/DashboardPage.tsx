@@ -128,7 +128,7 @@ function DashboardBody({ data }: { data: Dashboard }) {
       icon={<Tv />}
       tone={allOnline ? 'success' : 'danger'}
       caption={data.open_calls > 0 ? `${data.open_calls} panggilan belum ditangani` : 'Semua panggilan tertangani'}
-      captionClass={data.open_calls > 0 ? 'text-primary' : undefined}
+      captionClass={data.open_calls > 0 ? 'text-primary-dark' : undefined}
     />,
   ]
 
@@ -189,7 +189,7 @@ const eventVisual: Record<string, { icon: ReactNode; cls: string }> = {
   timeup: { icon: <AlarmClock />, cls: 'bg-danger-light text-danger' },
   extend: { icon: <TimerReset />, cls: 'bg-info-light text-info' },
   order: { icon: <Coffee />, cls: 'bg-lilac text-purple' },
-  pause: { icon: <Pause />, cls: 'bg-warning-light text-warning' },
+  pause: { icon: <Pause />, cls: 'bg-warning-light text-warning-dark' },
 }
 
 function ActivityRow({ event, index }: { event: SessionEvent; index: number }) {
@@ -238,7 +238,7 @@ function UpcomingBookings({ className }: { className?: string }) {
         <div className="space-y-0.5">
           {items.slice(0, 8).map((b) => (
             <div key={b.id} className="flex items-center gap-2.5 py-[7px]">
-              <span className="tabular rounded-lg bg-primary-light px-2 py-1 text-[13px] font-extrabold text-primary">{Fmt.time(b.start_at)}</span>
+              <span className="tabular rounded-lg bg-primary-light px-2 py-1 text-[13px] font-extrabold text-primary-dark">{Fmt.time(b.start_at)}</span>
               <span className="min-w-0 flex-1 truncate text-[13.5px] font-bold">
                 {b.customer_name} · {b.station_name}
               </span>

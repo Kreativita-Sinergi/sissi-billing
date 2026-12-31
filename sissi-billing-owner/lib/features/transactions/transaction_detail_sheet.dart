@@ -200,7 +200,7 @@ class _Body extends StatelessWidget {
             Text(
               Fmt.rupiah(t.total),
               style: AppText.moneyBig
-                  .copyWith(fontSize: 22, color: AppColors.primary)
+                  .copyWith(fontSize: 22, color: AppColors.primaryDark)
                   .merge(strike),
             ),
           ],

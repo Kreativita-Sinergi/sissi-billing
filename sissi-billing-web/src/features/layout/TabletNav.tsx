@@ -61,7 +61,7 @@ export function BottomTabs({ onMore, platformOnly }: { onMore: () => void; platf
           className={({ isActive }) =>
             cn(
               'relative flex min-h-[58px] flex-1 flex-col items-center justify-center gap-0.5 text-[11.5px] font-bold text-sub [&_svg]:size-[22px]',
-              isActive && 'text-primary',
+              isActive && 'text-primary-dark',
             )
           }
         >

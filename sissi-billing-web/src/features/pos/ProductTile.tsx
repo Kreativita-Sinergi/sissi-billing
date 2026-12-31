@@ -6,7 +6,10 @@ import { Fmt } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import type { Product } from '@/types/api'
 
-/** Ubin produk di kasir F&B: klik = tambah satu, stepper muncul setelah dipilih. */
+/**
+ * Ubin produk di kasir F&B: klik = tambah satu, stepper muncul setelah dipilih.
+ * Nama produk = tombolnya untuk keyboard & pembaca layar (ubin berisi tombol lain).
+ */
 export function ProductTile({ product: p, qty, onChange }: { product: Product; qty: number; onChange: (qty: number) => void }) {
   const stock = p.stock
   const soldOut = stock != null && stock <= 0
@@ -14,11 +17,7 @@ export function ProductTile({ product: p, qty, onChange }: { product: Product; q
   const canAdd = !soldOut && qty < maxQty
   return (
     <div
-      role="button"
-      tabIndex={soldOut ? -1 : 0}
-      aria-disabled={soldOut}
       onClick={() => canAdd && onChange(qty + 1)}
-      onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), canAdd && onChange(qty + 1))}
       className={cn(
         'relative rounded-[14px] border bg-white p-3 text-left transition-all select-none',
         qty > 0 ? 'border-primary bg-primary-light shadow-[inset_0_0_0_1px_var(--color-primary)]' : 'border-line hover:-translate-y-0.5 hover:border-primary-soft hover:shadow-[0_10px_24px_-16px_rgb(241_112_44/0.6)]',
@@ -32,7 +31,7 @@ export function ProductTile({ product: p, qty, onChange }: { product: Product; q
         <div className="flex-1" />
         {stock != null ? <Pill tone={soldOut ? 'danger' : stock <= 5 ? 'warning' : 'neutral'}>{soldOut ? 'Habis' : `Stok ${stock}`}</Pill> : null}
       </div>
-      <p className="mt-2.5 truncate text-[13.5px] font-bold">{p.name}</p>
+      <button type="button" disabled={soldOut} className="mt-2.5 block max-w-full truncate rounded-md text-left text-[13.5px] font-bold">{p.name}</button>
       <p className="tabular text-[12.5px] font-semibold text-sub">{Fmt.rupiah(p.price)}</p>
       <AnimatePresence initial={false}>
         {qty > 0 ? (
@@ -51,7 +50,7 @@ export function ProductTile({ product: p, qty, onChange }: { product: Product; q
 
 function Step({ onClick, disabled, label, children }: { onClick: () => void; disabled?: boolean; label: string; children: React.ReactNode }) {
   return (
-    <button type="button" aria-label={label} disabled={disabled} onClick={onClick} className="grid size-7 place-items-center rounded-full border border-line bg-white text-primary transition-colors hover:border-primary disabled:opacity-35 [&_svg]:size-3.5">
+    <button type="button" aria-label={label} disabled={disabled} onClick={onClick} className="grid size-7 max-md:size-9 place-items-center rounded-full border border-line bg-white text-primary-dark transition-colors hover:border-primary disabled:opacity-35 [&_svg]:size-3.5">
       {children}
     </button>
   )

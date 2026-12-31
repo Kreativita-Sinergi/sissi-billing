@@ -87,12 +87,12 @@ export default function TransactionsPage() {
       ) : data ? (
         <>
           <div className="mt-[18px] grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <div className="relative overflow-hidden rounded-[var(--radius-card)] bg-gradient-to-br from-primary to-primary-dark p-4 text-white shadow-[0_14px_30px_-16px_rgb(241_112_44/0.8)]">
+            <div className="relative overflow-hidden rounded-[var(--radius-card)] bg-gradient-to-br from-primary-dark to-primary-deep p-4 text-white shadow-[0_14px_30px_-16px_rgb(241_112_44/0.8)]">
               <div className="absolute -top-6 -right-6 size-24 rounded-full bg-white/10" />
               <div className="relative flex items-center gap-3">
                 <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-white/20"><Wallet className="size-5" /></div>
                 <div className="min-w-0">
-                  <p className="truncate text-[12.5px] font-semibold text-white/85">Total lunas</p>
+                  <p className="truncate text-[12.5px] font-semibold text-white/95">Total lunas</p>
                   <p className="tabular truncate text-[20px] leading-tight font-extrabold">{Fmt.rupiah(data.summary.total)}</p>
                 </div>
               </div>

@@ -56,7 +56,7 @@ export default function AdminTenantsPage() {
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
         <Kpi label="Total rental" value={num(s?.total)} icon={<Building2 />} tone="bg-peach text-primary" className="col-span-2 sm:col-span-1" />
         <Kpi label="Trial berjalan" value={num(s?.trial)} icon={<Clock3 />} tone="bg-info-light text-info" />
-        <Kpi label="Trial / langganan habis" value={num(s ? s.trial_expired + (s.subscription_expired ?? 0) : undefined)} icon={<AlarmClockOff />} tone="bg-warning-light text-[#B7791F]" />
+        <Kpi label="Trial / langganan habis" value={num(s ? s.trial_expired + (s.subscription_expired ?? 0) : undefined)} icon={<AlarmClockOff />} tone="bg-warning-light text-warning-dark" />
         <Kpi label="Aktif" value={num(s?.active)} hint={s?.subscribed != null ? `${Fmt.number(s.subscribed)} berlangganan` : undefined} icon={<ShieldCheck />} tone="bg-success-light text-success" />
         <Kpi label="Nonaktif" value={num(s?.suspended)} icon={<PauseCircle />} tone="bg-danger-light text-danger" />
       </div>

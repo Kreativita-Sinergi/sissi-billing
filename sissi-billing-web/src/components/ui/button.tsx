@@ -9,14 +9,14 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        primary: 'bg-primary text-white shadow-[0_6px_16px_-6px_rgb(241_112_44/0.6)] hover:bg-primary-dark',
+        primary: 'bg-primary-dark text-white shadow-[0_6px_16px_-6px_rgb(241_112_44/0.6)] hover:bg-primary-deep',
         dark: 'bg-charcoal text-white hover:bg-charcoal-deep',
         outline: 'border border-line-strong bg-white text-ink hover:bg-surface-alt',
         soft: 'bg-primary-light text-primary-dark hover:bg-primary-soft',
         ghost: 'text-sub hover:bg-surface-alt hover:text-ink',
         danger: 'bg-danger text-white hover:bg-red-700',
         'danger-soft': 'bg-danger-light text-danger hover:bg-red-100',
-        success: 'bg-success text-white hover:bg-green-700',
+        success: 'bg-success text-white hover:bg-green-900',
       },
       size: {
         sm: 'h-8 px-3 text-[13px]',

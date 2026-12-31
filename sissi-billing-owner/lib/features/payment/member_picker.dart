@@ -154,7 +154,7 @@ class _MemberPickerState extends ConsumerState<MemberPicker> {
                               Text(
                                 Fmt.rupiah(m.balance),
                                 style: AppText.money.copyWith(
-                                  color: AppColors.primary,
+                                  color: AppColors.primaryDark,
                                 ),
                               ),
                             ],

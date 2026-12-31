@@ -5,7 +5,7 @@ const base =
   'inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl font-bold transition-all select-none active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 [&_svg]:size-4 [&_svg]:shrink-0'
 
 const variants = {
-  primary: 'bg-primary text-white shadow-[0_8px_22px_-8px_rgb(241_112_44/0.75)] hover:bg-primary-dark focus-visible:outline-primary',
+  primary: 'bg-primary-dark text-white shadow-[0_8px_22px_-8px_rgb(241_112_44/0.75)] hover:bg-primary-deep focus-visible:outline-primary',
   dark: 'bg-charcoal text-white hover:bg-charcoal-deep focus-visible:outline-charcoal',
   outline: 'border border-line-strong bg-white text-ink hover:bg-surface-alt focus-visible:outline-primary',
   ghost: 'text-ink hover:bg-surface-alt focus-visible:outline-primary',

@@ -360,7 +360,7 @@ function Steps({ mode, steps, onChange, onAdd, addDisabled }: { mode: string; st
         )
       })}
       {onAdd ? (
-        <button type="button" disabled={addDisabled} onClick={onAdd} className="mt-2 inline-flex items-center gap-1 text-[12.5px] font-extrabold text-primary disabled:opacity-40">
+        <button type="button" disabled={addDisabled} onClick={onAdd} className="mt-2 inline-flex items-center gap-1 text-[12.5px] font-extrabold text-primary-dark disabled:opacity-40">
           <Plus className="size-4" /> {mode === 'broadlink' ? 'Rekam tombol berikutnya' : steps.length ? 'Tambah langkah' : 'Isi perintah'}
         </button>
       ) : null}

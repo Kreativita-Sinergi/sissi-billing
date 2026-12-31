@@ -28,7 +28,7 @@ export function RateRuleDialog(props: Props) {
 }
 
 const PRESETS = [
-  { label: 'Happy hour siang (Sen–Jum 10–15)', icon: <Sun className="text-warning" />, name: 'Happy Hour', days: [1, 2, 3, 4, 5], start: 600, end: 900, factor: 0.7 },
+  { label: 'Happy hour siang (Sen–Jum 10–15)', icon: <Sun className="text-warning-dark" />, name: 'Happy Hour', days: [1, 2, 3, 4, 5], start: 600, end: 900, factor: 0.7 },
   { label: 'Tarif malam (22–02)', icon: <Moon className="text-purple" />, name: 'Tarif Malam', days: [1, 2, 3, 4, 5, 6, 7], start: 1320, end: 120, factor: 1.25 },
   { label: 'Akhir pekan', icon: <CalendarDays className="text-info" />, name: 'Akhir Pekan', days: [6, 7], start: 600, end: 1439, factor: 1.15 },
 ]

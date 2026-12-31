@@ -186,7 +186,7 @@ export function DeviceCard({ device, onHdmi, onMessage, onEdit }: { device: Devi
         <Cable className="size-[18px] shrink-0 text-primary" />
         <span className="shrink-0 text-[12.5px] text-sub">Input PlayStation</span>
         <span className="min-w-0 flex-1 truncate text-right text-[12.5px] font-extrabold">{hdmiLabel(device)}</span>
-        <span className="flex shrink-0 items-center text-[12.5px] font-extrabold text-primary">
+        <span className="flex shrink-0 items-center text-[12.5px] font-extrabold text-primary-dark">
           Atur <ChevronRight className="size-4 transition-transform group-hover:translate-x-0.5" />
         </span>
       </button>

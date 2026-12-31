@@ -70,7 +70,7 @@ function TenantView({ tenant: t }: { tenant: AdminTenantDetail }) {
             {t.is_own ? <Pill tone="dark">Rental Anda</Pill> : null}
             <span>Daftar {Fmt.dateTime(t.created_at)}</span>
             {t.status === 'trial' && t.trial_ends_at ? (
-              <span className={cn(t.access === 'trial_expired' && 'font-semibold text-[#B7791F]')}>
+              <span className={cn(t.access === 'trial_expired' && 'font-semibold text-warning-dark')}>
                 · {t.access === 'trial_expired' ? 'trial berakhir' : 'trial sampai'} {Fmt.date(t.trial_ends_at)}
               </span>
             ) : null}

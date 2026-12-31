@@ -51,7 +51,7 @@ export function HeroVisual() {
 function StationRow({ name, konsol, tone, label, value }: { name: string; konsol: string; tone: 'run' | 'warn' | 'end'; label: string; value: string }) {
   const styles = {
     run: { dot: 'bg-success', chip: 'bg-success-light text-success' },
-    warn: { dot: 'bg-warning', chip: 'bg-warning-light text-[#B7791F]' },
+    warn: { dot: 'bg-warning', chip: 'bg-warning-light text-warning-dark' },
     end: { dot: 'bg-danger animate-pulse', chip: 'bg-danger-light text-danger' },
   }[tone]
   return (
@@ -115,7 +115,7 @@ export function TimeUpMock() {
       <div className="absolute inset-0 grid place-items-center bg-charcoal-deep/85 backdrop-blur-[2px]">
         <div className="text-center">
           <motion.span
-            className="mx-auto grid size-9 place-items-center rounded-full bg-primary text-white"
+            className="mx-auto grid size-9 place-items-center rounded-full bg-primary-dark text-white"
             animate={{ scale: [1, 1.12, 1] }}
             transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut' }}
           >
@@ -202,7 +202,7 @@ export function StartSessionMock() {
           </span>
         ))}
       </div>
-      <span className="mt-2 flex items-center justify-center gap-1.5 rounded-lg bg-primary py-1.5 text-[12px] font-extrabold text-white">
+      <span className="mt-2 flex items-center justify-center gap-1.5 rounded-lg bg-primary-dark py-1.5 text-[12px] font-extrabold text-white">
         <Play className="size-3.5" /> Mulai main
       </span>
     </div>
@@ -292,7 +292,7 @@ export function QrTableMock() {
               <span className="block truncate text-[9.5px] font-extrabold text-ink">{n}</span>
               <span className="block text-[8.5px] text-sub">{p}</span>
             </span>
-            <span className="grid size-4 place-items-center rounded-full bg-primary text-[11px] leading-none font-bold text-white">+</span>
+            <span className="grid size-4 place-items-center rounded-full bg-primary-dark text-[11px] leading-none font-bold text-white">+</span>
           </div>
         ))}
       </div>

@@ -26,7 +26,7 @@ export function DateRangeBar({ from, to, onChange }: { from: string; to: string;
             type="button"
             className={cn(
               'inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[13px] font-bold transition-all [&_svg]:size-4',
-              matched ? 'border-line-strong bg-white text-ink hover:border-primary hover:text-primary-dark' : 'border-primary bg-primary text-white',
+              matched ? 'border-line-strong bg-white text-ink hover:border-primary hover:text-primary-dark' : 'border-primary bg-primary-dark text-white',
             )}
           >
             <CalendarDays className={matched ? 'text-primary' : undefined} />

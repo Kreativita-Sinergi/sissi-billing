@@ -10,7 +10,7 @@ const tile: Record<KpiTone, string> = {
   info: 'bg-info-light text-info',
   purple: 'bg-lilac text-purple',
   teal: 'bg-mint text-teal',
-  warning: 'bg-warning-light text-warning',
+  warning: 'bg-warning-light text-warning-dark',
   danger: 'bg-danger-light text-danger',
 }
 
@@ -47,16 +47,16 @@ export function KpiCard({
       transition={{ duration: 0.32, delay: index * 0.06, ease: [0.33, 1, 0.68, 1] }}
       className={cn(
         'relative h-full overflow-hidden rounded-[var(--radius-card)] p-[18px]',
-        highlight ? 'bg-gradient-to-br from-[#F58A3D] to-[#E85A1C] text-white shadow-[0_14px_32px_-16px_rgb(232_90_28/0.7)]' : 'border border-line bg-white shadow-[var(--shadow-card)]',
+        highlight ? 'bg-gradient-to-br from-primary-dark to-primary-deep text-white shadow-[0_14px_32px_-16px_rgb(232_90_28/0.7)]' : 'border border-line bg-white shadow-[var(--shadow-card)]',
       )}
     >
       {highlight ? <div className="pointer-events-none absolute -top-10 -right-10 size-36 rounded-full bg-white/10" /> : null}
       <div className="flex items-center gap-3">
         <div className={cn('grid size-10 shrink-0 place-items-center rounded-xl [&_svg]:size-5', highlight ? 'bg-white/20 text-white' : tile[tone])}>{icon}</div>
-        <p className={cn('min-w-0 flex-1 truncate text-[13px] font-semibold', highlight ? 'text-white/85' : 'text-sub')}>{label}</p>
+        <p className={cn('min-w-0 flex-1 truncate text-[13px] font-semibold', highlight ? 'text-white/95' : 'text-sub')}>{label}</p>
       </div>
       <p className="tabular mt-3.5 truncate text-[26px] leading-tight font-extrabold tracking-[-0.02em]">{value}</p>
-      {caption ? <p className={cn('mt-1 truncate text-[12.5px] font-semibold', captionClass ?? (highlight ? 'text-white/85' : 'text-sub'))}>{caption}</p> : null}
+      {caption ? <p className={cn('mt-1 truncate text-[12.5px] font-semibold', captionClass ?? (highlight ? 'text-white/95' : 'text-sub'))}>{caption}</p> : null}
       {footer ? <div className="mt-2.5">{footer}</div> : null}
     </motion.div>
   )

@@ -85,7 +85,7 @@ export function ActBtn({
         'relative inline-flex h-10 min-w-0 items-center justify-center gap-1 overflow-hidden rounded-xl px-1.5 text-[13px] font-bold transition-all select-none active:scale-[0.97] disabled:pointer-events-none disabled:opacity-45 [&_svg]:size-4 [&_svg]:shrink-0',
         label == null && 'w-10 shrink-0 px-0',
         primary
-          ? 'bg-primary text-white shadow-[0_6px_14px_-6px_rgb(241_112_44/0.65)] hover:bg-primary-dark'
+          ? 'bg-primary-dark text-white shadow-[0_6px_14px_-6px_rgb(241_112_44/0.65)] hover:bg-primary-deep'
           : cn('bg-surface-alt hover:bg-line', tone === 'success' ? 'text-success' : tone === 'danger' ? 'text-danger' : 'text-ink'),
         className,
       )}
@@ -129,7 +129,7 @@ export function ChoiceCard({ selected, onClick, title, subtitle, trailing, disab
         </AnimatePresence>
       </div>
       <p className="mt-1 text-[12.5px] text-sub">{subtitle}</p>
-      {trailing != null ? <p className={cn('tabular mt-2 text-[15px] font-extrabold', selected ? 'text-primary' : 'text-ink')}>{trailing}</p> : null}
+      {trailing != null ? <p className={cn('tabular mt-2 text-[15px] font-extrabold', selected ? 'text-primary-dark' : 'text-ink')}>{trailing}</p> : null}
     </button>
   )
 }

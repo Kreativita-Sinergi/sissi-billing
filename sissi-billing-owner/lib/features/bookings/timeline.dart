@@ -319,7 +319,7 @@ class _TimelineState extends State<Timeline> {
       decoration: b.isActive
           ? const BoxDecoration(
               gradient: LinearGradient(
-                colors: [AppColors.primary, AppColors.gradientSoft],
+                colors: [AppColors.primaryDark, AppColors.primaryDeep],
               ),
             )
           : BoxDecoration(color: color.withValues(alpha: .15)),

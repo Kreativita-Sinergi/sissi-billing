@@ -390,7 +390,10 @@ class _CompactHead extends StatelessWidget {
                 children: [
                   Text(
                     v.ended ? 'Waktu habis' : Fmt.clock(v.timer),
-                    style: AppText.money.copyWith(fontSize: 15, color: v.color),
+                    style: AppText.money.copyWith(
+                      fontSize: 15,
+                      color: v.textColor,
+                    ),
                   ),
                   Text(
                     Fmt.rupiah(v.total),

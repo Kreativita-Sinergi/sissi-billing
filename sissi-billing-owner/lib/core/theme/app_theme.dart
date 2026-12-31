@@ -66,7 +66,7 @@ abstract final class AppTheme {
 
   static ThemeData light() {
     final scheme = ColorScheme.fromSeed(seedColor: AppColors.primary).copyWith(
-      primary: AppColors.primary,
+      primary: AppColors.primaryDark,
       onPrimary: Colors.white,
       primaryContainer: AppColors.primaryLight,
       onPrimaryContainer: AppColors.primaryDark,
@@ -139,7 +139,7 @@ abstract final class AppTheme {
             fontSize: 11.5,
             fontWeight: FontWeight.w700,
             color: s.contains(WidgetState.selected)
-                ? AppColors.primary
+                ? AppColors.primaryDark
                 : AppColors.sub,
           ),
         ),
@@ -147,7 +147,7 @@ abstract final class AppTheme {
           (s) => IconThemeData(
             size: 23,
             color: s.contains(WidgetState.selected)
-                ? AppColors.primary
+                ? AppColors.primaryDark
                 : AppColors.sub,
           ),
         ),

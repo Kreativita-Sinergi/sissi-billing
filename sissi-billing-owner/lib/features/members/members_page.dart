@@ -167,7 +167,9 @@ class _MemberCard extends StatelessWidget {
         children: [
           CircleAvatar(
             radius: 22,
-            backgroundColor: m.isActive ? AppColors.primary : AppColors.muted,
+            backgroundColor: m.isActive
+                ? AppColors.primaryDark
+                : AppColors.muted,
             child: Text(
               m.name.trim().isEmpty
                   ? '?'
@@ -213,7 +215,9 @@ class _MemberCard extends StatelessWidget {
                 Fmt.rupiah(m.balance),
                 style: AppText.money.copyWith(
                   fontSize: 15,
-                  color: m.balance > 0 ? AppColors.primary : AppColors.muted,
+                  color: m.balance > 0
+                      ? AppColors.primaryDark
+                      : AppColors.muted,
                 ),
               ),
               if (m.timeMinutes > 0)

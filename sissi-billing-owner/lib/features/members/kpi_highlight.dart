@@ -21,7 +21,7 @@ class KpiHighlight extends StatelessWidget {
     padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(
       gradient: const LinearGradient(
-        colors: [AppColors.primary, AppColors.gradientSoft],
+        colors: [AppColors.primaryDark, AppColors.primaryDeep],
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
       ),

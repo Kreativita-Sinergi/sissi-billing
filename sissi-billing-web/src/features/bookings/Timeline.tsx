@@ -179,7 +179,7 @@ function SessionBlock({ station, row, origin, now }: { station: Station; row: nu
     <div
       className={cn(
         'pointer-events-none absolute z-[5] flex items-center overflow-clip rounded-[10px] border',
-        s.status === 'ended' ? 'border-danger/40 bg-danger/10 text-danger' : s.status === 'paused' ? 'border-warning/50 bg-warning/15 text-[#B7791F]' : 'border-success/50 bg-success/15 text-success',
+        s.status === 'ended' ? 'border-danger/40 bg-danger/10 text-danger' : s.status === 'paused' ? 'border-warning/50 bg-warning/15 text-warning-dark' : 'border-success/50 bg-success/15 text-success',
         !isPackage(s) && 'border-r-0 [mask-image:linear-gradient(to_right,black_75%,transparent)]',
       )}
       style={{ left, width: right - left, top: HEADER_HEIGHT + row * ROW_HEIGHT + 8, height: ROW_HEIGHT - 16 }}
@@ -216,14 +216,14 @@ function BookingBlock({ booking: b, row, origin, onOpen }: { booking: Booking; r
           onClick={() => onOpen(b)}
           className={cn(
             'flex h-full w-full items-center overflow-clip rounded-[10px] text-left transition-transform hover:-translate-y-px',
-            active && 'bg-gradient-to-r from-primary to-[#F89A4E] text-white shadow-[0_4px_10px_rgb(241_112_44/0.3)]',
+            active && 'bg-gradient-to-r from-primary-dark to-primary-deep text-white shadow-[0_4px_10px_rgb(241_112_44/0.3)]',
             b.status === 'checked_in' && 'bg-success/15 text-success',
-            struck && 'bg-muted/15 text-muted',
+            struck && 'bg-muted/15 text-sub',
           )}
         >
           <span className="sticky left-0 flex min-w-0 flex-col px-2">
             <span className={cn('truncate text-[12.5px] font-extrabold leading-tight', struck && 'line-through')}>{b.customer_name}</span>
-            <span className={cn('tabular truncate text-[11px] leading-tight', active ? 'text-white/85' : '')}>
+            <span className={cn('tabular truncate text-[11px] leading-tight', active ? 'text-white/90' : '')}>
               {Fmt.time(b.start_at)}–{Fmt.time(b.end_at)}
               {b.package_name ? ` · ${b.package_name}` : ''}
             </span>

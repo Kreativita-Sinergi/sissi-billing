@@ -124,7 +124,7 @@ export default function PublicRentalPage() {
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
               <img src={markUrl} alt="" className="size-8" />
-              <span className="text-[13px] font-bold tracking-wide text-primary uppercase">Sissi Billing</span>
+              <span className="text-[13px] font-bold tracking-wide text-primary-dark uppercase">Sissi Billing</span>
             </div>
             <Pill tone="success" dot>{idleCount} / {totalActive} unit kosong</Pill>
           </div>
@@ -198,7 +198,7 @@ export default function PublicRentalPage() {
                     <div key={p.id} className="rounded-xl border border-line bg-surface-alt/60 p-3">
                       <div className="flex items-center justify-between gap-2">
                         <span className="truncate text-[14px] font-bold">{p.name}</span>
-                        <span className="tabular text-[14px] font-bold text-primary">{Fmt.rupiah(p.price)}</span>
+                        <span className="tabular text-[14px] font-bold text-primary-dark">{Fmt.rupiah(p.price)}</span>
                       </div>
                       <p className="mt-0.5 text-[12px] text-sub">
                         {Fmt.minutes(p.duration_minutes)} · {p.console_type || 'Semua unit'}
@@ -226,7 +226,7 @@ export default function PublicRentalPage() {
                         <p className="truncate font-semibold">{p.name}</p>
                         <p className="text-[11.5px] text-muted">{p.category}</p>
                       </div>
-                      <span className="tabular shrink-0 font-bold text-primary">{Fmt.rupiah(p.price)}</span>
+                      <span className="tabular shrink-0 font-bold text-primary-dark">{Fmt.rupiah(p.price)}</span>
                     </div>
                   ))}
                 </div>

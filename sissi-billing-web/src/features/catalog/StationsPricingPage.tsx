@@ -172,7 +172,7 @@ function RatePlansTab({ owner, onEdit, onRule }: { owner: boolean; onEdit: (p: R
             </div>
             <p className="mt-3 text-[16px] font-extrabold">{p.name}</p>
             <p className="mt-0.5">
-              <span className="tabular text-[24px] font-extrabold text-primary">{Fmt.rupiah(p.price_per_hour)}</span>
+              <span className="tabular text-[24px] font-extrabold text-primary-dark">{Fmt.rupiah(p.price_per_hour)}</span>
               <span className="text-sub"> /jam</span>
             </p>
             <p className="mt-1.5 text-[12.5px] text-sub">Minimal {p.min_minutes} mnt · dibulatkan per {p.rounding_minutes} mnt</p>
@@ -183,7 +183,7 @@ function RatePlansTab({ owner, onEdit, onRule }: { owner: boolean; onEdit: (p: R
                 <button
                   type="button"
                   onClick={(e) => (e.stopPropagation(), onRule(p, null))}
-                  className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[12.5px] font-bold text-primary hover:bg-peach [&_svg]:size-[15px]"
+                  className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[12.5px] font-bold text-primary-dark hover:bg-peach [&_svg]:size-[15px]"
                 >
                   <Plus /> Tambah
                 </button>
@@ -250,7 +250,7 @@ function PackagesTab({ owner, onEdit }: { owner: boolean; onEdit: (p: RentalPack
                 + {p.items.map((it) => `${it.qty}× ${it.product_name}`).join(', ')}
               </p>
             ) : null}
-            <p className="tabular mt-2.5 text-[20px] font-extrabold text-primary">{Fmt.rupiah(p.price)}</p>
+            <p className="tabular mt-2.5 text-[20px] font-extrabold text-primary-dark">{Fmt.rupiah(p.price)}</p>
             <p className="text-[12px] text-muted">≈ {Fmt.rupiah(Math.round((p.price * 60) / Math.max(1, p.duration_minutes)))}/jam</p>
           </TapCard>
         </motion.div>

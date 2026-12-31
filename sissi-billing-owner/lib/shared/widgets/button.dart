@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:sissi_billing_owner/core/theme/app_colors.dart';
 
 enum ButtonKind {
-  primary(AppColors.primary, Colors.white),
+  primary(AppColors.primaryDark, Colors.white),
   dark(AppColors.charcoal, Colors.white),
   outline(Colors.white, AppColors.ink),
   soft(AppColors.primaryLight, AppColors.primaryDark),

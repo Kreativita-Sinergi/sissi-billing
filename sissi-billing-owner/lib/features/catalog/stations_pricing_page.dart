@@ -197,7 +197,7 @@ class _StationCard extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 4),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(14),
-                color: s.isActive ? AppColors.primary : AppColors.muted,
+                color: s.isActive ? AppColors.primaryDark : AppColors.muted,
               ),
               child: FittedBox(
                 child: Text(
@@ -353,7 +353,7 @@ class _PlanCard extends StatelessWidget {
               text: Fmt.rupiah(p.pricePerHour),
               children: const [TextSpan(text: ' /jam', style: AppText.sub)],
             ),
-            style: AppText.moneyBig.copyWith(color: AppColors.primary),
+            style: AppText.moneyBig.copyWith(color: AppColors.primaryDark),
           ),
           Text(
             'Minimal ${p.minMinutes} mnt · dibulatkan per ${p.roundingMinutes} mnt',
@@ -508,7 +508,7 @@ class _PackageCard extends StatelessWidget {
                 Fmt.rupiah(p.price),
                 style: AppText.moneyBig.copyWith(
                   fontSize: 18,
-                  color: AppColors.primary,
+                  color: AppColors.primaryDark,
                 ),
               ),
               Text(

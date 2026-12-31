@@ -230,7 +230,7 @@ class _PaymentState extends ConsumerState<_Payment> {
                       Text(
                         Fmt.rupiah(calc.total),
                         style: AppText.moneyBig.copyWith(
-                          color: AppColors.primary,
+                          color: AppColors.primaryDark,
                         ),
                       ),
                     ],

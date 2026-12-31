@@ -116,7 +116,7 @@ function MemberCard({ member: m, onOpen }: { member: Member; onOpen: () => void 
         !m.is_active && 'opacity-70',
       )}
     >
-      <div className={cn('grid size-12 shrink-0 place-items-center rounded-full text-[18px] font-extrabold text-white', m.is_active ? 'bg-gradient-to-br from-primary to-[#F89A4E]' : 'bg-muted')}>{initials(m.name)}</div>
+      <div className={cn('grid size-12 shrink-0 place-items-center rounded-full text-[18px] font-extrabold text-white', m.is_active ? 'bg-gradient-to-br from-primary-dark to-primary-deep' : 'bg-muted')}>{initials(m.name)}</div>
       <div className="min-w-0 flex-1">
         <p className="truncate text-[15px] font-extrabold" title={m.name}>{m.name}</p>
         <div className="mt-0.5 flex min-w-0 items-center gap-1.5">
@@ -127,7 +127,7 @@ function MemberCard({ member: m, onOpen }: { member: Member; onOpen: () => void 
       </div>
       <div className="shrink-0 text-right">
         <p className="text-[11.5px] text-sub">Saldo</p>
-        <p className={cn('tabular text-[16px] font-extrabold', m.balance > 0 ? 'text-primary' : 'text-muted')}>{Fmt.rupiah(m.balance)}</p>
+        <p className={cn('tabular text-[16px] font-extrabold', m.balance > 0 ? 'text-primary-dark' : 'text-muted')}>{Fmt.rupiah(m.balance)}</p>
         {(m.time_minutes ?? 0) > 0 ? <p className="tabular mt-0.5 text-[11.5px] font-bold text-info">⏱ {Fmt.minutes(m.time_minutes ?? 0)}</p> : null}
         {(m.loyalty_points ?? 0) > 0 ? (
           <p className="tabular mt-0.5 text-[11.5px] font-bold text-purple">{Fmt.number(m.loyalty_points ?? 0)} poin</p>

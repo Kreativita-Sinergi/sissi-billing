@@ -7,7 +7,7 @@ type Kind = 'success' | 'error' | 'warning' | 'info' | 'call'
 const styles: Record<Kind, { icon: React.ReactNode; tile: string }> = {
   success: { icon: <CheckCircle2 />, tile: 'bg-success-light text-success' },
   error: { icon: <XCircle />, tile: 'bg-danger-light text-danger' },
-  warning: { icon: <AlertTriangle />, tile: 'bg-warning-light text-warning' },
+  warning: { icon: <AlertTriangle />, tile: 'bg-warning-light text-warning-dark' },
   info: { icon: <Info />, tile: 'bg-info-light text-info' },
   call: { icon: <BellRing />, tile: 'bg-peach text-primary' },
 }

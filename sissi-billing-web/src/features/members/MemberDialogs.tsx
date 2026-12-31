@@ -265,7 +265,7 @@ function MemberDetailBody({ id, onClose }: { id: string; onClose: () => void }) 
                     const plus = p.delta >= 0
                     return (
                       <div key={p.id} className="flex items-center gap-3 border-b border-line py-2.5 last:border-0">
-                        <div className={cn('grid size-[34px] shrink-0 place-items-center rounded-[10px] [&_svg]:size-4', plus ? 'bg-lilac text-purple' : 'bg-warning-light text-warning')}>
+                        <div className={cn('grid size-[34px] shrink-0 place-items-center rounded-[10px] [&_svg]:size-4', plus ? 'bg-lilac text-purple' : 'bg-warning-light text-warning-dark')}>
                           <Star />
                         </div>
                         <div className="min-w-0 flex-1">
@@ -276,7 +276,7 @@ function MemberDetailBody({ id, onClose }: { id: string; onClose: () => void }) 
                           </p>
                         </div>
                         <div className="shrink-0 text-right">
-                          <p className={cn('tabular text-[14px] font-bold', plus ? 'text-purple' : 'text-warning')}>
+                          <p className={cn('tabular text-[14px] font-bold', plus ? 'text-purple' : 'text-warning-dark')}>
                             {plus ? '+' : ''}
                             {Fmt.number(p.delta)} pt
                           </p>
@@ -428,7 +428,7 @@ function TopupBody({ member, onOpenChange }: { member: Member; onOpenChange: (o:
             ]}
           />
           {method === 'cash' && shift === null ? (
-            <p className="mt-2 flex items-center gap-1.5 text-[12.5px] font-semibold text-[#B7791F]">
+            <p className="mt-2 flex items-center gap-1.5 text-[12.5px] font-semibold text-warning-dark">
               <AlertTriangle className="size-3.5" /> Belum ada shift terbuka — uang tunai ini tidak masuk hitungan laci kas.
             </p>
           ) : null}

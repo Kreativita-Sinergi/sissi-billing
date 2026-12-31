@@ -73,7 +73,7 @@ function Hero() {
       <div className="relative mx-auto grid max-w-[1200px] items-center gap-10 px-4 pt-12 pb-16 sm:px-6 lg:grid-cols-[1.05fr_1fr] lg:gap-12 lg:px-8 lg:pt-16 lg:pb-20">
         <motion.div variants={stagger} initial="hidden" animate="show">
           <motion.p variants={item} className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/8 py-1.5 pr-3.5 pl-1.5 text-[12.5px] font-bold text-white/90">
-            <span className="rounded-full bg-primary px-2 py-0.5 text-[11.5px] font-extrabold text-white">Baru</span>
+            <span className="rounded-full bg-primary-dark px-2 py-0.5 text-[11.5px] font-extrabold text-white">Baru</span>
             Gratis {days} hari untuk rental PS & warnet
           </motion.p>
           <motion.h1 variants={item} id="hero-title" className="mt-5 text-[34px] leading-[1.12] font-extrabold tracking-tight sm:text-[46px] lg:text-[54px]">
